@@ -169,8 +169,6 @@
                 <p id="compatibility-summary"></p>
                 <ul id="compatibility-issues"></ul>
             </section>
-
-            <p id="draft-status" class="draft-status" aria-live="polite"></p>
         </form>
 
         <fieldset id="builder-settings" class="settings-guide" data-profile-id="{{ catalog.radio_profile.profile_id }}" hidden disabled>
@@ -185,6 +183,8 @@
                 {% include "settings-editor.html" %}
             </details>
         </fieldset>
+
+        <p id="draft-status" class="draft-status" aria-live="polite"></p>
 
         <template id="channel-template">
             <article class="channel-card" data-channel-card>
