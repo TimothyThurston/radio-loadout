@@ -118,6 +118,51 @@ test("channel-only autosave and v1 guidance keep the unsaved-plan reminder visib
     await expect(current(page, "VOX")).toHaveValue("true");
 });
 
+test("channel autosave status can appear, wrap and clear without moving the settings summary", async ({ page }) => {
+    const status = page.locator("#draft-status");
+    const summary = page.locator("#builder-settings-details summary");
+    const channelName = page.getByRole("textbox", { name: "Channel name", exact: true });
+    const position = () => summary.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height, scrollY };
+    });
+    await target(page).selectOption(profileId);
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(summary).toBeVisible();
+    const viewport = page.viewportSize();
+    for (const width of viewport.width === 375 ? [375, 320] : [viewport.width]) {
+        await page.setViewportSize({ width, height: viewport.height });
+        await expect(status).toBeEmpty();
+        await summary.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+        const empty = await position();
+
+        // Trigger the real autosave without focusing the channel field and scrolling away.
+        await channelName.evaluate((element) => {
+            element.value = "SYNTH AUTOSAVE";
+            element.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await expect(status).toContainText("Draft saved locally. Autosave saves channels only");
+        await expect(status).toBeVisible();
+        const shown = await position();
+        const textLayout = await status.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const lines = [...range.getClientRects()];
+            return {
+                lines: lines.length,
+                fits: lines.every((line) => line.left >= bounds.left && line.right <= bounds.right),
+            };
+        });
+        await expect(status).toBeEmpty();
+        const cleared = await position();
+
+        expect({ shown, cleared }, `${width}px settings summary position`).toEqual({ shown: empty, cleared: empty });
+        expect(textLayout.fits, `${width}px autosave text fits in the status region`).toBe(true);
+        expect(textLayout.lines).toBeGreaterThanOrEqual(width <= 375 ? 2 : 1);
+    }
+});
+
 async function clickClearWithConfirmation(page, button, response, attempts) {
     const choice = response === "dismiss" ? "Dismiss first" : "Accept second";
     await test.step(`${choice} Clear settings plan confirmation`, async () => {
