@@ -60,6 +60,8 @@ test("preview, cancel and confirmed RX-only append preserve order, profile, sett
     await choices.last().check();
     await preview(page).click();
     await expect(summary(page)).toContainText("Add 1 and skip 1 by frequency");
+    await expect(review(page).getByText(/Skipped SYNTH DFW EAST.*Output frequency already in the loadout/))
+        .toBeVisible();
     await expect(add(page)).toBeEnabled();
     expect(await snapshot(page)).toEqual(original);
     await cancel(page).click();
@@ -84,6 +86,30 @@ test("preview, cancel and confirmed RX-only append preserve order, profile, sett
     await expect(summary(page)).toContainText("Add 0 and skip 2 by frequency");
     await expect(add(page)).toBeDisabled();
     expect(requests).toEqual([]);
+});
+
+test("distinct repeater IDs sharing an output remain separately selectable", async ({ page }) => {
+    await searchZip(page, "76102");
+    const first = pilot(page).getByRole("checkbox", { name: /^Include SYNTH DFW WEST \(TEST1W\)/ });
+    const other = pilot(page).getByRole("checkbox", { name: /^Include SYNTH DFW WEST OTHER \(TEST2W\)/ });
+    await expect(first).toHaveValue("dfw-west");
+    await expect(other).toHaveValue("dfw-west-other");
+    await expect(first).toHaveAccessibleName(/RX 147\.137000 MHz/);
+    await expect(other).toHaveAccessibleName(/RX 147\.137000 MHz/);
+    await other.check();
+    await preview(page).click();
+    await expect(summary(page)).toContainText("Add 1 and skip 0 by frequency");
+    await add(page).click();
+    const added = await snapshot(page);
+    expect(added.at(-1)).toMatchObject({
+        name: "SYNTH DFW WEST OTHER", receive_frequency_mhz: "147.137000",
+        mode: "NFM", receive_only: true, transmit_frequency_mhz: "", tone_mode: "none",
+    });
+    await first.check();
+    await preview(page).click();
+    await expect(summary(page)).toContainText("Add 0 and skip 2 by frequency");
+    await expect(add(page)).toBeDisabled();
+    expect(await snapshot(page)).toEqual(added);
 });
 
 test("lookup and review controls stay within the desktop and narrow viewports", async ({ page }) => {

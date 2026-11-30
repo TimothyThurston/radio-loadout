@@ -1,19 +1,38 @@
 /* Local synthetic lookup. Only the opted-in builder supplies the fixture. */
 globalThis.RadioRepeaterPilot = (() => {
     const warning = "Synthetic test data — not for on-air use.";
-    const mhz = (row) => (row.receive_hz / 1e6).toFixed(6);
+    const mhz = (hertz) => (hertz / 1e6).toFixed(6);
+    const radians = (degrees) => degrees * Math.PI / 180;
+
+    function distanceMiles([latitude, longitude], site) {
+        const north = radians(site.latitude - latitude);
+        const east = radians(site.longitude - longitude);
+        const arc = Math.sin(north / 2) ** 2
+            + Math.cos(radians(latitude)) * Math.cos(radians(site.latitude)) * Math.sin(east / 2) ** 2;
+        return 2 * 3958.7613 * Math.asin(Math.sqrt(Math.min(1, arc)));
+    }
+
+    function describeTone(tone) {
+        if (!tone) return "None";
+        if (tone.kind === "ctcss") return `CTCSS ${tone.frequency_hz.toFixed(1)} Hz`;
+        return `DCS ${tone.code} (${tone.polarity})`;
+    }
+
+    function describeIdentity(row) {
+        return `${row.site_name} (${row.callsign})`;
+    }
 
     function search(fixture, zip, radius, band) {
         zip = typeof zip === "string" ? zip.trim() : "";
         if (!/^[0-9]{5}$/.test(zip)) return { rows: [], message: "Invalid ZIP. Enter exactly five digits." };
-        if (!Object.hasOwn(fixture.origins, zip)) return { rows: [], message: "Unsupported ZIP. Use a listed test ZIP." };
+        const origins = fixture.synthetic_zip_origins;
+        if (!Object.hasOwn(origins, zip)) return { rows: [], message: "Unsupported ZIP. Use a listed test ZIP." };
         if (!/^[0-9]{1,3}$/.test(radius) || Number(radius) < 1 || Number(radius) > 100) {
             return { rows: [], message: "Enter a whole-number radius from 1 to 100 miles." };
         }
         if (!["all", "2m", "70cm"].includes(band)) return { rows: [], message: "Select a listed band." };
-        const [east, north] = fixture.origins[zip];
-        const rows = fixture.rows.filter((row) => band === "all" || row.band === band)
-            .map((row) => ({ ...row, distance: Math.hypot(row.point[0] - east, row.point[1] - north) }))
+        const rows = fixture.catalog.records.filter((row) => band === "all" || row.band === band)
+            .map((row) => ({ ...row, distance: distanceMiles(origins[zip], row) }))
             .filter((row) => row.distance <= Number(radius))
             .sort((first, second) => first.distance - second.distance);
         return {
@@ -24,17 +43,22 @@ globalThis.RadioRepeaterPilot = (() => {
 
     function plan(selected, existing, channelLimit) {
         if (!selected.length) throw new Error("Select at least one test row to preview.");
-        const frequencies = new Set(existing.map((channel) => Math.round(Number(channel.receive_frequency_mhz) * 1e6)));
+        const existingFrequencies = new Set(existing.map((channel) => Math.round(Number(channel.receive_frequency_mhz) * 1e6)));
+        const plannedFrequencies = new Set();
         const drafts = [];
-        let skipped = 0;
+        const conflicts = [];
         for (const row of selected) {
-            if (frequencies.has(row.receive_hz)) {
-                skipped += 1;
+            if (existingFrequencies.has(row.output_hz)) {
+                conflicts.push({ row, reason: "Output frequency already in the loadout. The existing channel is kept." });
                 continue;
             }
-            frequencies.add(row.receive_hz);
-            drafts.push({ name: row.name, receive_frequency_mhz: mhz(row), receive_only: true,
-                transmit_frequency_mhz: "", tone_mode: "none", comment: warning });
+            if (plannedFrequencies.has(row.output_hz)) {
+                conflicts.push({ row, reason: "Another selected row uses this output frequency." });
+                continue;
+            }
+            plannedFrequencies.add(row.output_hz);
+            drafts.push({ name: row.site_name, receive_frequency_mhz: mhz(row.output_hz), receive_only: true,
+                transmit_frequency_mhz: "", mode: row.mode, tone_mode: "none", comment: warning });
         }
         const resultingCount = existing.length + drafts.length;
         if (resultingCount > channelLimit) {
@@ -43,7 +67,7 @@ globalThis.RadioRepeaterPilot = (() => {
         const additions = drafts.length
             ? RadioLoadoutBackup.validate({ format: "radio-loadout", version: 1, channels: drafts })
             : [];
-        return { additions, skipped, resultingCount };
+        return { additions, conflicts, skipped: conflicts.length, resultingCount };
     }
 
     function install(panel, fixture) {
@@ -57,7 +81,7 @@ globalThis.RadioRepeaterPilot = (() => {
         const reviewRows = find("#repeater-review-rows");
         const previewButton = find("#repeater-preview");
         const addButton = find("#repeater-add");
-        let matches = [];
+        let matches = new Map();
         let pending = null;
 
         function resetReview() {
@@ -75,17 +99,21 @@ globalThis.RadioRepeaterPilot = (() => {
             event.preventDefault();
             resetReview();
             const found = search(fixture, find("#repeater-zip").value, find("#repeater-radius").value, find("#repeater-band").value);
-            matches = found.rows;
+            matches = new Map(found.rows.map((row) => [row.id, row]));
             status.textContent = found.message;
-            results.hidden = !matches.length;
-            choices.replaceChildren(...matches.map((row, index) => {
+            results.hidden = !matches.size;
+            choices.replaceChildren(...found.rows.map((row) => {
                 const label = document.createElement("label");
                 label.className = "checkbox-field satellite-choice";
                 const input = document.createElement("input");
                 input.type = "checkbox";
-                input.value = String(index);
+                input.value = row.id;
                 const text = document.createElement("span");
-                text.textContent = `Include ${row.name} — ${row.distance.toFixed(1)} mi, ${row.band === "2m" ? "2 m" : "70 cm"}, RX ${mhz(row)} MHz. Illustrative offset ${row.offset}; tone: ${row.tone}.`;
+                const offset = (row.input_hz - row.output_hz) / 1e6;
+                const sign = offset < 0 ? "−" : "+";
+                text.textContent = `Include ${describeIdentity(row)} — ${row.distance.toFixed(1)} mi, ${row.band === "2m" ? "2 m" : "70 cm"}, RX ${mhz(row.output_hz)} MHz. `
+                    + `Illustrative offset ${sign}${Math.abs(offset).toFixed(3)} MHz; tone: ${describeTone(row.input_tone)}. `
+                    + `Input ${mhz(row.input_hz)} MHz, ${row.mode}, output tone: ${describeTone(row.output_tone)}.`;
                 label.append(input, text);
                 return label;
             }));
@@ -96,12 +124,17 @@ globalThis.RadioRepeaterPilot = (() => {
             reviewRows.replaceChildren();
             review.hidden = false;
             try {
-                const selected = [...choices.querySelectorAll("input:checked")].map((input) => matches[Number(input.value)]);
+                const selected = [...choices.querySelectorAll("input:checked")].map((input) => matches.get(input.value));
                 const additionsPlan = plan(selected, getChannelCards().map(getCardDraft), getInputLimits().channels);
                 checkAdditionCapacity(additionsPlan.resultingCount, "repeater preview");
                 for (const draft of additionsPlan.additions) {
                     const item = document.createElement("li");
-                    item.textContent = `${draft.name}: RX ${draft.receive_frequency_mhz} MHz FM, TX and tone filtering disabled.`;
+                    item.textContent = `${draft.name}: RX ${draft.receive_frequency_mhz} MHz ${draft.mode}, TX and tone filtering disabled.`;
+                    reviewRows.appendChild(item);
+                }
+                for (const { row, reason } of additionsPlan.conflicts) {
+                    const item = document.createElement("li");
+                    item.textContent = `Skipped ${describeIdentity(row)} at ${mhz(row.output_hz)} MHz. ${reason}`;
                     reviewRows.appendChild(item);
                 }
                 summary.textContent = `Add ${additionsPlan.additions.length} and skip ${additionsPlan.skipped} by frequency. ${additionsPlan.resultingCount} channels after addition.`;
