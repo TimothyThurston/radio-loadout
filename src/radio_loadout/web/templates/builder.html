@@ -17,7 +17,11 @@
     <script src="/static/radio-settings.js?v=3" defer></script>
     <script id="satellite-catalog" type="application/json">{{ satellites | tojson }}</script>
     <script src="/static/satellite-presets.js?v=1" defer></script>
-    <script src="/static/builder.js?v=11" defer></script>
+    <script src="/static/builder.js?v=12" defer></script>
+    {% if repeater_fixture %}
+    <script id="repeater-pilot-fixture" type="application/json">{{ repeater_fixture | tojson }}</script>
+    <script src="/static/repeater-pilot.js?v=1" defer></script>
+    {% endif %}
 </head>
 
 <body>
@@ -93,6 +97,9 @@
         </section>
 
         {% include "satellite-presets.html" %}
+        {% if repeater_fixture %}
+        {% include "repeater-pilot.html" %}
+        {% endif %}
 
         <section class="preset-panel" aria-labelledby="backup-heading">
             <h2 id="backup-heading">Radio Loadout backups</h2>

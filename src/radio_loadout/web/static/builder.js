@@ -1271,9 +1271,17 @@ function cancelSatellitePreview() {
     previewSatelliteButton?.focus?.();
 }
 
-function satelliteFingerprint() {
+function loadoutReviewFingerprint() {
     return JSON.stringify({ channels: getChannelCards().map(getCardDraft), profile: selectedRadioProfileId(),
         settings: globalThis.RadioSettingsEditor?.snapshot() || {}, revision: compatibilityRequestId });
+}
+
+function checkAdditionCapacity(count, purpose) {
+    const profileId = selectedRadioProfileId();
+    if (!profileId) return;
+    const profile = JSON.parse(document.querySelector("#settings-catalog").textContent).radio_profile;
+    if (profile.profile_id !== profileId) throw new Error(`Selected profile is unavailable for ${purpose}; no generic fallback.`);
+    if (count > profile.memory_capacity) throw new Error(`The documented profile capacity is ${profile.memory_capacity} memories. Nothing was added.`);
 }
 
 async function previewSatellitePreset() {
@@ -1285,16 +1293,12 @@ async function previewSatellitePreset() {
         const catalog = JSON.parse(document.querySelector("#satellite-catalog").textContent);
         const selectedIds = [...document.querySelectorAll("[data-satellite-channel]")]
             .filter((field) => field.checked).map((field) => field.dataset.satelliteChannel);
-        const before = satelliteFingerprint();
+        const before = loadoutReviewFingerprint();
         const savedDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
         const additionsPlan = RadioSatellitePresets.plan(catalog, "iss-voice-rx", selectedIds,
             getChannelCards().map(getCardDraft), getInputLimits().channels);
         const profileId = selectedRadioProfileId();
-        if (profileId) {
-            const profile = JSON.parse(document.querySelector("#settings-catalog").textContent).radio_profile;
-            if (profile.profile_id !== profileId) throw new Error("Selected profile is unavailable for satellite preview; no generic fallback.");
-            if (additionsPlan.resultingCount > profile.memory_capacity) throw new Error(`The documented profile capacity is ${profile.memory_capacity} memories. Nothing was added.`);
-        }
+        checkAdditionCapacity(additionsPlan.resultingCount, "satellite preview");
         if (!additionsPlan.additions.length) {
             satelliteIssues.replaceChildren(); satellitePreviewPanel.hidden = false;
             satelliteSummary.textContent = "Matching receive-only FM channels are already present. Nothing will be added or overwritten.";
@@ -1306,7 +1310,7 @@ async function previewSatellitePreset() {
         satellitePreviewPanel.hidden = false;
         const report = await requestCompatibilityReport(additionsPlan.reviewChannels);
         if (requestId !== satelliteRequestId) return;
-        if (before !== satelliteFingerprint() || savedDraft !== window.localStorage.getItem(DRAFT_STORAGE_KEY)) {
+        if (before !== loadoutReviewFingerprint() || savedDraft !== window.localStorage.getItem(DRAFT_STORAGE_KEY)) {
             throw new Error("The loadout or saved draft changed during preview. Preview again; nothing was added.");
         }
         satelliteIssues.replaceChildren();
@@ -1337,16 +1341,11 @@ async function previewSatellitePreset() {
     }
 }
 
-function addReviewedSatelliteChannels() {
-    const reviewed = pendingSatellite;
+function appendReviewedReceiveOnlyChannels(reviewed) {
     const previousCards = [...channelList.children];
-    let previousSaved;
+    const previousSaved = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (previousSaved !== reviewed.savedDraft) throw new Error("The saved draft changed after preview. Review again; nothing was added.");
     try {
-        if (!reviewed || reviewed.requestId !== satelliteRequestId || reviewed.before !== satelliteFingerprint()) {
-            throw new Error("The loadout, profile or settings changed. Preview satellite channels again before adding.");
-        }
-        previousSaved = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (previousSaved !== reviewed.savedDraft) throw new Error("The saved draft changed after preview. Review again; nothing was added.");
         const fragment = document.createDocumentFragment();
         for (const draft of reviewed.additionsPlan.additions) {
             const card = createChannelCard(fragment);
@@ -1356,18 +1355,30 @@ function addReviewedSatelliteChannels() {
         else channelList.appendChild(fragment);
         updateChannelNumbers();
         saveDraft(true);
-        invalidateSatellitePreview();
-        showPresetStatus(`Added ${reviewed.additionsPlan.additions.length} ISS receive-only monitoring channels. Review the full loadout before export; verify destination TX disable.`);
-        previewSatelliteButton?.focus?.();
     } catch (error) {
         const currentCards = [...channelList.children];
         if (currentCards.length !== previousCards.length || currentCards.some((card, index) => card !== previousCards[index])) {
             channelList.replaceChildren(...previousCards); updateChannelNumbers();
         }
-        if (previousSaved !== undefined && window.localStorage.getItem(DRAFT_STORAGE_KEY) !== previousSaved) {
+        if (window.localStorage.getItem(DRAFT_STORAGE_KEY) !== previousSaved) {
             if (previousSaved === null) window.localStorage.removeItem(DRAFT_STORAGE_KEY);
             else window.localStorage.setItem(DRAFT_STORAGE_KEY, previousSaved);
         }
+        throw error;
+    }
+}
+
+function addReviewedSatelliteChannels() {
+    const reviewed = pendingSatellite;
+    try {
+        if (!reviewed || reviewed.requestId !== satelliteRequestId || reviewed.before !== loadoutReviewFingerprint()) {
+            throw new Error("The loadout, profile or settings changed. Preview satellite channels again before adding.");
+        }
+        appendReviewedReceiveOnlyChannels(reviewed);
+        invalidateSatellitePreview();
+        showPresetStatus(`Added ${reviewed.additionsPlan.additions.length} ISS receive-only monitoring channels. Review the full loadout before export; verify destination TX disable.`);
+        previewSatelliteButton?.focus?.();
+    } catch (error) {
         invalidateSatellitePreview();
         showFormMessage(error instanceof Error ? error.message : "Satellite addition failed; previous draft retained.", "error");
     }

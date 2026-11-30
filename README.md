@@ -303,6 +303,56 @@ The channel builder is available at:
 http://127.0.0.1:8000/builder
 ```
 
+### Local synthetic ZIP-code repeater pilot
+
+Start the development server on loopback with the pilot enabled. In PowerShell:
+
+```powershell
+$env:RADIO_LOADOUT_REPEATER_PILOT = "1"
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers --reload
+```
+
+In a POSIX shell:
+
+```sh
+RADIO_LOADOUT_REPEATER_PILOT=1 python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers --reload
+```
+
+Open `http://127.0.0.1:8000/builder` and use **ZIP-code repeater lookup**.
+The fixture recognizes these strings:
+
+| Test ZIP | Simulated origin |
+| --- | --- |
+| `75201` | Central Dallas |
+| `75001` | North of Dallas |
+| `76102` | Fort Worth |
+| `00001` | Synthetic alias for the Dallas test point, for leading-zero checks |
+
+Distances in miles come from invented offsets on a flat map. Try `75201`
+with a 5-mile radius for one 2 m result, or select 70 cm at the same radius
+for a valid search with no matches. The lookup accepts whole-number radii
+from 1 to 100 miles.
+
+**Synthetic test data — not for on-air use.** Select rows, preview the
+additions, then confirm or cancel. Confirmed rows are appended as receive-only
+FM channels with tone filtering disabled and a synthetic-data comment. Offset
+and tone examples appear in the lookup only. Existing channels on a matching
+receive frequency are kept as edited. The builder and selected profile limits
+apply to the resulting loadout, including any existing blank card.
+
+The environment flag is separate from API documentation. Only the opted-in
+development builder on loopback embeds the fixture. The lookup makes no
+network requests and adds no API route. Production and staging ignore the
+flag. In PowerShell, remove it with
+`Remove-Item Env:RADIO_LOADOUT_REPEATER_PILOT` before starting a regular
+development session.
+
+To run the opt-in browser tests with the pinned Playwright browsers installed:
+
+```sh
+npx playwright test --config=tests/e2e/playwright.repeater.config.mjs
+```
+
 ### Installable distributions
 
 Build and verify the actual wheel and source archive with:

@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+import os
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -42,6 +43,7 @@ from radio_loadout.profile_compatibility import check_channel_compatibility, pro
 from radio_loadout.radio_profiles import RADIO_PROFILES, get_radio_profile
 from radio_loadout.radio_settings import settings_catalog
 from radio_loadout.satellite_presets import satellite_catalog
+from radio_loadout.web.repeater_fixture import REPEATER_FIXTURE
 
 WEB_DIRECTORY = Path(__file__).resolve().parent
 
@@ -605,11 +607,20 @@ def home(request: Request) -> Response:
 
 @router.get("/builder")
 def builder(request: Request) -> Response:
+    repeater_fixture = None
+    if (
+        request.app.state.repeater_pilot_enabled
+        and request.client
+        and request.client.host in {"127.0.0.1", "::1"}
+        and request.url.hostname in {"127.0.0.1", "::1", "localhost"}
+    ):
+        repeater_fixture = REPEATER_FIXTURE
     return templates.TemplateResponse(
         request=request,
         name="builder.html",
         context={"input_limits": input_limits.public_limits(), "radio_profiles": RADIO_PROFILES,
-                 "catalog": settings_catalog(RADIO_PROFILES[0].profile_id), "satellites": satellite_catalog()},
+                 "catalog": settings_catalog(RADIO_PROFILES[0].profile_id), "satellites": satellite_catalog(),
+                 "repeater_fixture": repeater_fixture},
     )
 
 
@@ -674,7 +685,7 @@ def download_chirp_sample() -> Response:
     )
 
 
-def create_app(*, docs_enabled: bool = True) -> FastAPI:
+def create_app(*, docs_enabled: bool = True, repeater_pilot_enabled: bool = False) -> FastAPI:
     """Create an independent app; raw OpenAPI JSON is available in both modes."""
     application = FastAPI(
         title="Radio Loadout",
@@ -682,6 +693,7 @@ def create_app(*, docs_enabled: bool = True) -> FastAPI:
         redoc_url="/redoc" if docs_enabled else None,
         swagger_ui_oauth2_redirect_url="/docs/oauth2-redirect" if docs_enabled else None,
     )
+    application.state.repeater_pilot_enabled = repeater_pilot_enabled
     application.mount(
         "/static",
         StaticFiles(directory=WEB_DIRECTORY / "static"),
@@ -691,5 +703,8 @@ def create_app(*, docs_enabled: bool = True) -> FastAPI:
     return application
 
 
-# The documented development entry point retains interactive API documentation.
-app = create_app()
+def create_development_app() -> FastAPI:
+    return create_app(repeater_pilot_enabled=os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1")
+
+
+app = create_development_app()
