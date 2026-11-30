@@ -1,0 +1,63 @@
+# Local repeater-directory intake
+
+The pilot uses the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json)
+only in the [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot).
+The ZIP origins are separate simulated search points. Site coordinates, dates,
+callsigns, frequencies, and tones in this catalog are test data.
+
+## JSON format
+
+The top-level object has integer `schema_version: 1` and an array named
+`records`. Use the following fields for each record.
+
+| Field | Version 1 rules |
+| --- | --- |
+| `id` | Stable lowercase letters and digits, with hyphens between groups. Unique across all rows. Keep it when updating a site. |
+| `callsign`, `site_name` | Uppercase call identifier with optional slash suffix and a single-line display name of up to 32 characters. Identity comes from `id`. |
+| `latitude`, `longitude` | Finite WGS84 coordinates in decimal degrees for the public site. |
+| `output_hz`, `input_hz` | Distinct integer frequencies in Hz. The output is what the user receives. Both must lie within the selected band's pilot bounds. |
+| `band`, `mode` | `2m` (144–148 MHz) or `70cm` (420–450 MHz). Mode is `FM` or `NFM`. |
+| `input_tone`, `output_tone` | Optional objects or `null`. The input tone is access information, and the output tone describes the received signal. |
+| `source_ref` | A nonempty single-line reference that lets a maintainer find the source. The validator treats the reference as text. |
+| `review_status`, `last_verified_on` | `pending`, `approved`, or `rejected` with a calendar date in `YYYY-MM-DD` form or `null`. Approval requires a date on or before the current UTC date. |
+
+Tone objects use either `{"kind": "ctcss", "frequency_hz": 100.0}` or
+`{"kind": "dcs", "code": "023", "polarity": "N"}`. CTCSS values must fall
+strictly between 50 and 300 Hz. DCS codes are three octal digits kept as a
+string, with `N` or `R` polarity.
+
+## Maintainer workflow
+
+1. Prepare a local JSON file using the bundled fixture as an example. Assign
+   a new ID to each distinct repeater, even when it shares a site or output
+   frequency with another record.
+2. Enter a traceable source reference and confirm the public site coordinates,
+   input and output frequencies, mode, and any reported tones. Leave rows
+   `pending` while any of those checks are outstanding. Only `approved` rows
+   appear in the pilot.
+3. Run the validator on the candidate file. It reports invalid fields and
+   duplicate IDs by one-based record number and exits nonzero for invalid input.
+
+   ```sh
+   python -m radio_loadout.repeater_directory path/to/catalog.json
+   ```
+
+4. After reviewing the fields and source reference, record the verification
+   date and review status. For this prototype, add only synthetic examples
+   to the bundled fixture. Validate that file and check the local search and
+   preview in the browser.
+
+   ```sh
+   python -m radio_loadout.repeater_directory src/radio_loadout/web/repeater-catalog.v1.json
+   ```
+
+The builder validates the entire bundled catalog before rendering any records.
+If it cannot load the catalog, it hides the pilot and keeps the regular builder
+available. Run the local validator for error details.
+A valid format and an approval field record local review status. They do not
+verify on-air operation. Search keeps separate records on one output frequency.
+The loadout preview skips a matching existing channel without changing it. If
+two selected results share an available output, the first in result order can
+be added and the preview identifies the other as a conflict. Confirmed channels
+use the record's output frequency and mode with transmit and tone filtering
+disabled.

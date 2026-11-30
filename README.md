@@ -328,17 +328,22 @@ The fixture recognizes these strings:
 | `76102` | Fort Worth |
 | `00001` | Synthetic alias for the Dallas test point, for leading-zero checks |
 
-Distances in miles come from invented offsets on a flat map. Try `75201`
+Distances in miles are estimated between simulated ZIP origins and invented
+sites. Try `75201`
 with a 5-mile radius for one 2 m result, or select 70 cm at the same radius
 for a valid search with no matches. The lookup accepts whole-number radii
 from 1 to 100 miles.
 
 **Synthetic test data — not for on-air use.** Select rows, preview the
 additions, then confirm or cancel. Confirmed rows are appended as receive-only
-FM channels with tone filtering disabled and a synthetic-data comment. Offset
+FM or NFM channels with tone filtering disabled and a synthetic-data comment. Offset
 and tone examples appear in the lookup only. Existing channels on a matching
 receive frequency are kept as edited. The builder and selected profile limits
-apply to the resulting loadout, including any existing blank card.
+apply to the resulting loadout, including any existing blank card. Two
+separate repeaters sharing an output frequency both appear in search. The
+preview identifies frequency conflicts before adding anything. The
+[directory intake guide](docs/repeater-directory.md) covers the record format,
+validation command, and maintainer review workflow.
 
 The environment flag is separate from API documentation. Only the opted-in
 development builder on loopback embeds the fixture. The lookup makes no

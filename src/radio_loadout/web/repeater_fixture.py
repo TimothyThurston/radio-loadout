@@ -1,17 +1,35 @@
-"""Invented coordinates and radio examples for the local ZIP pilot."""
+"""Local pilot bootstrap with separate simulated ZIP origins."""
 
-# Coordinates are synthetic east/north offsets in miles on a flat DFW-style map.
-# ZIP labels select these fixture points and are never sent to a geocoder.
-REPEATER_FIXTURE = {
-    "origins": {"75201": [0, 0], "76102": [-30, 0], "75001": [0, 14], "00001": [0, 0]},
-    "rows": [
-        {"name": "SYNTH DFW EAST", "point": [3, 4], "band": "2m", "receive_hz": 146_123_000,
-         "offset": "−0.600 MHz", "tone": "CTCSS 100.0 Hz"},
-        {"name": "SYNTH DFW NORTH", "point": [0, 12], "band": "70cm", "receive_hz": 445_237_000,
-         "offset": "+5.000 MHz", "tone": "DCS 023"},
-        {"name": "SYNTH DFW WEST", "point": [-27, 4], "band": "2m", "receive_hz": 147_137_000,
-         "offset": "−0.600 MHz", "tone": "CTCSS 123.0 Hz"},
-        {"name": "SYNTH DFW SOUTH", "point": [-15, -20], "band": "70cm", "receive_hz": 446_137_000,
-         "offset": "−5.000 MHz", "tone": "None"},
-    ],
+import logging
+from pathlib import Path
+
+from radio_loadout.repeater_directory import SCHEMA_VERSION, load_catalog
+
+CATALOG_PATH = Path(__file__).with_name("repeater-catalog.v1.json")
+LOGGER = logging.getLogger(__name__)
+
+# Simulated search points, not postal centroids or directory record coordinates.
+SYNTHETIC_ZIP_ORIGINS = {
+    "75201": [32.78, -96.80],
+    "76102": [32.75, -97.33],
+    "75001": [32.96, -96.84],
+    "00001": [32.78, -96.80],
 }
+
+
+def repeater_pilot_fixture() -> dict | None:
+    try:
+        records = load_catalog(CATALOG_PATH)
+    except (OSError, TypeError, ValueError):
+        LOGGER.warning("Repeater pilot hidden. Run the local catalog validator for details.")
+        return None
+    return {
+        "synthetic_zip_origins": SYNTHETIC_ZIP_ORIGINS,
+        "catalog": {
+            "schema_version": SCHEMA_VERSION,
+            "records": [
+                record.model_dump(mode="json")
+                for record in records if record.review_status == "approved"
+            ],
+        },
+    }

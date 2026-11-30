@@ -50,7 +50,8 @@ def source_payload(root: Path) -> dict[str, bytes]:
                        for index in range(len(parents) + 1)):
                 continue
         elif not (
-            relative.startswith("radio_loadout/web/static/") and filename.suffix in {".js", ".css", ".json"}
+            relative == "radio_loadout/web/repeater-catalog.v1.json"
+            or relative.startswith("radio_loadout/web/static/") and filename.suffix in {".js", ".css", ".json"}
             or relative.startswith("radio_loadout/web/templates/") and filename.suffix == ".html"
         ):
             continue

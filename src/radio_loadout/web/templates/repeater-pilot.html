@@ -1,7 +1,8 @@
 <section id="repeater-pilot" class="preset-panel satellite-panel" aria-labelledby="repeater-heading">
     <h2 id="repeater-heading">ZIP-code repeater lookup</h2>
     <p><strong>Synthetic test data — not for on-air use.</strong></p>
-    <p>Test ZIPs: {{ repeater_fixture.origins | join(", ") }}. Distances are measured between invented points.</p>
+    <p>Synthetic ZIP origins: {{ repeater_fixture.synthetic_zip_origins | join(", ") }}.
+        Distances are measured between simulated search points and invented sites.</p>
     <form id="repeater-search" novalidate>
         <div class="form-grid">
             <label class="form-field">Test ZIP

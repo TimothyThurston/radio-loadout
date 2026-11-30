@@ -4,9 +4,15 @@ import "../../src/radio_loadout/web/static/backup-format.js";
 import "../../src/radio_loadout/web/static/repeater-pilot.js";
 
 const { search, plan } = globalThis.RadioRepeaterPilot;
-const vhf = { name: "SYNTH VHF", point: [3, 4], band: "2m", receive_hz: 146123000 };
-const uhf = { name: "SYNTH UHF", point: [0, 8], band: "70cm", receive_hz: 445237000 };
-const fixture = { origins: { "00001": [0, 0], "75201": [0, 10] }, rows: [uhf, vhf] };
+const degrees = (miles) => miles * 180 / (Math.PI * 3958.7613);
+const vhf = { id: "test-vhf", callsign: "TEST1", site_name: "SYNTH VHF", latitude: degrees(4.99),
+    longitude: 0, band: "2m", mode: "FM", output_hz: 146123000 };
+const uhf = { id: "test-uhf", callsign: "TEST2", site_name: "SYNTH UHF", latitude: degrees(7.99),
+    longitude: 0, band: "70cm", mode: "FM", output_hz: 445237000 };
+const fixture = {
+    synthetic_zip_origins: { "00001": [0, 0], "75201": [degrees(9.98), 0] },
+    catalog: { schema_version: 1, records: [uhf, vhf] },
+};
 
 test("ZIP accepts exactly five digits as strings and separates invalid, unsupported and empty results", () => {
     for (const zip of ["", "1", 1, "0000x", "00001-1234"]) {
@@ -19,13 +25,13 @@ test("ZIP accepts exactly five digits as strings and separates invalid, unsuppor
     assert.match(search(fixture, "00001", "10", "all").message, /for 00001/);
 });
 
-test("distance is inclusive at the selected radius and results are sorted and filtered by band", () => {
-    assert.deepEqual(search(fixture, "00001", "5", "all").rows, [{ ...vhf, distance: 5 }]);
-    assert.deepEqual(search(fixture, "00001", "8", "all").rows, [
-        { ...vhf, distance: 5 }, { ...uhf, distance: 8 },
-    ]);
-    assert.deepEqual(search(fixture, "00001", "8", "70cm").rows, [{ ...uhf, distance: 8 }]);
-    assert.deepEqual(search(fixture, "75201", "2", "all").rows, [{ ...uhf, distance: 2 }]);
+test("distance is computed from synthetic origins and results are sorted and filtered by radius and band", () => {
+    const results = (zip, radius, band) => search(fixture, zip, radius, band).rows
+        .map(({ id, distance }) => [id, Number(distance.toFixed(2))]);
+    assert.deepEqual(results("00001", "5", "all"), [["test-vhf", 4.99]]);
+    assert.deepEqual(results("00001", "8", "all"), [["test-vhf", 4.99], ["test-uhf", 7.99]]);
+    assert.deepEqual(results("00001", "8", "70cm"), [["test-uhf", 7.99]]);
+    assert.deepEqual(results("75201", "2", "all"), [["test-uhf", 1.99]]);
     assert.match(search(fixture, "75201", "2", "am").message, /listed band/);
     for (const radius of ["", "0", "101", "5.5", "1e1"]) {
         assert.match(search(fixture, "00001", radius, "all").message, /whole-number radius/);
@@ -36,7 +42,8 @@ test("planning skips matching frequencies, leaves existing edits untouched and e
     const edited = Object.freeze({ name: "My edited channel", receive_frequency_mhz: "146.123",
         transmit_frequency_mhz: "147.123", mode: "NFM", tone_mode: "tsql" });
     const current = Object.freeze([edited]);
-    const result = plan([vhf, uhf, uhf], current, 2);
+    const other = { ...uhf, id: "other-uhf", callsign: "TEST3", site_name: "SYNTH OTHER UHF" };
+    const result = plan([vhf, uhf, other], current, 2);
     assert.equal(result.skipped, 2);
     assert.equal(result.resultingCount, 2);
     assert.equal(result.additions.length, 1);
@@ -46,8 +53,21 @@ test("planning skips matching frequencies, leaves existing edits untouched and e
     assert.equal(draft.receive_only, true);
     assert.equal(draft.transmit_frequency_mhz, "");
     assert.equal(draft.tone_mode, "none");
+    assert.deepEqual(result.conflicts.map(({ row }) => row.id), ["test-vhf", "other-uhf"]);
+    assert.match(result.conflicts[0].reason, /already in the loadout/);
+    assert.match(result.conflicts[1].reason, /Another selected row/);
     assert.match(draft.comment, /not for on-air use/);
     assert.strictEqual(current[0], edited);
     assert.throws(() => plan([uhf], current, 1), /1-channel limit/);
     assert.throws(() => plan([], current, 3), /Select at least one/);
+});
+
+test("search keeps different stable IDs at one output frequency", () => {
+    const other = { ...vhf, id: "other-vhf", callsign: "TEST3", latitude: degrees(5.01) };
+    const local = { ...fixture, catalog: { schema_version: 1, records: [vhf, other] } };
+    assert.deepEqual(search(local, "00001", "5", "2m").rows.map((row) => row.id), ["test-vhf"]);
+    const rows = search(local, "00001", "6", "2m").rows;
+    assert.deepEqual(rows.map(({ id, output_hz }) => [id, output_hz]), [
+        ["test-vhf", 146123000], ["other-vhf", 146123000],
+    ]);
 });

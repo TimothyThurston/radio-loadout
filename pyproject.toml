@@ -37,6 +37,7 @@ radio_loadout = [
     "third_party_notices/v1/*.json",
     "third_party_notices/v1/*.md",
     "third_party_notices/v1/*/*.txt",
+    "web/repeater-catalog.v1.json",
     "web/static/*.css",
     "web/static/*.js",
     "web/static/*.json",

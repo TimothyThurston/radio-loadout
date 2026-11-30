@@ -43,7 +43,7 @@ from radio_loadout.profile_compatibility import check_channel_compatibility, pro
 from radio_loadout.radio_profiles import RADIO_PROFILES, get_radio_profile
 from radio_loadout.radio_settings import settings_catalog
 from radio_loadout.satellite_presets import satellite_catalog
-from radio_loadout.web.repeater_fixture import REPEATER_FIXTURE
+from radio_loadout.web.repeater_fixture import repeater_pilot_fixture
 
 WEB_DIRECTORY = Path(__file__).resolve().parent
 
@@ -614,7 +614,7 @@ def builder(request: Request) -> Response:
         and request.client.host in {"127.0.0.1", "::1"}
         and request.url.hostname in {"127.0.0.1", "::1", "localhost"}
     ):
-        repeater_fixture = REPEATER_FIXTURE
+        repeater_fixture = repeater_pilot_fixture()
     return templates.TemplateResponse(
         request=request,
         name="builder.html",
