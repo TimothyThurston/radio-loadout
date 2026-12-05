@@ -127,7 +127,7 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
         if source_files.get(f"src/{name}") != data:
             raise RuntimeError(f"Source distribution omits/changes runtime file: {name}")
     # A usable source archive must also contain the test fixtures and smoke tooling.
-    development_files = {"README.md", "pyproject.toml", "MANIFEST.in", "package.json",
+    development_files = {"README.md", "ROADMAP.md", "pyproject.toml", "MANIFEST.in", "package.json",
                          "package-lock.json", "playwright.config.mjs", "Dockerfile", ".dockerignore",
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
                          "scripts/certifi-source-manifest.json"}

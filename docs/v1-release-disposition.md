@@ -1,5 +1,12 @@
 # Hosted analog V1 release disposition
 
+**Scope note, 2026-12-05 (America/Chicago).** This record describes the earlier
+hosted planning release scope. The current standalone analog V1 acceptance
+criteria are in the [product roadmap](../ROADMAP.md#v1-standalone-analog-programming)
+and [release checklist](release-checklist.md). The original evidence and
+unresolved findings below remain on record under their original delivery and
+publication scopes. This note closes no findings.
+
 Prepared **2026-11-12 (America/Chicago)** at commit
 `189b92eb63def4b4c1d205507e4ee15a71d51d8f` (`Add reviewed receive-only satellite
 presets`). This is a documentation-only synthesis of the existing evidence,
