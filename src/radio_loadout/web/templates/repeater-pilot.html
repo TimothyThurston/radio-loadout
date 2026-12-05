@@ -1,9 +1,13 @@
 <section id="repeater-pilot" class="preset-panel satellite-panel" aria-labelledby="repeater-heading">
     <h2 id="repeater-heading">ZIP-code repeater lookup</h2>
-    <p><strong>Synthetic test data — not for on-air use.</strong></p>
+    {% if repeater_fixture.local_catalog %}
+    <p><strong>Local reviewed catalog.</strong> Records reflect local review, and live status is unknown.</p>
+    {% else %}
+    <p><strong>Bundled synthetic catalog.</strong> Synthetic test data — not for on-air use.</p>
+    {% endif %}
     <p>Covered ZIPs: {{ repeater_fixture.zip_origins | join(", ") }}.
         The pilot uses 2025 Census ZCTA representative points.
-        Results show approximate straight-line distances to synthetic sites.
+        Results show approximate straight-line distances to catalog sites.
         RF coverage is outside the scope of this lookup.</p>
     <form id="repeater-search" novalidate>
         <div class="form-grid">
@@ -25,16 +29,16 @@
     </form>
     <p id="repeater-search-status" role="status"></p>
     <section id="repeater-results" aria-labelledby="repeater-results-heading" hidden>
-        <h3 id="repeater-results-heading">Synthetic test data — not for on-air use.</h3>
-        <p>Offset and tone are illustrative. Added channels have transmit and tone filtering disabled.</p>
+        <h3 id="repeater-results-heading">{{ "Local reviewed results" if repeater_fixture.local_catalog else "Synthetic test data — not for on-air use." }}</h3>
+        <p>{% if not repeater_fixture.local_catalog %}Offset and tone are illustrative. {% endif %}Added channels have transmit and tone filtering disabled.</p>
         <div id="repeater-choices"></div>
-        <button id="repeater-preview" class="button button-secondary" type="button">Preview selected test rows</button>
+        <button id="repeater-preview" class="button button-secondary" type="button">{{ "Preview selected rows" if repeater_fixture.local_catalog else "Preview selected test rows" }}</button>
     </section>
     <section id="repeater-review" class="compatibility-panel" aria-labelledby="repeater-review-heading" hidden>
         <h3 id="repeater-review-heading">Receive-only additions preview</h3>
         <p id="repeater-review-summary" role="status"></p>
         <ul id="repeater-review-rows"></ul>
-        <button id="repeater-add" class="button button-primary" type="button" disabled>Add reviewed test rows</button>
+        <button id="repeater-add" class="button button-primary" type="button" disabled>{{ "Add reviewed rows" if repeater_fixture.local_catalog else "Add reviewed test rows" }}</button>
         <button id="repeater-cancel" class="button button-secondary" type="button">Cancel repeater preview</button>
     </section>
 </section>

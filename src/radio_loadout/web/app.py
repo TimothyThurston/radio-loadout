@@ -614,7 +614,7 @@ def builder(request: Request) -> Response:
         and request.client.host in {"127.0.0.1", "::1"}
         and request.url.hostname in {"127.0.0.1", "::1", "localhost"}
     ):
-        repeater_fixture = repeater_pilot_fixture()
+        repeater_fixture = repeater_pilot_fixture(request.app.state.repeater_catalog_path)
     return templates.TemplateResponse(
         request=request,
         name="builder.html",
@@ -685,7 +685,12 @@ def download_chirp_sample() -> Response:
     )
 
 
-def create_app(*, docs_enabled: bool = True, repeater_pilot_enabled: bool = False) -> FastAPI:
+def create_app(
+    *,
+    docs_enabled: bool = True,
+    repeater_pilot_enabled: bool = False,
+    repeater_catalog_path: Path | None = None,
+) -> FastAPI:
     """Create an independent app; raw OpenAPI JSON is available in both modes."""
     application = FastAPI(
         title="Radio Loadout",
@@ -694,6 +699,7 @@ def create_app(*, docs_enabled: bool = True, repeater_pilot_enabled: bool = Fals
         swagger_ui_oauth2_redirect_url="/docs/oauth2-redirect" if docs_enabled else None,
     )
     application.state.repeater_pilot_enabled = repeater_pilot_enabled
+    application.state.repeater_catalog_path = repeater_catalog_path
     application.mount(
         "/static",
         StaticFiles(directory=WEB_DIRECTORY / "static"),
@@ -704,7 +710,12 @@ def create_app(*, docs_enabled: bool = True, repeater_pilot_enabled: bool = Fals
 
 
 def create_development_app() -> FastAPI:
-    return create_app(repeater_pilot_enabled=os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1")
+    enabled = os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1"
+    override = os.environ.get("RADIO_LOADOUT_REPEATER_CATALOG_PATH") if enabled else None
+    return create_app(
+        repeater_pilot_enabled=enabled,
+        repeater_catalog_path=Path(override) if override is not None else None,
+    )
 
 
 app = create_development_app()
