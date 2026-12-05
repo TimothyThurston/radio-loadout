@@ -3,7 +3,7 @@ import test from "node:test";
 import "../../src/radio_loadout/web/static/backup-format.js";
 import "../../src/radio_loadout/web/static/repeater-pilot.js";
 
-const { search, plan } = globalThis.RadioRepeaterPilot;
+const { search, searchRoute, plan } = globalThis.RadioRepeaterPilot;
 const degrees = (miles) => miles * 180 / (Math.PI * 3958.7613);
 const vhf = { id: "test-vhf", callsign: "TEST1", site_name: "SYNTH VHF", latitude: degrees(4.99),
     longitude: 0, band: "2m", mode: "FM", output_hz: 146123000 };
@@ -77,4 +77,31 @@ test("radius includes a site on the boundary and excludes one just beyond it", (
     const outside = { ...edge, id: "outside", latitude: degrees(5.000001) };
     const local = { ...fixture, catalog: { schema_version: 1, records: [outside, edge] } };
     assert.deepEqual(search(local, "00001", "5", "all").rows.map(({ id }) => id), ["edge"]);
+});
+
+test("bent route measures segment interiors, includes the boundary, and sorts by route position", () => {
+    const point = (east, north) => [degrees(north), degrees(east)];
+    const route = [point(0, 0), point(20, 0), point(20, 20)];
+    const site = (row, id, east, north) => ({ ...row, id, latitude: degrees(north), longitude: degrees(east) });
+    const middle = site(vhf, "middle", 10, -5);
+    const later = site(uhf, "later", 21, 12);
+    const sharedOutput = site(vhf, "shared-output", 20, 8);
+    const outside = site(vhf, "outside", 10, -5.000001);
+    const pastEnd = site(uhf, "past-end", 20, 26);
+    const records = [later, outside, middle, pastEnd, sharedOutput, middle];
+    const hits = searchRoute(route, records, "5", "all").rows;
+    assert.deepEqual(hits.map(({ id, distance, milesAlong }) =>
+        [id, Math.round(distance), Math.round(milesAlong)]), [
+        ["middle", 5, 10], ["shared-output", 0, 28], ["later", 1, 32],
+    ]);
+    assert.deepEqual(searchRoute(route, records, "5", "70cm").rows.map(({ id }) => id), ["later"]);
+    assert.deepEqual(searchRoute(route, records, "4", "2m").rows.map(({ id }) => id), ["shared-output"]);
+    assert.match(searchRoute(route, records, "5.5", "all").message, /whole-number corridor width/);
+    assert.match(searchRoute(route, records, "5", "am").message, /listed band/);
+
+    const preview = plan(hits, [], 4);
+    assert.deepEqual(preview.additions.map(({ receive_frequency_mhz }) => receive_frequency_mhz), [
+        "146.123000", "445.237000",
+    ]);
+    assert.deepEqual(preview.conflicts.map(({ row }) => row.id), ["shared-output"]);
 });

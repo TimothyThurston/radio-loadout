@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,10 @@ from radio_loadout.web.repeater_fixture import CATALOG_PATH, ZIP_ORIGINS_PATH
 
 def loopback_client(app):
     return TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))
+
+
+def pilot_payload(page):
+    return json.loads(re.search(r'id="repeater-pilot-fixture"[^>]*>(.*?)</script>', page.text)[1])
 
 
 @pytest.fixture
@@ -45,6 +50,7 @@ def test_development_pilot_requires_explicit_opt_in(monkeypatch, value, local_ca
         page = client.get("/builder")
         assert page.status_code == 200
         assert "repeater-pilot" not in page.text
+        assert 'id="trip-planner"' not in page.text
         assert client.get("/docs").status_code == 200
 
 
@@ -55,6 +61,11 @@ def test_opted_in_loopback_builder_is_independent_of_docs_and_has_no_lookup_api(
         page = client.get("/builder")
         assert page.status_code == 200
         assert 'id="repeater-pilot"' in page.text
+        assert 'id="trip-planner"' in page.text
+        assert "Fictional DFW route." in page.text
+        payload = pilot_payload(page)
+        assert len(payload["trip"]["route"]) == 4
+        assert payload["trip"]["records"] is None
         assert "Bundled synthetic catalog." in page.text
         assert "Synthetic test data — not for on-air use." in page.text
         for zipcode in ("75201", "76092", "76102"):
@@ -85,7 +96,11 @@ def test_opted_in_builder_embeds_only_approved_local_catalog_rows(monkeypatch, l
         assert r"\u003cb\u003eTemporary approved source\u003c/b\u003e" in page.text
         assert "TEST LOCAL PENDING" not in page.text
         assert "TEST LOCAL REJECTED" not in page.text
-        assert "SYNTH DFW EAST" not in page.text
+        payload = pilot_payload(page)
+        assert [row["id"] for row in payload["catalog"]["records"]] == ["local-approved"]
+        assert [row["id"] for row in payload["trip"]["records"]] == [
+            record.id for record in load_catalog(CATALOG_PATH) if record.review_status == "approved"
+        ]
         assert local_catalog.name not in page.text
         assert client.get(f"/static/{local_catalog.name}").status_code == 404
         assert client.get("/openapi.json").json() == create_app().openapi()
@@ -131,6 +146,7 @@ def test_opted_in_pilot_does_not_render_for_non_loopback_requests(
     with TestClient(app, base_url=base_url, client=(peer, 50000)) as client:
         page = client.get("/builder")
         assert "repeater-pilot" not in page.text
+        assert 'id="trip-planner"' not in page.text
         assert "TEST LOCAL APPROVED" not in page.text
 
 
@@ -218,6 +234,7 @@ def test_production_and_staging_serve_no_pilot_catalog_with_both_flags_set(
         page = client.get("/builder")
         assert page.status_code == 200
         assert "repeater-pilot" not in page.text
+        assert 'id="trip-planner"' not in page.text
         for marker in markers:
             assert marker not in page.text
         static = WEB_DIRECTORY / "static"
