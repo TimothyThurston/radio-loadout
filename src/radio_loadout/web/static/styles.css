@@ -36,6 +36,26 @@
 }
 .satellite-choice { align-items: flex-start; margin-block: 1rem; }
 .satellite-panel .button { max-width: 100%; white-space: normal; padding-block: 0.75rem; text-align: center; }
+.trip-route-preview { margin: 1rem 0; }
+.trip-route-preview figcaption { margin-bottom: 0.5rem; font-weight: 650; }
+.trip-route-preview svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: 0.75rem;
+    background: var(--background-soft);
+    pointer-events: none;
+}
+.trip-route-preview polyline {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.trip-route-preview circle { fill: var(--text); stroke: var(--background); stroke-width: 2; }
+.trip-route-preview circle.selected { fill: var(--warning); stroke-width: 3; }
 .settings-guide .button, .settings-guide-link {
     max-width: 100%;
     white-space: normal;

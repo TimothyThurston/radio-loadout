@@ -3,7 +3,7 @@ import test from "node:test";
 import "../../src/radio_loadout/web/static/backup-format.js";
 import "../../src/radio_loadout/web/static/repeater-pilot.js";
 
-const { search, searchRoute, plan } = globalThis.RadioRepeaterPilot;
+const { search, searchRoute, fitSchematic, plan } = globalThis.RadioRepeaterPilot;
 const degrees = (miles) => miles * 180 / (Math.PI * 3958.7613);
 const vhf = { id: "test-vhf", callsign: "TEST1", site_name: "SYNTH VHF", latitude: degrees(4.99),
     longitude: 0, band: "2m", mode: "FM", output_hz: 146123000 };
@@ -111,7 +111,24 @@ test("disconnected track segments leave a gap out of both the corridor and along
     const segments = [[point(0), point(10)], [point(30), point(40)]];
     const site = (id, east) => ({ ...vhf, id, latitude: 0, longitude: degrees(east) });
     const records = [site("second", 35), site("gap", 20), site("first", 5)];
-    const hits = searchRoute(segments, records, "1", "all").rows;
-    assert.deepEqual(hits.map(({ id, milesAlong }) => [id, Math.round(milesAlong)]),
+    const { rows, projectedSegments } = searchRoute(segments, records, "1", "all");
+    assert.deepEqual(rows.map(({ id, milesAlong }) => [id, Math.round(milesAlong)]),
         [["first", 5], ["second", 15]]);
+    const { lines, markers } = fitSchematic(projectedSegments, rows);
+    assert.deepEqual(lines.map((line) => line.map(([x, y]) => [Math.round(x), Math.round(y)])),
+        [[[20, 120], [130, 120]], [[350, 120], [460, 120]]]);
+    assert.deepEqual(markers.map(({ id, point }) => [id, point.map(Math.round)]),
+        [["first", [75, 120]], ["second", [405, 120]]]);
+});
+
+test("schematic fits horizontal and vertical routes and pads matching markers", () => {
+    assert.deepEqual(fitSchematic([[[0, 0], [10, 0]]], []), {
+        lines: [[[20, 120], [460, 120]]], markers: [],
+    });
+    assert.deepEqual(fitSchematic([[[0, 0], [0, 10]]], []), {
+        lines: [[[240, 220], [240, 20]]], markers: [],
+    });
+    assert.deepEqual(fitSchematic([[[0, 0], [10, 0]]], [{ id: "north", point: [5, 10] }]), {
+        lines: [[[140, 220], [340, 220]]], markers: [{ id: "north", point: [240, 20] }],
+    });
 });

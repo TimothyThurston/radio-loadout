@@ -359,6 +359,13 @@ and miles along the route to that point, measured from the start. Results
 appear in route order. These distances describe the fictional route
 geometry. The preview provides no road directions or RF coverage estimates.
 
+After a search, **Route preview — schematic** shows the active route and the
+matching synthetic repeaters. The route is still shown when there are no matches.
+Use the checkboxes in the results list to select repeaters. Checked results
+have larger markers. With the GPX example below, each disconnected segment
+appears as a separate line. Changing filters, starting an import, or resetting
+the route clears the graphic until the next search.
+
 Select test rows, preview the additions, then confirm or cancel. Confirmed
 rows append in route order as receive-only channels. Existing channels
 stay in place, and the preview skips frequency conflicts. A change to the
