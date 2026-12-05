@@ -368,6 +368,32 @@ The Trip Planner uses the bundled synthetic catalog even when ZIP lookup
 uses a valid local reviewed override. Both previews remain disabled in
 production and staging.
 
+#### Import a local GPX track
+
+The file picker accepts UTF-8 GPX 1.1 files with one `trk` and one or more
+`trkseg` elements, up to 1 MiB and 5,000 track points. Every point must have
+finite, in-range latitude and longitude and be within 100 miles of the
+fictional DFW route’s start. That limit keeps matching within the pilot’s
+regional synthetic catalog. At least one segment must contain distinct
+consecutive points. Waypoint-only, route-only, multi-track, malformed XML,
+and files with DTD or entity declarations are rejected.
+
+Search includes each usable segment independently. Disconnected gaps add
+neither search geometry nor mileage. The file is read in the tab, with no
+upload or network lookup. The route and file metadata are discarded when
+the page is reloaded.
+
+1. In the opted-in Builder, choose **Import a GPX track** and select
+   `tests/e2e/fixtures/fictional-dfw-segments.gpx` for a synthetic example.
+2. Wait for **Active route: Imported GPX track**, then search with a
+   1-mile corridor and all bands. The example finds two synthetic sites.
+3. Select the rows, preview them, and add them as receive-only channels.
+4. Select **Use fictional route** to restore the default and search again.
+
+Starting an import or resetting the route clears the current selections and
+preview. If import fails, the last valid route stays active and requires a
+fresh search.
+
 To run the ZIP lookup and Trip Planner browser tests with the pinned Playwright
 browsers installed:
 

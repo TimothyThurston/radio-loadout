@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Radio Loadout synthetic test">
+  <trk>
+    <trkseg>
+      <trkpt lat="32.84" lon="-96.80"/>
+      <trkpt lat="32.87" lon="-96.80"/>
+    </trkseg>
+  </trk>
+</gpx>

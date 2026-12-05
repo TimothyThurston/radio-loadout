@@ -53,8 +53,17 @@
 {% if repeater_fixture.trip %}
 <section id="trip-planner" class="preset-panel satellite-panel" aria-labelledby="trip-heading">
     <h2 id="trip-heading">Trip Planner preview</h2>
-    <p><strong>Fictional DFW route.</strong> This three-segment route runs north, east, then north again.
-        Results come from the bundled synthetic catalog. Distances are approximate and describe route geometry.</p>
+    <p><strong>Synthetic test data — not for on-air use.</strong>
+        Distances are approximate and describe route geometry.</p>
+    <p id="trip-active-route">Active route: <strong>Fictional DFW route.</strong></p>
+    <div class="form-grid">
+        <label class="form-field">Import a GPX track
+            <input id="trip-gpx" type="file" accept=".gpx,application/gpx+xml" aria-describedby="trip-gpx-help">
+        </label>
+    </div>
+    <p id="trip-gpx-help">GPX 1.1, one track, up to 1 MiB and 5,000 points. The file stays in this browser tab.</p>
+    <p><button id="trip-reset-route" class="button button-secondary" type="button">Use fictional route</button></p>
+    <p id="trip-import-status" role="status"></p>
     <form id="trip-search" novalidate>
         <div class="form-grid">
             <label class="form-field">Corridor width (miles on each side)

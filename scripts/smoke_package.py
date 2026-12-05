@@ -131,7 +131,7 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
                          "package-lock.json", "playwright.config.mjs", "Dockerfile", ".dockerignore",
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
                          "scripts/certifi-source-manifest.json"}
-    for directory, extensions in (("tests", {".py", ".mjs", ".csv", ".json", ".md"}),
+    for directory, extensions in (("tests", {".py", ".mjs", ".csv", ".gpx", ".json", ".md"}),
                                   ("docs", {".md"}), ("scripts", {".py", ".mjs"}),
                                   ("deploy", {".in", ".lock"})):
         development_files.update(
