@@ -328,7 +328,7 @@ with a 5-mile radius for one 2 m result, or select 70 cm at the same radius
 for a valid search with no matches. The lookup accepts whole-number radii
 from 1 to 100 miles.
 
-**Synthetic test data — not for on-air use.** Select rows, preview the
+**Bundled synthetic test data — not for on-air use.** Select rows, preview the
 additions, then confirm or cancel. Confirmed rows are appended as receive-only
 FM or NFM channels with tone filtering disabled and a synthetic-data comment. Offset
 and tone examples appear in the lookup only. Existing channels on a matching
@@ -337,7 +337,8 @@ apply to the resulting loadout, including any existing blank card. Two
 separate repeaters sharing an output frequency both appear in search. The
 preview identifies frequency conflicts before adding anything. The
 [directory intake guide](docs/repeater-directory.md) covers the record format,
-validation command, and maintainer review workflow.
+validation command, maintainer review workflow, and how to open a reviewed
+catalog stored outside the repository.
 
 The environment flag is separate from API documentation. Only the opted-in
 development builder on loopback embeds the fixture. The lookup makes no

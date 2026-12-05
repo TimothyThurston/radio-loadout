@@ -1,4 +1,4 @@
-"""Local pilot bootstrap for offline ZIP origins and synthetic repeater records."""
+"""Local pilot bootstrap for offline ZIP origins and reviewed catalog records."""
 
 import json
 import logging
@@ -34,19 +34,20 @@ def _load_zip_origins() -> dict[str, list[int | float]]:
     return origins
 
 
-def repeater_pilot_fixture() -> dict | None:
+def repeater_pilot_fixture(catalog_override: Path | None = None) -> dict | None:
     try:
         origins = _load_zip_origins()
     except (OSError, TypeError, ValueError, RecursionError):
         LOGGER.warning("Repeater pilot hidden. Invalid offline ZIP bundle.")
         return None
     try:
-        records = load_catalog(CATALOG_PATH)
+        records = load_catalog(CATALOG_PATH if catalog_override is None else catalog_override)
     except (OSError, TypeError, ValueError):
-        LOGGER.warning("Repeater pilot hidden. Run the local catalog validator for details.")
+        LOGGER.warning("Repeater pilot hidden. Catalog is missing, unreadable, or invalid.")
         return None
     return {
         "zip_origins": origins,
+        "local_catalog": catalog_override is not None,
         "catalog": {
             "schema_version": SCHEMA_VERSION,
             "records": [

@@ -1,9 +1,44 @@
 # Local repeater-directory intake
 
-The pilot uses the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json)
-only in the [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot).
-Site coordinates, dates, callsigns, frequencies, and tones in the catalog are
+The [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot)
+defaults to the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json).
+Site coordinates, dates, callsigns, frequencies, and tones in that catalog are
 synthetic test data.
+
+## Use a local reviewed catalog
+
+Save a v1 JSON catalog outside the repository and use its absolute path.
+Use source references suitable for display in the Builder. The results
+show each approved row's source reference and last verification date as plain
+text, along with approximate straight-line distance. Live status and RF
+coverage are outside the scope of the lookup.
+
+For PowerShell, validate the file and start the development server with both
+environment variables set.
+
+```powershell
+$env:RADIO_LOADOUT_REPEATER_CATALOG_PATH = 'C:\path\outside-repo\repeaters.json'
+python -m radio_loadout.repeater_directory $env:RADIO_LOADOUT_REPEATER_CATALOG_PATH
+$env:RADIO_LOADOUT_REPEATER_PILOT = '1'
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
+```
+
+For a POSIX shell, use the same validator and pass both variables to the
+development server.
+
+```sh
+catalog_path="$HOME/radio-data/repeaters.json"
+python -m radio_loadout.repeater_directory "$catalog_path"
+RADIO_LOADOUT_REPEATER_PILOT=1 RADIO_LOADOUT_REPEATER_CATALOG_PATH="$catalog_path" \
+  python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
+```
+
+Open `http://127.0.0.1:8000/builder` to see the local reviewed catalog. The
+server validates the whole file before displaying approved rows. A missing
+or invalid override hides the pilot and keeps the Builder available. To use
+the bundled synthetic catalog again, unset
+`RADIO_LOADOUT_REPEATER_CATALOG_PATH` and restart the development server with
+`RADIO_LOADOUT_REPEATER_PILOT=1`. Production and staging ignore both variables.
 
 ## Regenerate the offline ZIP origins
 
@@ -67,7 +102,7 @@ string, with `N` or `R` polarity.
    python -m radio_loadout.repeater_directory src/radio_loadout/web/repeater-catalog.v1.json
    ```
 
-The builder validates the entire bundled catalog before rendering any records.
+The builder validates the entire selected catalog before rendering any records.
 If it cannot load the catalog, it hides the pilot and keeps the regular builder
 available. Run the local validator for error details.
 A valid format and an approval field record local review status. They do not

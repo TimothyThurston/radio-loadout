@@ -1,4 +1,4 @@
-/* Local synthetic lookup. Only the opted-in builder supplies the fixture. */
+/* Offline lookup. Only the opted-in builder supplies the fixture. */
 globalThis.RadioRepeaterPilot = (() => {
     const warning = "Synthetic test data — not for on-air use.";
     const mhz = (hertz) => (hertz / 1e6).toFixed(6);
@@ -37,14 +37,16 @@ globalThis.RadioRepeaterPilot = (() => {
             .map((row) => ({ ...row, distance: distanceMiles(origins[zip], row) }))
             .filter((row) => row.distance <= maxDistance)
             .sort((first, second) => first.distance - second.distance);
-        return {
-            rows,
-            message: rows.length ? `Synthetic results for ${zip} (${rows.length}).` : `No matches for ${zip} at this radius and band.`,
-        };
+        const resultLabel = fixture.local_catalog ? "Local reviewed" : "Synthetic";
+        const message = rows.length
+            ? `${resultLabel} results for ${zip} (${rows.length}).`
+            : `No matches for ${zip} at this radius and band.`;
+        return { rows, message };
     }
 
-    function plan(selected, existing, channelLimit) {
-        if (!selected.length) throw new Error("Select at least one test row to preview.");
+    function plan(selected, existing, channelLimit, localCatalog = false) {
+        if (!selected.length) throw new Error("Select at least one row to preview.");
+        const comment = localCatalog ? "Local reviewed repeater catalog." : warning;
         const existingFrequencies = new Set(existing.map((channel) => Math.round(Number(channel.receive_frequency_mhz) * 1e6)));
         const plannedFrequencies = new Set();
         const drafts = [];
@@ -60,7 +62,7 @@ globalThis.RadioRepeaterPilot = (() => {
             }
             plannedFrequencies.add(row.output_hz);
             drafts.push({ name: row.site_name, receive_frequency_mhz: mhz(row.output_hz), receive_only: true,
-                transmit_frequency_mhz: "", mode: row.mode, tone_mode: "none", comment: warning });
+                transmit_frequency_mhz: "", mode: row.mode, tone_mode: "none", comment });
         }
         const resultingCount = existing.length + drafts.length;
         if (resultingCount > channelLimit) {
@@ -83,6 +85,7 @@ globalThis.RadioRepeaterPilot = (() => {
         const reviewRows = find("#repeater-review-rows");
         const previewButton = find("#repeater-preview");
         const addButton = find("#repeater-add");
+        const localCatalog = fixture.local_catalog;
         let matches = new Map();
         let pending = null;
 
@@ -114,8 +117,9 @@ globalThis.RadioRepeaterPilot = (() => {
                 const offset = (row.input_hz - row.output_hz) / 1e6;
                 const sign = offset < 0 ? "−" : "+";
                 text.textContent = `Include ${describeIdentity(row)} — approx. ${row.distance.toFixed(1)} mi straight-line, ${row.band === "2m" ? "2 m" : "70 cm"}, RX ${mhz(row.output_hz)} MHz. `
-                    + `Illustrative offset ${sign}${Math.abs(offset).toFixed(3)} MHz; tone: ${describeTone(row.input_tone)}. `
-                    + `Input ${mhz(row.input_hz)} MHz, ${row.mode}, output tone: ${describeTone(row.output_tone)}.`;
+                    + `${localCatalog ? "Catalog" : "Illustrative"} offset ${sign}${Math.abs(offset).toFixed(3)} MHz; tone: ${describeTone(row.input_tone)}. `
+                    + `Input ${mhz(row.input_hz)} MHz, ${row.mode}, output tone: ${describeTone(row.output_tone)}. `
+                    + `Source: ${row.source_ref}. Last verified: ${row.last_verified_on}.`;
                 label.append(input, text);
                 return label;
             }));
@@ -127,7 +131,7 @@ globalThis.RadioRepeaterPilot = (() => {
             review.hidden = false;
             try {
                 const selected = [...choices.querySelectorAll("input:checked")].map((input) => matches.get(input.value));
-                const additionsPlan = plan(selected, getChannelCards().map(getCardDraft), getInputLimits().channels);
+                const additionsPlan = plan(selected, getChannelCards().map(getCardDraft), getInputLimits().channels, localCatalog);
                 checkAdditionCapacity(additionsPlan.resultingCount, "repeater preview");
                 for (const draft of additionsPlan.additions) {
                     const item = document.createElement("li");
@@ -156,7 +160,8 @@ globalThis.RadioRepeaterPilot = (() => {
                     throw new Error("The loadout, profile or settings changed. Preview again before adding.");
                 }
                 appendReviewedReceiveOnlyChannels(reviewed);
-                status.textContent = `Synthetic receive-only rows added (${reviewed.additionsPlan.additions.length}).`;
+                const addedLabel = localCatalog ? "Local reviewed" : "Synthetic";
+                status.textContent = `${addedLabel} receive-only rows added (${reviewed.additionsPlan.additions.length}).`;
             } catch (error) {
                 status.textContent = error.message;
             }
