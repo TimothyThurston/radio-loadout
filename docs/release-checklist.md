@@ -42,6 +42,7 @@ candidate. Hardware verification applies only to the exact tested scope.
 - [ ] Record the disposition of open licensing and provenance questions for
   the planned browser, hosted, and distribution scope. Preserve unresolved
   evidence and separate publication decisions.
+  [Licensing and provenance decisions](licensing-decisions.md) ·
   [Earlier hosted scope and findings](v1-release-disposition.md) ·
   [CHIRP provenance](chirp-provenance.md)
 - [ ] Link every public compatibility claim to reproducible evidence for the
