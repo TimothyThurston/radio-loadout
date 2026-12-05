@@ -73,6 +73,13 @@
         </div>
         <p><button class="button button-secondary" type="submit" disabled>Search route</button></p>
     </form>
+    <figure id="trip-route-preview" class="trip-route-preview" hidden>
+        <figcaption id="trip-route-caption">Route preview — schematic</figcaption>
+        <svg role="img" aria-labelledby="trip-route-caption" aria-describedby="trip-route-description" focusable="false">
+            <desc id="trip-route-description">Lines show route segments. Circles mark matching synthetic repeaters. Checked results have larger markers.</desc>
+            <g></g>
+        </svg>
+    </figure>
     {{ results_and_review("trip", false) }}
 </section>
 {% endif %}

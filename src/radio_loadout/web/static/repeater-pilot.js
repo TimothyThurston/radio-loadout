@@ -9,6 +9,9 @@ globalThis.RadioRepeaterPilot = (() => {
     const gpxNamespace = "http://www.topografix.com/GPX/1/1";
     const maxGpxBytes = 1024 * 1024;
     const maxTrackPoints = 5000;
+    const schematicWidth = 480;
+    const schematicHeight = 240;
+    const schematicPadding = 20;
 
     function distanceMiles([latitude, longitude], site) {
         const north = radians(site.latitude - latitude);
@@ -143,10 +146,10 @@ globalThis.RadioRepeaterPilot = (() => {
             earthRadiusMiles * radians(lon - longitude) * longitudeScale,
             earthRadiusMiles * radians(lat - latitude),
         ];
+        const projectedSegments = routeSegments.map((segment) => segment.map(project));
         const segments = [];
         let milesAlong = 0;
-        for (const routeSegment of routeSegments) {
-            const points = routeSegment.map(project);
+        for (const points of projectedSegments) {
             for (let i = 1; i < points.length; i += 1) {
                 const [x, y] = points[i - 1];
                 const dx = points[i][0] - x;
@@ -161,7 +164,8 @@ globalThis.RadioRepeaterPilot = (() => {
         const matches = new Map();
         for (const row of records) {
             if (band !== "all" && row.band !== band) continue;
-            const [x, y] = project([row.latitude, row.longitude]);
+            const point = project([row.latitude, row.longitude]);
+            const [x, y] = point;
             let closestDistance = Infinity;
             let closestPosition = 0;
             for (const segment of segments) {
@@ -179,14 +183,73 @@ globalThis.RadioRepeaterPilot = (() => {
             const existing = matches.get(row.id);
             if (closestDistance <= Number(width) + boundaryToleranceMiles
                 && (!existing || closestDistance < existing.distance)) {
-                matches.set(row.id, { ...row, distance: closestDistance, milesAlong: closestPosition });
+                matches.set(row.id, { ...row, point, distance: closestDistance, milesAlong: closestPosition });
             }
         }
         const rows = [...matches.values()].sort((first, second) => first.milesAlong - second.milesAlong);
         const message = rows.length
             ? `Synthetic route results (${rows.length}).`
             : "No matches at this corridor width and band.";
-        return { rows, message };
+        return { rows, message, projectedSegments };
+    }
+
+    function fitSchematic(projectedSegments, rows) {
+        const points = [...projectedSegments.flat(), ...rows.map((row) => row.point)];
+        const east = points.map(([x]) => x);
+        const north = points.map(([, y]) => y);
+        const minX = Math.min(...east), maxX = Math.max(...east);
+        const minY = Math.min(...north), maxY = Math.max(...north);
+        // A zero span on one axis leaves the other axis in charge of the scale.
+        const scale = Math.min(
+            (schematicWidth - 2 * schematicPadding) / (maxX - minX),
+            (schematicHeight - 2 * schematicPadding) / (maxY - minY),
+        );
+        const fit = ([x, y]) => [
+            schematicWidth / 2 + (x - (minX + maxX) / 2) * scale,
+            schematicHeight / 2 - (y - (minY + maxY) / 2) * scale,
+        ];
+        return {
+            lines: projectedSegments.map((segment) => segment.map(fit)),
+            markers: rows.map(({ id, point }) => ({ id, point: fit(point) })),
+        };
+    }
+
+    function routeSchematic(figure) {
+        const svg = figure.querySelector("svg");
+        const layer = svg.querySelector("g");
+        const markers = new Map();
+        svg.setAttribute("viewBox", `0 0 ${schematicWidth} ${schematicHeight}`);
+        const shape = (name, attributes) => {
+            const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+            for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+            return element;
+        };
+        function clear() {
+            markers.clear();
+            layer.replaceChildren();
+            figure.hidden = true;
+        }
+        function render({ projectedSegments, rows }) {
+            clear();
+            if (!projectedSegments) return;
+            const fitted = fitSchematic(projectedSegments, rows);
+            for (const line of fitted.lines) {
+                layer.append(shape("polyline", { points: line.map((point) => point.join(",")).join(" ") }));
+            }
+            for (const { id, point: [cx, cy] } of fitted.markers) {
+                const marker = shape("circle", { cx, cy, r: 5, "data-repeater-id": id });
+                markers.set(id, marker);
+                layer.append(marker);
+            }
+            figure.hidden = false;
+        }
+        function highlight({ value, checked }) {
+            const marker = markers.get(value);
+            marker?.setAttribute("r", checked ? 9 : 5);
+            marker?.classList.toggle("selected", checked);
+            if (checked && marker) layer.append(marker);
+        }
+        return { clear, render, highlight };
     }
 
     function plan(selected, existing, channelLimit, localCatalog = false) {
@@ -219,7 +282,7 @@ globalThis.RadioRepeaterPilot = (() => {
         return { additions, conflicts, skipped: conflicts.length, resultingCount };
     }
 
-    function install(panel, { prefix, findResults, describeDistance, localCatalog = false }) {
+    function install(panel, { prefix, findResults, describeDistance, localCatalog = false, schematic }) {
         const find = (name) => panel.querySelector(`#${prefix}-${name}`);
         const searchForm = find("search");
         const searchButton = searchForm.querySelector("button");
@@ -242,6 +305,7 @@ globalThis.RadioRepeaterPilot = (() => {
 
         function invalidateResults() {
             resetReview();
+            schematic?.clear();
             matches.clear();
             choices.replaceChildren();
             reviewRows.replaceChildren();
@@ -252,6 +316,7 @@ globalThis.RadioRepeaterPilot = (() => {
 
         searchForm.addEventListener("input", () => {
             resetReview();
+            schematic?.clear();
             results.hidden = true;
             status.textContent = "";
         });
@@ -279,8 +344,12 @@ globalThis.RadioRepeaterPilot = (() => {
                 label.append(input, text);
                 return label;
             }));
+            schematic?.render(found);
         });
-        choices.addEventListener("change", resetReview);
+        choices.addEventListener("change", (event) => {
+            resetReview();
+            schematic?.highlight(event.target);
+        });
         previewButton.addEventListener("click", () => {
             resetReview();
             reviewRows.replaceChildren();
@@ -340,6 +409,7 @@ globalThis.RadioRepeaterPilot = (() => {
         const status = panel.querySelector("#trip-import-status");
         const { invalidateResults, searchButton } = install(panel, {
             prefix: "trip",
+            schematic: routeSchematic(panel.querySelector("#trip-route-preview")),
             findResults: (find) => searchRoute(routeSegments, records, find("width").value, find("band").value),
             describeDistance: (row) => `approx. ${row.distance.toFixed(1)} mi from route, ${row.milesAlong.toFixed(1)} mi along route`,
         });
@@ -375,7 +445,7 @@ globalThis.RadioRepeaterPilot = (() => {
         });
     }
 
-    return Object.freeze({ search, searchRoute, plan, install, installTrip });
+    return Object.freeze({ search, searchRoute, fitSchematic, plan, install, installTrip });
 })();
 
 const repeaterPilotPanel = globalThis.document?.querySelector("#repeater-pilot");

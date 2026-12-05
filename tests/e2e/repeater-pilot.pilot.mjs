@@ -267,7 +267,7 @@ test("GPX import searches disconnected segments and appends reviewed receive-onl
     await expect(choices).toHaveCount(2);
     await expect(choices.first()).toHaveValue("dfw-west");
     await expect(choices.last()).toHaveValue("dfw-north");
-    await expect(choices.last()).toHaveAccessibleName(/0\.0 mi from route, 3\.7 mi along route/);
+    await expect(choices.last()).toHaveAccessibleName(/0\.0 mi from route, 3\.9 mi along route/);
     await choices.last().check();
     await choices.first().check();
     await trip.getByRole("button", { name: "Preview selected test rows" }).click();
@@ -285,6 +285,73 @@ test("GPX import searches disconnected segments and appends reviewed receive-onl
     await page.reload();
     await expect(trip.locator("#trip-active-route")).toHaveText("Active route: Fictional DFW route.");
     expect(await snapshot(page)).toEqual(added);
+});
+
+test("route schematic shows separate GPX lines and mirrors selection in the results list", async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (viewport.width === 375) await page.setViewportSize({ width: 320, height: viewport.height });
+    const original = await snapshot(page);
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
+
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const picker = trip.getByLabel("Import a GPX track");
+    const searchTrip = trip.getByRole("button", { name: "Search route" });
+    const svg = trip.getByRole("img", { name: "Route preview — schematic" });
+    const figure = trip.locator("#trip-route-preview");
+    const choices = trip.getByRole("checkbox");
+    const review = trip.locator("#trip-review");
+    await expect(figure).toBeHidden();
+    await searchTrip.click();
+    await expect(svg.locator("polyline")).toHaveCount(1);
+    await picker.setInputFiles(segmentedGpx);
+    await expect(figure).toBeHidden();
+    await expect(trip.locator("#trip-import-status")).toContainText("GPX track ready");
+    await searchTrip.click();
+
+    await expect(svg).toBeVisible();
+    await expect(svg.locator("polyline")).toHaveCount(2);
+    await expect(svg.locator("circle")).toHaveCount(2);
+    await expect(svg.locator('[data-repeater-id="dfw-east"]')).toHaveCount(0);
+    await expect(svg).toHaveAttribute("focusable", "false");
+    await expect(svg).toHaveCSS("pointer-events", "none");
+    expect(await svg.getAttribute("tabindex")).toBeNull();
+    expect(await svg.evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return left >= 0 && right <= innerWidth;
+    })).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+    const west = svg.locator('[data-repeater-id="dfw-west"]');
+    const north = svg.locator('[data-repeater-id="dfw-north"]');
+    await expect(west).toHaveAttribute("r", "5");
+    await choices.first().check();
+    await expect(west).toHaveAttribute("r", "9");
+    await expect(north).toHaveAttribute("r", "5");
+    await choices.first().uncheck();
+    await expect(west).toHaveAttribute("r", "5");
+    await choices.first().check();
+    await trip.getByRole("button", { name: "Preview selected test rows" }).click();
+    await expect(review.getByText(/SYNTH DFW WEST: RX .*TX and tone filtering disabled/)).toBeVisible();
+    expect(await snapshot(page)).toEqual(original);
+
+    await trip.getByRole("combobox", { name: "Band" }).selectOption("70cm");
+    await expect(figure).toBeHidden();
+    await expect(figure.locator("circle")).toHaveCount(0);
+    await expect(review).toBeHidden();
+    await picker.setInputFiles(eastGpx);
+    await expect(trip.locator("#trip-import-status")).toContainText("GPX track ready");
+    await trip.getByRole("spinbutton", { name: "Corridor width (miles on each side)" }).fill("1");
+    await searchTrip.click();
+    await expect(trip.locator("#trip-search-status")).toContainText("No matches");
+    await expect(svg).toBeVisible();
+    await expect(svg.locator("polyline")).toHaveCount(1);
+    await expect(svg.locator("circle")).toHaveCount(0);
+
+    await trip.getByRole("button", { name: "Use fictional route" }).click();
+    await expect(figure).toBeHidden();
+    await expect(figure.locator("polyline")).toHaveCount(0);
+    expect(requests).toEqual([]);
 });
 
 test("invalid GPX files keep the active route and discard results and preview", async ({ page }) => {
@@ -363,6 +430,8 @@ test("a delayed GPX read cannot replace a later route selection or reset", async
     });
     await delayEast();
     await expect(review).toBeHidden();
+    await expect(trip.locator("#trip-route-preview")).toBeHidden();
+    await expect(trip.locator("#trip-route-preview circle")).toHaveCount(0);
     await expect(trip.locator("#trip-add")).toBeDisabled();
     await expect(choices).toHaveCount(0);
     await picker.setInputFiles(segmentedGpx);
