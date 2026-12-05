@@ -1,5 +1,7 @@
 import { configureTwoChannels, expect, expectSaved, savedDraft, snapshot, test } from "./builder.fixture.mjs";
 import { openSettingsPlan } from "./settings-disclosure.mjs";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 const pilot = (page) => page.getByRole("region", { name: "ZIP-code repeater lookup" });
 const searchStatus = (page) => page.locator("#repeater-search-status");
@@ -174,7 +176,7 @@ test("Trip Planner previews and appends in route order with an existing loadout"
     const edited = await snapshot(page);
     await expectSaved(page, edited);
     await addTrip.click();
-    await expect(trip.getByRole("status").first()).toContainText("changed. Preview again");
+    await expect(trip.locator("#trip-search-status")).toContainText("changed. Preview again");
     expect(await snapshot(page)).toEqual(edited);
 
     await previewTrip.click();
@@ -187,4 +189,193 @@ test("Trip Planner previews and appends in route order with an existing loadout"
     }
     await expectSaved(page, added);
     expect(requests).toEqual([]);
+});
+
+const segmentedGpx = fileURLToPath(new URL("./fixtures/fictional-dfw-segments.gpx", import.meta.url));
+const eastGpx = fileURLToPath(new URL("./fixtures/fictional-dfw-east.gpx", import.meta.url));
+const gpxFile = (name, text) => ({ name, mimeType: "application/gpx+xml", buffer: Buffer.from(text) });
+const gpx = (content) => `<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">${content}</gpx>`;
+const trackPoint = '<trkpt lat="32.8" lon="-97.3"/>';
+const validTrack = `<trk><trkseg>${trackPoint}<trkpt lat="32.81" lon="-97.3"/></trkseg></trk>`;
+
+test("GPX accepts declaration-like text in comments, CDATA, and processing instructions", async ({ page }) => {
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const picker = trip.getByLabel("Import a GPX track");
+    await page.evaluate(() => {
+        const parse = DOMParser.prototype.parseFromString;
+        DOMParser.prototype.parseFromString = function (text, type) {
+            window.lastGpxXml = text;
+            return parse.call(this, text, type);
+        };
+    });
+    const examples = [
+        gpx(`<!-- Example: <!DOCTYPE gpx> -->${validTrack}`),
+        gpx(`${validTrack}<extensions><test:note xmlns:test="urn:radio-loadout:test"><![CDATA[<!ENTITY example "note">]]></test:note></extensions>`),
+        gpx(`<?gpx-example <!DOCTYPE gpx>?>${validTrack}`),
+    ];
+    for (const text of examples) {
+        await picker.setInputFiles(gpxFile("synthetic-markup.gpx", text));
+        await expect(trip.locator("#trip-import-status")).toContainText("GPX track ready");
+        expect(await page.evaluate(() => window.lastGpxXml)).toBe(text);
+    }
+});
+
+test("GPX accepts a custom parsererror extension", async ({ page }) => {
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const text = gpx(`${validTrack}<extensions><test:parsererror xmlns:test="urn:radio-loadout:test"/><html:parsererror xmlns:html="http://www.w3.org/1999/xhtml"/></extensions>`);
+    await trip.getByLabel("Import a GPX track").setInputFiles(gpxFile("synthetic-extension.gpx", text));
+    await expect(trip.locator("#trip-import-status")).toContainText("GPX track ready");
+});
+
+test("GPX rejects a DOCTYPE before DOMParser and rejects malformed XML after valid track geometry", async ({ page }) => {
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const picker = trip.getByLabel("Import a GPX track");
+    const status = trip.locator("#trip-import-status");
+    await page.evaluate(() => {
+        const parse = DOMParser.prototype.parseFromString;
+        window.gpxParseCalls = 0;
+        DOMParser.prototype.parseFromString = function (...args) {
+            window.gpxParseCalls += 1;
+            return parse.apply(this, args);
+        };
+    });
+    for (const declaration of ['<!DOCTYPE gpx [<!ENTITY example "synthetic">]>', '<!ENTITY example "synthetic">']) {
+        await picker.setInputFiles(gpxFile("synthetic-declaration.gpx", declaration + gpx(validTrack)));
+        await expect(status).toContainText("DTD or entity declarations");
+        expect(await page.evaluate(() => window.gpxParseCalls)).toBe(0);
+    }
+    await picker.setInputFiles(gpxFile("synthetic-malformed.gpx", gpx(`${validTrack}<extensions>`)));
+    await expect(status).toContainText("malformed XML");
+    expect(await page.evaluate(() => window.gpxParseCalls)).toBe(1);
+    await expect(trip.locator("#trip-active-route")).toContainText("Fictional DFW route");
+});
+
+test("GPX import searches disconnected segments and appends reviewed receive-only rows offline", async ({ page }) => {
+    await configureTwoChannels(page);
+    const original = await snapshot(page);
+    await expectSaved(page, original);
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
+
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    await trip.getByLabel("Import a GPX track").setInputFiles(segmentedGpx);
+    await expect(trip.locator("#trip-active-route")).toHaveText("Active route: Imported GPX track.");
+    await expect(trip.locator("p > strong").first()).toHaveText("Synthetic test data — not for on-air use.");
+    await trip.getByRole("spinbutton", { name: "Corridor width (miles on each side)" }).fill("1");
+    await trip.getByRole("button", { name: "Search route" }).click();
+    const choices = trip.getByRole("checkbox");
+    await expect(choices).toHaveCount(2);
+    await expect(choices.first()).toHaveValue("dfw-west");
+    await expect(choices.last()).toHaveValue("dfw-north");
+    await expect(choices.last()).toHaveAccessibleName(/0\.0 mi from route, 3\.7 mi along route/);
+    await choices.last().check();
+    await choices.first().check();
+    await trip.getByRole("button", { name: "Preview selected test rows" }).click();
+    await expect(trip.locator("#trip-review-summary")).toContainText("Add 2 and skip 0 by frequency");
+    expect(await snapshot(page)).toEqual(original);
+    await trip.getByRole("button", { name: "Add reviewed test rows" }).click();
+    const added = await snapshot(page);
+    expect(added.slice(0, original.length)).toEqual(original);
+    expect(added.slice(original.length).map(({ name }) => name)).toEqual(["SYNTH DFW WEST", "SYNTH DFW NORTH"]);
+    for (const channel of added.slice(original.length)) {
+        expect(channel).toMatchObject({ receive_only: true, transmit_frequency_mhz: "", tone_mode: "none" });
+    }
+    await expectSaved(page, added);
+    expect(requests).toEqual([]);
+    await page.reload();
+    await expect(trip.locator("#trip-active-route")).toHaveText("Active route: Fictional DFW route.");
+    expect(await snapshot(page)).toEqual(added);
+});
+
+test("invalid GPX files keep the active route and discard results and preview", async ({ page }) => {
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const picker = trip.getByLabel("Import a GPX track");
+    const searchTrip = trip.getByRole("button", { name: "Search route" });
+    const choices = trip.getByRole("checkbox");
+    const review = trip.locator("#trip-review");
+    await picker.setInputFiles(eastGpx);
+    await expect(trip.locator("#trip-active-route")).toContainText("Imported GPX track");
+    await trip.getByRole("spinbutton", { name: "Corridor width (miles on each side)" }).fill("1");
+    await searchTrip.click();
+    await choices.first().check();
+    await trip.getByRole("button", { name: "Preview selected test rows" }).click();
+    await expect(review).toBeVisible();
+
+    const invalid = [
+        ["<gpx><trk></gpx>", /malformed XML/],
+        [" ".repeat(1024 * 1024 + 1), /exceeds 1 MiB/],
+        [gpx(`<trk><trkseg>${trackPoint.repeat(5001)}</trkseg></trk>`), /exceeds 5,000 points/],
+        [gpx("<wpt lat='32.8' lon='-97.3'/>"), /exactly one track/],
+        [gpx("<rte/>"), /exactly one track/],
+        [gpx("<trk/><trk/>"), /exactly one track/],
+        [`<!DOCTYPE gpx [<!ENTITY test "value">]>${gpx("<trk/>")}`, /DTD or entity declarations/],
+        [gpx(`<trk><trkseg>${trackPoint}<trkpt lat="32.8"/></trkseg></trk>`), /finite latitude and longitude/],
+        [gpx(`<trk><trkseg>${trackPoint}<trkpt lat="NaN" lon="0"/></trkseg></trk>`), /finite latitude and longitude/],
+        [gpx(`<trk><trkseg>${trackPoint}<trkpt lat="91" lon="0"/></trkseg></trk>`), /within geographic bounds/],
+        [gpx(`<trk><trkseg>${trackPoint}<trkpt lat="35" lon="-97.3"/></trkseg></trk>`), /within 100 miles/],
+        [gpx(`<trk><trkseg>${trackPoint}</trkseg><trkseg>${trackPoint}</trkseg></trk>`), /distinct consecutive points/],
+        [Buffer.from([0xff, 0xff]), /as UTF-8/],
+    ];
+    for (const [content, message] of invalid) {
+        await picker.setInputFiles(gpxFile("invalid.gpx", content));
+        await expect(trip.locator("#trip-import-status")).toContainText(message);
+        await expect(trip.locator("#trip-active-route")).toContainText("Imported GPX track");
+        await expect(review).toBeHidden();
+        await expect(trip.locator("#trip-add")).toBeDisabled();
+        await expect(choices).toHaveCount(0);
+    }
+    await searchTrip.click();
+    await expect(choices).toHaveCount(1);
+    await expect(choices.first()).toHaveValue("dfw-east");
+    await expect(choices.first()).not.toBeChecked();
+});
+
+test("a delayed GPX read cannot replace a later route selection or reset", async ({ page }) => {
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    const picker = trip.getByLabel("Import a GPX track");
+    const searchTrip = trip.getByRole("button", { name: "Search route" });
+    const active = trip.locator("#trip-active-route");
+    const review = trip.locator("#trip-review");
+    const choices = trip.getByRole("checkbox");
+    await trip.getByRole("spinbutton", { name: "Corridor width (miles on each side)" }).fill("1");
+    await searchTrip.click();
+    await choices.first().check();
+    await trip.getByRole("button", { name: "Preview selected test rows" }).click();
+    await expect(review).toBeVisible();
+
+    await page.evaluate(() => {
+        const read = File.prototype.arrayBuffer;
+        File.prototype.arrayBuffer = async function () {
+            const contents = await read.call(this);
+            if (this.name !== "delayed.gpx") return contents;
+            return new Promise((resolve) => { window.finishDelayedGpx = () => resolve(contents); });
+        };
+    });
+    const delayEast = async () => {
+        await picker.setInputFiles(gpxFile("delayed.gpx", await readFile(eastGpx)));
+        await expect.poll(() => page.evaluate(() => typeof window.finishDelayedGpx)).toBe("function");
+        await expect(searchTrip).toBeDisabled();
+    };
+    const finishDelayed = () => page.evaluate(async () => {
+        window.finishDelayedGpx();
+        delete window.finishDelayedGpx;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await delayEast();
+    await expect(review).toBeHidden();
+    await expect(trip.locator("#trip-add")).toBeDisabled();
+    await expect(choices).toHaveCount(0);
+    await picker.setInputFiles(segmentedGpx);
+    await expect(active).toContainText("Imported GPX track");
+    await finishDelayed();
+    await searchTrip.click();
+    await expect(choices).toHaveCount(2);
+    await expect(choices.first()).toHaveValue("dfw-west");
+
+    await delayEast();
+    await trip.getByRole("button", { name: "Use fictional route" }).click();
+    await finishDelayed();
+    await expect(active).toContainText("Fictional DFW route");
+    await expect(choices).toHaveCount(0);
+    await expect(searchTrip).toBeEnabled();
 });

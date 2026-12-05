@@ -81,7 +81,7 @@ test("radius includes a site on the boundary and excludes one just beyond it", (
 
 test("bent route measures segment interiors, includes the boundary, and sorts by route position", () => {
     const point = (east, north) => [degrees(north), degrees(east)];
-    const route = [point(0, 0), point(20, 0), point(20, 20)];
+    const route = [[point(0, 0), point(20, 0), point(20, 20)]];
     const site = (row, id, east, north) => ({ ...row, id, latitude: degrees(north), longitude: degrees(east) });
     const middle = site(vhf, "middle", 10, -5);
     const later = site(uhf, "later", 21, 12);
@@ -104,4 +104,14 @@ test("bent route measures segment interiors, includes the boundary, and sorts by
         "146.123000", "445.237000",
     ]);
     assert.deepEqual(preview.conflicts.map(({ row }) => row.id), ["shared-output"]);
+});
+
+test("disconnected track segments leave a gap out of both the corridor and along-track distance", () => {
+    const point = (east) => [0, degrees(east)];
+    const segments = [[point(0), point(10)], [point(30), point(40)]];
+    const site = (id, east) => ({ ...vhf, id, latitude: 0, longitude: degrees(east) });
+    const records = [site("second", 35), site("gap", 20), site("first", 5)];
+    const hits = searchRoute(segments, records, "1", "all").rows;
+    assert.deepEqual(hits.map(({ id, milesAlong }) => [id, Math.round(milesAlong)]),
+        [["first", 5], ["second", 15]]);
 });

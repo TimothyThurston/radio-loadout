@@ -6,6 +6,9 @@ globalThis.RadioRepeaterPilot = (() => {
     const earthRadiusMiles = 3958.7613;
     const boundaryToleranceMiles = 1e-9;
     const supportedBands = ["all", "2m", "70cm"];
+    const gpxNamespace = "http://www.topografix.com/GPX/1/1";
+    const maxGpxBytes = 1024 * 1024;
+    const maxTrackPoints = 5000;
 
     function distanceMiles([latitude, longitude], site) {
         const north = radians(site.latitude - latitude);
@@ -47,30 +50,112 @@ globalThis.RadioRepeaterPilot = (() => {
         return { rows, message };
     }
 
-    function searchRoute(route, records, width, band) {
+    function rejectXmlDeclarations(text) {
+        // Consume opaque markup as a whole, leaving the original XML intact for DOMParser.
+        const markup = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\?[\s\S]*?(?:\?>|$)|(<!\s*(?:DOCTYPE|ENTITY)\b)/g;
+        for (const [, declaration] of text.matchAll(markup)) {
+            if (declaration) throw new Error("GPX files with DTD or entity declarations are unsupported.");
+        }
+    }
+
+    function hasXmlParseError(root) {
+        if (!root) return true;
+        // Firefox replaces the root. Chromium and WebKit insert an XHTML marker.
+        const mozillaError = "http://www.mozilla.org/newlayout/xml/parsererror.xml";
+        if (root.localName === "parsererror" && root.namespaceURI === mozillaError) return true;
+        const xhtml = "http://www.w3.org/1999/xhtml";
+        const container = root.localName === "html" && root.namespaceURI === xhtml
+            ? [...root.children].find((child) => child.localName === "body" && child.namespaceURI === xhtml)
+            : root;
+        const marker = container?.firstElementChild;
+        return marker?.localName === "parsererror" && marker.namespaceURI === xhtml;
+    }
+
+    function parseGpx(text, regionalOrigin) {
+        rejectXmlDeclarations(text);
+        const encoding = text.match(/^<\?xml\s+[^?]*\bencoding\s*=\s*["']([^"']+)["']/i);
+        if (encoding && encoding[1].toLowerCase() !== "utf-8") {
+            throw new Error("Save the GPX file as UTF-8.");
+        }
+        const root = new DOMParser().parseFromString(text, "application/xml").documentElement;
+        if (hasXmlParseError(root)) {
+            throw new Error("The GPX file contains malformed XML.");
+        }
+        if (root.localName !== "gpx" || root.namespaceURI !== gpxNamespace || root.getAttribute("version") !== "1.1") {
+            throw new Error("Choose a GPX 1.1 file.");
+        }
+        const children = (element, name) => [...element.children]
+            .filter((child) => child.namespaceURI === gpxNamespace && child.localName === name);
+        const tracks = children(root, "trk");
+        if (tracks.length !== 1) {
+            throw new Error("Choose a GPX file with exactly one track. Waypoint-only, route-only, and multi-track files are unsupported.");
+        }
+        const coordinate = (point, attribute, limit) => {
+            const value = point.getAttribute(attribute)?.trim();
+            const number = Number(value);
+            if (!value || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)
+                || !Number.isFinite(number) || Math.abs(number) > limit) {
+                throw new Error("Each track point needs finite latitude and longitude within geographic bounds.");
+            }
+            return number;
+        };
+        let pointCount = 0;
+        const segments = children(tracks[0], "trkseg").map((segment) =>
+            children(segment, "trkpt").map((point) => {
+                pointCount += 1;
+                if (pointCount > maxTrackPoints) throw new Error("The GPX track exceeds 5,000 points.");
+                const latitude = coordinate(point, "lat", 90);
+                const longitude = coordinate(point, "lon", 180);
+                if (distanceMiles(regionalOrigin, { latitude, longitude }) > 100 + boundaryToleranceMiles) {
+                    throw new Error("Every track point must be within 100 miles of the fictional DFW route’s start. This pilot uses a regional synthetic catalog.");
+                }
+                return [latitude, longitude];
+            }));
+        const usableSegments = segments.filter((segment) =>
+            segment.some(([lat, lon]) => lat !== segment[0][0] || lon !== segment[0][1]));
+        if (!usableSegments.length) {
+            throw new Error("The GPX track needs at least two distinct consecutive points in one segment.");
+        }
+        return usableSegments;
+    }
+
+    async function readGpx(file, origin) {
+        if (file.size > maxGpxBytes) throw new Error("The GPX file exceeds 1 MiB.");
+        let text;
+        try {
+            text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+        } catch {
+            throw new Error("Could not read the GPX file as UTF-8.");
+        }
+        return parseGpx(text, origin);
+    }
+
+    function searchRoute(routeSegments, records, width, band) {
         if (!/^[0-9]{1,3}$/.test(width) || Number(width) < 1 || Number(width) > 100) {
             return { rows: [], message: "Enter a whole-number corridor width from 1 to 100 miles per side." };
         }
         if (!supportedBands.includes(band)) return { rows: [], message: "Select a listed band." };
 
-        // A local planar projection is sufficient for the short fictional DFW route.
-        const [latitude, longitude] = route[0];
+        // Use a local planar projection for routes within the DFW pilot region.
+        const [latitude, longitude] = routeSegments[0][0];
         const longitudeScale = Math.cos(radians(latitude));
         const project = ([lat, lon]) => [
             earthRadiusMiles * radians(lon - longitude) * longitudeScale,
             earthRadiusMiles * radians(lat - latitude),
         ];
-        const points = route.map(project);
         const segments = [];
         let milesAlong = 0;
-        for (let i = 1; i < points.length; i += 1) {
-            const [x, y] = points[i - 1];
-            const dx = points[i][0] - x;
-            const dy = points[i][1] - y;
-            const length = Math.hypot(dx, dy);
-            if (length === 0) continue;
-            segments.push({ x, y, dx, dy, length, milesAlong });
-            milesAlong += length;
+        for (const routeSegment of routeSegments) {
+            const points = routeSegment.map(project);
+            for (let i = 1; i < points.length; i += 1) {
+                const [x, y] = points[i - 1];
+                const dx = points[i][0] - x;
+                const dy = points[i][1] - y;
+                const length = Math.hypot(dx, dy);
+                if (length === 0) continue;
+                segments.push({ x, y, dx, dy, length, milesAlong });
+                milesAlong += length;
+            }
         }
 
         const matches = new Map();
@@ -137,6 +222,7 @@ globalThis.RadioRepeaterPilot = (() => {
     function install(panel, { prefix, findResults, describeDistance, localCatalog = false }) {
         const find = (name) => panel.querySelector(`#${prefix}-${name}`);
         const searchForm = find("search");
+        const searchButton = searchForm.querySelector("button");
         const status = find("search-status");
         const results = find("results");
         const choices = find("choices");
@@ -154,6 +240,16 @@ globalThis.RadioRepeaterPilot = (() => {
             addButton.disabled = true;
         }
 
+        function invalidateResults() {
+            resetReview();
+            matches.clear();
+            choices.replaceChildren();
+            reviewRows.replaceChildren();
+            summary.textContent = "";
+            results.hidden = true;
+            status.textContent = "";
+        }
+
         searchForm.addEventListener("input", () => {
             resetReview();
             results.hidden = true;
@@ -161,6 +257,7 @@ globalThis.RadioRepeaterPilot = (() => {
         });
         searchForm.addEventListener("submit", (event) => {
             event.preventDefault();
+            if (searchButton.disabled) return;
             resetReview();
             const found = findResults(find);
             matches = new Map(found.rows.map((row) => [row.id, row]));
@@ -231,10 +328,54 @@ globalThis.RadioRepeaterPilot = (() => {
             status.textContent = "Repeater preview cancelled. Existing loadout unchanged.";
             previewButton.focus();
         });
-        searchForm.querySelector("button").disabled = false;
+        searchButton.disabled = false;
+        return { invalidateResults, searchButton };
     }
 
-    return Object.freeze({ search, searchRoute, plan, install });
+    function installTrip(panel, fictionalRoute, records) {
+        let routeSegments = [fictionalRoute];
+        let importRevision = 0;
+        const picker = panel.querySelector("#trip-gpx");
+        const active = panel.querySelector("#trip-active-route");
+        const status = panel.querySelector("#trip-import-status");
+        const { invalidateResults, searchButton } = install(panel, {
+            prefix: "trip",
+            findResults: (find) => searchRoute(routeSegments, records, find("width").value, find("band").value),
+            describeDistance: (row) => `approx. ${row.distance.toFixed(1)} mi from route, ${row.milesAlong.toFixed(1)} mi along route`,
+        });
+        picker.addEventListener("change", async () => {
+            const file = picker.files[0];
+            picker.value = "";
+            if (!file) return;
+            const revision = ++importRevision;
+            invalidateResults();
+            searchButton.disabled = true;
+            status.textContent = "Reading GPX track…";
+            try {
+                const importedRoute = await readGpx(file, fictionalRoute[0]);
+                if (revision !== importRevision) return;
+                routeSegments = importedRoute;
+                active.textContent = "Active route: Imported GPX track.";
+                status.textContent = "GPX track ready. Search the route to see synthetic results.";
+            } catch (error) {
+                if (revision !== importRevision) return;
+                status.textContent = `${error.message} The active route is still available. Search again to see results.`;
+            } finally {
+                if (revision === importRevision) searchButton.disabled = false;
+            }
+        });
+        panel.querySelector("#trip-reset-route").addEventListener("click", () => {
+            importRevision += 1;
+            routeSegments = [fictionalRoute];
+            picker.value = "";
+            invalidateResults();
+            searchButton.disabled = false;
+            active.textContent = "Active route: Fictional DFW route.";
+            status.textContent = "Fictional route restored. Search again to see results.";
+        });
+    }
+
+    return Object.freeze({ search, searchRoute, plan, install, installTrip });
 })();
 
 const repeaterPilotPanel = globalThis.document?.querySelector("#repeater-pilot");
@@ -249,10 +390,6 @@ if (repeaterPilotPanel) {
     const tripPanel = document.querySelector("#trip-planner");
     if (tripPanel) {
         const records = fixture.local_catalog ? fixture.trip.records : fixture.catalog.records;
-        RadioRepeaterPilot.install(tripPanel, {
-            prefix: "trip",
-            findResults: (find) => RadioRepeaterPilot.searchRoute(fixture.trip.route, records, find("width").value, find("band").value),
-            describeDistance: (row) => `approx. ${row.distance.toFixed(1)} mi from route, ${row.milesAlong.toFixed(1)} mi along route`,
-        });
+        RadioRepeaterPilot.installTrip(tripPanel, fixture.trip.route, records);
     }
 }
