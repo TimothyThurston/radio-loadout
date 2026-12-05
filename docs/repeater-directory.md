@@ -1,9 +1,13 @@
 # Local repeater-directory intake
 
 The [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot)
-defaults to the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json).
-Site coordinates, dates, callsigns, frequencies, and tones in that catalog are
-synthetic test data.
+defaults to the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json)
+for ZIP lookup. Site coordinates, dates, callsigns, frequencies, and tones in
+that catalog are synthetic test data. The optional local reviewed catalog
+applies to ZIP lookup only. Trip Planner always draws its repeater results
+from the bundled synthetic catalog, including when ZIP lookup uses a valid
+override. See the [route schematic walkthrough](../README.md#trip-planner-preview)
+and [local GPX import instructions](../README.md#import-a-local-gpx-track).
 
 ## Use a local reviewed catalog
 
@@ -35,10 +39,14 @@ RADIO_LOADOUT_REPEATER_PILOT=1 RADIO_LOADOUT_REPEATER_CATALOG_PATH="$catalog_pat
 
 Open `http://127.0.0.1:8000/builder` to see the local reviewed catalog. The
 server validates the whole file before displaying approved rows. A missing
-or invalid override hides the pilot and keeps the Builder available. To use
-the bundled synthetic catalog again, unset
+or invalid override hides both pilot panels and keeps the regular Builder
+available. To use the bundled synthetic catalog again, unset
 `RADIO_LOADOUT_REPEATER_CATALOG_PATH` and restart the development server with
-`RADIO_LOADOUT_REPEATER_PILOT=1`. Production and staging ignore both variables.
+`RADIO_LOADOUT_REPEATER_PILOT=1`. Both panels require the loopback development
+opt-in. Production and staging ignore both variables. Public regional ZIP
+discovery requires separate approval covering sourcing permission, attribution,
+verification, freshness, and production testing.
+[Public discovery approval](release-checklist.md#public-discovery-approval)
 
 ## Regenerate the offline ZIP origins
 

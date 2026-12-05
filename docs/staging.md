@@ -9,6 +9,10 @@ database, user accounts, or external service credentials are required by the app
 
 Safety follow-up reviewed **2026-11-26**; the host steps remain unexecuted.
 
+**Historical checkout note.** The original runbook recorded five pending
+repository changes to keep out of staging, reset, and commit operations.
+That count describes the checkout at the time of the note.
+
 **No deployment has been performed by preparing this runbook.** The steps below
 are for a future, separately approved owner-operated evaluation. They do not
 provision a Droplet, buy a plan, install software, publish an image or authorize
@@ -55,10 +59,9 @@ or weaken runtime limits to make a build pass.
 
 1. **Record decisions before provisioning.** Name Timothy Thurston as the sole
    operator/audience, record the chosen region/size, recovery method and private
-   image-transfer arrangement. Keep the five pending repository changes out of
-   any staging/reset/commit operation; use a separate clean checkout of a reviewed
-   immutable revision for a future build. This runbook does not select an
-   uncommitted working tree as a release.
+   image-transfer arrangement. Obtain separate owner approval for the intended
+   evaluation and use a separate clean checkout of a reviewed, immutable
+   revision for the build. Preserve unrelated working-tree changes.
 2. **Close the cloud firewall first.** Attach a DigitalOcean Cloud Firewall to
    the future Droplet with no public inbound application ports, for IPv4 and
    IPv6. If bootstrapping SSH is necessary, allow TCP 22 only from the owner's
@@ -632,6 +635,14 @@ docker stop --time 40 radio-loadout-staging
 docker rm radio-loadout-staging
 ```
 
+**Current CI evidence, 2026-12-05.** The Linux amd64 container job in CI #50
+built and ran a restricted loopback test image and passed the synthetic smoke,
+inventory, notice, and wrapper steps on main at `016b85c`. This establishes
+the job result for that candidate. Owner-only access, private HTTPS, host
+privacy and limits, recovery, and rollback still require separately approved
+verification on the actual host and tailnet.
+[CI #50 Linux container job](https://github.com/TimothyThurston/radio-loadout/actions/runs/47574945755/job/145846015525)
+
 These commands bind only the local computer's loopback port. The smoke driver
 accepts only an HTTP loopback URL and uses synthetic channels/files. It waits for
 observable health, checks health/headers, homepage, builder, exact packaged asset
@@ -669,8 +680,9 @@ output scope, limits, partial-failure handling and review requirements. The
 seven-day artifact is diagnostic evidence, not permanent source access or a
 license-compliance determination. The supplied checksum-verified CI artifact
 establishes successful collection for the [recorded image](native-component-notices.md);
-Docker remains unavailable locally. The new supplemental native notice bundle
-travels as package data through the wheel into `/opt/venv`. An additional
+Docker was unavailable on the local review machine at the time of that evidence.
+The supplemental native notice bundle travels as package data through the
+wheel into `/opt/venv`. An additional
 `always()` step verifies its exact collected installed bytes and reviewed native
 identities before upload/cleanup, even after smoke failures. Its result is
 `supplemental-notices-check.json` in the same seven-day diagnostics. Verification

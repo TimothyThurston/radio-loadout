@@ -117,17 +117,25 @@ that emulates CP1252 as the default when no encoding is supplied. Reference
 links use bounded inline-block targets so wrapped labels have a continuous
 clickable rectangle. The focused browser journey checks each link's geometry
 and center hit at the existing viewport widths, including 320px; the general
-reachability/clipping assertions are unchanged. These follow-up browser checks
-still require execution on Windows/CI before the layout fix is confirmed.
+reachability/clipping assertions are unchanged.
 
-Four new browser journeys run in both desktop and narrow Chromium projects,
-bringing the suite to **50 cases**. They cover real preview/add/cancel, selective
-addition, preservation, CSV and v2 files, API failure injection, keyboard
-activation, axe and narrow layouts. **Browser execution remains pending here**:
-the pinned Chromium download returned a corrupt/truncated archive. Listing
-cases and simulated DOM tests are not browser execution. Run the whole suite
-on Windows/CI before accepting the UI. Docker/Linux CI and actual RF/radio
-behavior also remain unverified by this work. No radio is connected or written.
+**Current browser verification, 2026-12-05.** CI #50 on main at
+`016b85c8ca5a11a8a4a9e17bd37ea01489343009` passed all eight satellite browser
+cases per engine in Chromium, Firefox, and WebKit. The logs show four
+desktop and four narrow cases in each engine. The cases exercise preview and
+explicit additions, cancellation and failures, CSV and v2 round trips,
+preservation of existing work, keyboard activation, axe checks, and narrow
+layout. These browser results provide no evidence of actual reception,
+live status, hardware behavior, or radio programming.
+[CI #50](https://github.com/TimothyThurston/radio-loadout/actions/runs/47574945755)
+
+**Historical local verification.** The earlier report counted 50 cases in
+the then-current Chromium suite, with four satellite journeys in each of
+the desktop and narrow projects. That local attempt could not execute
+the browser cases because the pinned Chromium archive download was
+corrupt or truncated. Case listings and simulated DOM checks were
+available, while Windows/browser and Docker/Linux CI execution were
+pending at the time. No radio was connected or written.
 
 Future packs require their own source/operating review, data revisions, safe
 defaults and tests. The present UI intentionally exposes one pack; adding a
