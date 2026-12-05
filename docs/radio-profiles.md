@@ -8,6 +8,9 @@ compatibility, programming, live control, firmware detection or global-settings
 configuration. Generic CHIRP CSV remains the default. No connected device was
 read, modified or written during development.
 
+The [driver development standards](driver-development.md) define the proposed
+native programming boundaries and evidence required for future support claims.
+
 ## Architecture and API
 
 `radio_profiles.py` defines frozen `RadioCapabilityProfile`, `RadioBand` and
