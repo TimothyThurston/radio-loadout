@@ -2,8 +2,24 @@
 
 The pilot uses the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json)
 only in the [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot).
-The ZIP origins are separate simulated search points. Site coordinates, dates,
-callsigns, frequencies, and tones in this catalog are test data.
+Site coordinates, dates, callsigns, frequencies, and tones in the catalog are
+synthetic test data.
+
+## Regenerate the offline ZIP origins
+
+Download the national ZCTA ZIP archive from the [Census 2025 Gazetteer Files
+page](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2025.html).
+Run the importer against the local archive from the repository root.
+
+```sh
+python scripts/import_pilot_zctas.py 2025_Gaz_zcta_national.zip src/radio_loadout/web/pilot-zcta-origins.2025.json
+```
+
+The importer checks the archive's SHA-256 and copies the `INTPTLAT` and
+`INTPTLONG` representative coordinates for the allowlisted ZCTAs present in
+the source. The JSON records the Census source URL, vintage, and archive hash.
+The builder uses this bundled subset offline. Tests can supply simulated
+coordinates through the same origin map.
 
 ## JSON format
 

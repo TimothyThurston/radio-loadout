@@ -10,7 +10,7 @@ const vhf = { id: "test-vhf", callsign: "TEST1", site_name: "SYNTH VHF", latitud
 const uhf = { id: "test-uhf", callsign: "TEST2", site_name: "SYNTH UHF", latitude: degrees(7.99),
     longitude: 0, band: "70cm", mode: "FM", output_hz: 445237000 };
 const fixture = {
-    synthetic_zip_origins: { "00001": [0, 0], "75201": [degrees(9.98), 0] },
+    zip_origins: { "00001": [0, 0], "75201": [degrees(9.98), 0] },
     catalog: { schema_version: 1, records: [uhf, vhf] },
 };
 
@@ -18,7 +18,7 @@ test("ZIP accepts exactly five digits as strings and separates invalid, unsuppor
     for (const zip of ["", "1", 1, "0000x", "00001-1234"]) {
         assert.match(search(fixture, zip, "10", "all").message, /^Invalid ZIP/);
     }
-    assert.match(search(fixture, "00002", "10", "all").message, /^Unsupported ZIP/);
+    assert.match(search(fixture, "00002", "10", "all").message, /^ZIP not covered/);
     assert.deepEqual(search(fixture, "00001", "4", "all"), {
         rows: [], message: "No matches for 00001 at this radius and band.",
     });
@@ -70,4 +70,11 @@ test("search keeps different stable IDs at one output frequency", () => {
     assert.deepEqual(rows.map(({ id, output_hz }) => [id, output_hz]), [
         ["test-vhf", 146123000], ["other-vhf", 146123000],
     ]);
+});
+
+test("radius includes a site on the boundary and excludes one just beyond it", () => {
+    const edge = { ...vhf, id: "edge", latitude: degrees(5) };
+    const outside = { ...edge, id: "outside", latitude: degrees(5.000001) };
+    const local = { ...fixture, catalog: { schema_version: 1, records: [outside, edge] } };
+    assert.deepEqual(search(local, "00001", "5", "all").rows.map(({ id }) => id), ["edge"]);
 });

@@ -5,13 +5,13 @@ const pilot = (page) => page.getByRole("region", { name: "ZIP-code repeater look
 const searchStatus = (page) => page.locator("#repeater-search-status");
 const review = (page) => page.locator("#repeater-review");
 const summary = (page) => page.locator("#repeater-review-summary");
-const searchButton = (page) => pilot(page).getByRole("button", { name: "Search test ZIP" });
+const searchButton = (page) => pilot(page).getByRole("button", { name: "Search ZIP" });
 const preview = (page) => pilot(page).getByRole("button", { name: "Preview selected test rows" });
 const add = (page) => pilot(page).getByRole("button", { name: "Add reviewed test rows" });
 const cancel = (page) => pilot(page).getByRole("button", { name: "Cancel repeater preview" });
 
 async function searchZip(page, zip) {
-    await pilot(page).getByRole("textbox", { name: "Test ZIP" }).fill(zip);
+    await pilot(page).getByRole("textbox", { name: "ZIP code" }).fill(zip);
     await searchButton(page).click();
 }
 
@@ -21,21 +21,21 @@ test("local lookup distinguishes invalid and unsupported ZIPs, filters results a
     page.on("request", (request) => requests.push(request.resourceType()));
     await searchZip(page, "0001");
     await expect(searchStatus(page)).toContainText("Invalid ZIP");
-    await searchZip(page, "11111");
-    await expect(searchStatus(page)).toContainText("Unsupported ZIP");
     await searchZip(page, "00001");
-    await expect(searchStatus(page)).toHaveText("Synthetic results for 00001 (2).");
+    await expect(searchStatus(page)).toContainText("ZIP not covered");
+    await searchZip(page, "75201");
+    await expect(searchStatus(page)).toHaveText("Synthetic results for 75201 (2).");
     const results = page.locator("#repeater-results");
     await expect(results.getByRole("heading")).toHaveText("Synthetic test data — not for on-air use.");
     await expect(results.getByRole("checkbox").first()).toHaveAccessibleName(
-        /SYNTH DFW EAST .*5\.0 mi, 2 m, RX 146\.123000 MHz.*offset.*0\.600 MHz; tone: CTCSS 100\.0 Hz/,
+        /SYNTH DFW EAST .*approx\. 4\.4 mi straight-line, 2 m, RX 146\.123000 MHz.*offset.*0\.600 MHz; tone: CTCSS 100\.0 Hz/,
     );
     await pilot(page).getByRole("spinbutton", { name: "Radius (miles)" }).fill("5");
     await searchButton(page).click();
     await expect(results.getByRole("checkbox")).toHaveCount(1);
     await pilot(page).getByRole("combobox", { name: "Band" }).selectOption("70cm");
     await searchButton(page).click();
-    await expect(searchStatus(page)).toContainText("No matches for 00001");
+    await expect(searchStatus(page)).toContainText("No matches for 75201");
     await expect(results).toBeHidden();
     expect(requests).toEqual([]);
     expect(await savedDraft(page)).toBeNull();

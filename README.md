@@ -319,17 +319,11 @@ RADIO_LOADOUT_REPEATER_PILOT=1 python -m uvicorn radio_loadout.web.app:app --hos
 ```
 
 Open `http://127.0.0.1:8000/builder` and use **ZIP-code repeater lookup**.
-The fixture recognizes these strings:
+The pilot resolves `75201`, `76092`, and `76102` offline using 2025 Census
+ZIP Code Tabulation Area (ZCTA) representative points.
 
-| Test ZIP | Simulated origin |
-| --- | --- |
-| `75201` | Central Dallas |
-| `75001` | North of Dallas |
-| `76102` | Fort Worth |
-| `00001` | Synthetic alias for the Dallas test point, for leading-zero checks |
-
-Distances in miles are estimated between simulated ZIP origins and invented
-sites. Try `75201`
+Results show approximate straight-line distances in miles to invented sites.
+RF coverage is outside the scope of this lookup. Try `75201`
 with a 5-mile radius for one 2 m result, or select 70 cm at the same radius
 for a valid search with no matches. The lookup accepts whole-number radii
 from 1 to 100 miles.

@@ -18,6 +18,7 @@ from verify_third_party_notices import bundle_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_ASSETS = {
+    "radio_loadout/web/pilot-zcta-origins.2025.json",
     "radio_loadout/web/static/backup-format.js",
     "radio_loadout/web/static/builder.js",
     "radio_loadout/web/static/loadout-format.js",
@@ -50,7 +51,10 @@ def source_payload(root: Path) -> dict[str, bytes]:
                        for index in range(len(parents) + 1)):
                 continue
         elif not (
-            relative == "radio_loadout/web/repeater-catalog.v1.json"
+            relative in {
+                "radio_loadout/web/pilot-zcta-origins.2025.json",
+                "radio_loadout/web/repeater-catalog.v1.json",
+            }
             or relative.startswith("radio_loadout/web/static/") and filename.suffix in {".js", ".css", ".json"}
             or relative.startswith("radio_loadout/web/templates/") and filename.suffix == ".html"
         ):

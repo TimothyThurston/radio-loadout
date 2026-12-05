@@ -2,3 +2,4 @@
 /LICENSE -text
 # Preserve verbatim supplemental upstream notices across platforms.
 /src/radio_loadout/third_party_notices/v1/*/*.txt -text
+/src/radio_loadout/web/pilot-zcta-origins.2025.json text eol=lf

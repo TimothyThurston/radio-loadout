@@ -1,11 +1,13 @@
 <section id="repeater-pilot" class="preset-panel satellite-panel" aria-labelledby="repeater-heading">
     <h2 id="repeater-heading">ZIP-code repeater lookup</h2>
     <p><strong>Synthetic test data — not for on-air use.</strong></p>
-    <p>Synthetic ZIP origins: {{ repeater_fixture.synthetic_zip_origins | join(", ") }}.
-        Distances are measured between simulated search points and invented sites.</p>
+    <p>Covered ZIPs: {{ repeater_fixture.zip_origins | join(", ") }}.
+        The pilot uses 2025 Census ZCTA representative points.
+        Results show approximate straight-line distances to synthetic sites.
+        RF coverage is outside the scope of this lookup.</p>
     <form id="repeater-search" novalidate>
         <div class="form-grid">
-            <label class="form-field">Test ZIP
+            <label class="form-field">ZIP code
                 <input id="repeater-zip" type="text" inputmode="numeric" autocomplete="off">
             </label>
             <label class="form-field">Radius (miles)
@@ -19,7 +21,7 @@
                 </select>
             </label>
         </div>
-        <p><button class="button button-secondary" type="submit" disabled>Search test ZIP</button></p>
+        <p><button class="button button-secondary" type="submit" disabled>Search ZIP</button></p>
     </form>
     <p id="repeater-search-status" role="status"></p>
     <section id="repeater-results" aria-labelledby="repeater-results-heading" hidden>
