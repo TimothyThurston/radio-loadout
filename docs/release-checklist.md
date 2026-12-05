@@ -10,6 +10,9 @@ candidate. Hardware verification applies only to the exact tested scope.
 
 ## First supported radio
 
+Use the [driver development standards](driver-development.md) to record
+target scope, write safeguards, and automated and bench evidence.
+
 - [ ] Record protocol provenance, including the source or method for each
   supported operation and permission to use any necessary material.
 - [ ] Publish the exact model and firmware and the supported browser, cable,

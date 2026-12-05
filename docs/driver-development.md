@@ -1,0 +1,126 @@
+# Radio driver development
+
+These standards define proposed native programming boundaries and the evidence
+required for a support claim. They record no implementation or bench results.
+The first release target follows the [standalone analog V1 checklist](release-checklist.md#first-supported-radio).
+BF-F8HP PRO V0.53 remains **Documented**, with hardware verification pending.
+[Current profile evidence](radio-profiles.md#bf-f8hp-pro-v053-pilot-revision-1)
+
+## Proposed architecture
+
+| Layer | Responsibility |
+| --- | --- |
+| Browser transport | Owns browser permission, connection open/close, byte I/O, cancellation, and disconnect handling. Web Serial is a candidate transport. Supported browser, OS, and cable combinations require separate evidence. |
+| Model-specific driver | Owns device identification, protocol framing and validation, and the supported read and write operations for that target. It enforces the device write boundary, including permitted address ranges and identity checks. |
+| Image codec | Decodes supported channels and global settings and encodes approved changes against the original image. It preserves bytes outside the verified fields and rejects edits it cannot represent safely. |
+| Builder | Displays the identified target, original values, and proposed differences. It lets the operator edit and preview the plan. The write action requires a separate confirmation bound to the device, original image, and reviewed changes. |
+
+Programming changes persistent configuration. Live control is a separate
+capability with its own permissions and evidence. Configuration-file export
+supports offline workflows and interoperability. Success in any one of these
+capabilities supplies evidence only for that capability.
+
+## Support levels
+
+Record every claim against the exact model, firmware, and applicable regional
+or hardware revision, along with the tested browser, OS, and cable or adapter.
+Mark unknown or untested combinations explicitly. Connecting to a serial
+adapter identifies the transport endpoint. Selecting a Builder profile selects
+a planning target. Radio identity must be established by the driver's
+documented verification procedure. An unknown or mismatched target keeps
+writes disabled.
+
+| Level | Required evidence | Allowed claim |
+| --- | --- | --- |
+| **Planned** | A scoped target proposal and a list of evidence still needed. | A target under consideration. |
+| **Documented** | Cited, versioned sources for the model, firmware, and documented capabilities, with known gaps recorded. | Document-based planning and review for the cited scope. Hardware communication and programming remain unverified. |
+| **Experimental** | A candidate revision, recorded protocol sources and permitted use, and reproducible synthetic transport and image tests for the prototype's operations and failure paths. Record separately any observed bench results and their exact limits. | Experimental implementation for its stated test scope. Automated results support prototype claims only. |
+| **Read-only** | Bench evidence of device identity, repeatable reads, validated original images, and no persistent configuration changes. Exercise disconnect behavior and document any model-specific volatile differences. | Verified read-only operation for the recorded setup and supported reads. Writes remain disabled. |
+| **Programming beta** | Read-only evidence plus controlled physical writes, readback of intended changes, protection of other data, and a demonstrated restore on the recorded setup. Document recovery, known limits, and the approved test scope. | Limited hardware-tested programming for the exact tested operations and environment. |
+| **Fully supported** | Repeatable bench evidence for the complete claimed workflow, including supported channels and settings, the reviewed Everyday preset, write, readback, restore, and applicable release gates. Publish the tested scope and known exclusions. | Supported standalone browser programming within the published scope. Live control and other hardware or environment combinations require their own evidence. |
+
+Follow the existing [protocol sourcing and permissions policy](licensing-decisions.md#evidence-for-new-material).
+Record sources and limitations with the candidate evidence. Treat status as a
+claim about a tested scope, so changes in firmware, driver behavior, or the
+supported environment require review of the affected evidence.
+
+## From read to verified write
+
+1. **Verify the target.** Identify the radio using the driver’s documented
+   procedure and check the exact supported scope before offering a write.
+   A transport reconnect, device change, or unresolved mismatch invalidates
+   the current target and any pending write confirmation.
+2. **Establish repeatable reads.** Validate complete responses and image format.
+   Repeat reads on the bench and verify the read sequence leaves persistent
+   configuration unchanged. Record each permitted model-specific volatile-byte
+   difference and its meaning.
+3. **Save the original image.** Before preparing edits, save a validated,
+   recoverable copy under the operator’s control. Check its completeness,
+   integrity, and association with the identified target. Preserve it
+   separately from the working image. Before any controlled write, document
+   the recovery procedure, its prerequisites, and when to stop for assistance.
+4. **Decode and preview supported changes.** Decode only verified fields.
+   Generate the candidate from the original image, preserve unknown and
+   unsupported bytes, and verify the intended changes against the original.
+   Block any write touching protected or unverified regions, including
+   calibration and service data. If required write granularity would touch a
+   prohibited region, the operation remains unavailable.
+5. **Confirm the exact write.** Show the target and reviewed difference,
+   validate that the device, baseline, and plan still match the preview, and
+   require explicit confirmation before sending a write. Changes to target,
+   original image, or intended edits require a new preview and confirmation.
+6. **Read back and verify.** Compare readback with the approved changes and
+   check unchanged persistent data within the supported scope. Report
+   verification only after the checks pass. Prove the recovery path by
+   restoring and verifying the original image within that scope on the bench.
+
+On disconnect, partial write, or unexpected readback, stop the operation.
+Report what was attempted, what was acknowledged or verified, and what is
+unknown about device state. Preserve the original image and the relevant
+local evidence. Re-establish identity and assess device state before any
+operator-directed recovery. Never automatically retry a write or restore an
+image over an uncertain target.
+
+Keep original images and sensitive channel data under the operator’s local
+control by default. Exclude them from uploads, telemetry, shared diagnostics,
+and public fixtures. Any shared evidence should use synthetic or
+appropriately redacted data, subject to applicable permissions.
+
+## Automated and bench evidence
+
+**Automated checks** use synthetic transport transcripts or scripted transport
+doubles and synthetic images. Exercise malformed and partial responses,
+timeouts and disconnects, identity mismatch, protected and unverified ranges,
+unknown-byte preservation, stale confirmation, and write/readback failures.
+Check that errors stop further writes, report uncertainty, and do not
+automatically initiate retries or restores. Passing automated checks
+establishes behavior against the test inputs.
+
+**Bench evidence** records the exact radio model, firmware, applicable
+hardware and regional revision, browser and version, OS and version, cable or
+adapter, candidate revision, date, and operator. Record each operation, the
+expected and observed result, any mismatch, and the recovery outcome. Include
+an original-image integrity reference and scoped readback and restore results
+while keeping sensitive contents local. Mark untested or failed operations
+explicitly.
+
+Use a minimal, reversible change reviewed by the operator, and avoid on-air
+transmission during memory-programming verification. Document any allowed
+volatile-byte differences as model-specific exceptions with the observed
+reason and affected locations. Other unexpected differences require
+investigation before claiming verification.
+
+## Everyday preset
+
+Each fully supported target requires a sourced, versioned Everyday preset
+with an explicit model and firmware scope, a review record, and bench
+evidence for the supported fields. Label manufacturer defaults as defaults
+only when supported by the exact source. Label project recommendations
+separately, including their rationale and source. Label values read from the
+radio as device values, with the readback as their evidence.
+
+Preview a preset as editable changes against the current plan and identified
+device baseline. Preserve unsupported fields and let the operator keep or
+adjust each supported edit. Selecting a preset changes only the plan.
+Programming still requires a separate reviewed write and explicit
+confirmation. [Current manual settings guide](radio-settings.md)
