@@ -2,27 +2,24 @@
 
 > Build your channels once. Load them anywhere.
 
-Radio Loadout is a browser-first radio channel planning and configuration export project. It lets users create organized channel loadouts through a guided web interface and download them as CHIRP-compatible CSV files.
-
-The long-term goal is to provide one radio-independent channel plan that can eventually be exported for CHIRP, DMR codeplug tools, and selected manufacturer programming applications.
+Radio Loadout is a browser-first tool for planning analog radio channels and
+reviewing and exporting loadouts.
 
 ## Project status
 
-Radio Loadout is currently in early development, but its analog channel builder is functional.
+Radio Loadout is in 0.x development. The Builder supports analog channel
+planning, browser draft saving, portable JSON backups, and CHIRP Generic CSV
+import, compatibility review, and export.
 
-The current version includes:
-
-- A working browser-based channel builder
-- CHIRP Generic CSV downloads and imports
-- Portable Radio Loadout JSON backup and restore
-- CHIRP Generic CSV compatibility reviews
-- Analog tone and repeater configuration
-- Browser draft saving
-- Verified channel presets
-- Automated model, exporter, and web tests
-- Automated tests for model validation, CHIRP import/export, compatibility reviews, and web endpoints
-
-Radio Loadout is not yet considered a production-ready release. Generated files should be reviewed and tested with backups before programming a radio.
+- The [BF-F8HP PRO V0.53 profile](docs/radio-profiles.md) is **Documented**.
+  Physical radio compatibility remains unverified.
+- The [radio settings guide and editor](docs/radio-settings.md) support manual
+  settings planning. The [full-loadout JSON format](docs/loadout-format-v2.md)
+  saves the selected profile and planned values.
+- The [ISS preset](docs/satellite-presets.md) offers two source-dated nominal
+  voice downlinks for receive-only monitoring after review.
+- ZIP repeater discovery and Trip Planner are [loopback development pilots](#local-synthetic-zip-code-repeater-pilot).
+  GPX import and the route schematic are part of that local Trip Planner pilot.
 
 ## Current features
 
@@ -206,9 +203,10 @@ must be fixed first. Editing, reordering, adding, removing, or importing channel
 marks the report as outdated. Generating CSV also requests a current review, and
 the download endpoint enforces compatibility independently of the browser.
 
-Compatible with CHIRP Generic CSV does not guarantee support by every radio.
-This review adds no radio-specific frequency ranges, name lengths, or memory
-counts. It can warn about default power and precision lost during CSV formatting.
+Generic CSV review checks the format and can warn about default power and
+precision lost during CSV formatting. Select the optional
+[documented pilot profile](docs/radio-profiles.md) to check its documented
+radio limits as well. Physical radio compatibility requires hardware testing.
 CHIRP CTCSS values must be strictly above 50.0 Hz and below 300.0 Hz. Review and
 export also reject values whose one-decimal CSV representation reaches either
 boundary. Intermediate values are supported, including values outside the
@@ -583,95 +581,24 @@ radio-loadout/
 
 ## Current limitations
 
-Radio Loadout does not currently provide:
+Native device communication and programming are unimplemented. The app
+cannot read a connected radio, back up or restore a device image, or write
+channels or global settings. CSV and JSON contain user configurations.
+Radio profiles and the settings plan are limited to documented review and
+manual guidance.
 
-- Server-side user accounts or cloud synchronization
-- A production database
-- Radio-specific compatibility profiles
-- Radio-wide settings editing and direct browser read/write
-- ZIP-code repeater lookup
-- Satellite channel presets
-- DMR codeplug export
-- Manufacturer-specific CPS export
-- Direct USB radio programming
-- A production-hosted public release
-
-The current CHIRP exporter supports analog channels only.
+The CHIRP exporter supports analog channels only. DMR programming, DMR
+codeplug export, and manufacturer-specific CPS export are unimplemented.
+There is no server-side user account, cloud synchronization, production
+database, or production-hosted public release.
 
 ## Roadmap
 
-### Version 1 — Polished analog web application
-
-The first public release will focus on creating a dependable analog channel-planning application.
-
-Completed or substantially implemented:
-
-- Universal analog channel model
-- CHIRP Generic CSV export
-- Browser-based multi-channel builder
-- Repeater and receive-only channels
-- CTCSS, DCS, and cross-tone controls
-- Power, tuning-step, and scan settings
-- Channel duplication and reordering
-- Automatic browser draft saving
-- CHIRP CSV import
-- Portable JSON backup and restore
-- CHIRP compatibility report with channel-level warnings and errors
-- Optional [manufacturer-documented BF-F8HP PRO V0.53 pilot review](docs/radio-profiles.md), with versioned capability metadata and explicit unknowns; not hardware/programming verification
-- Separate [radio settings guide and recommendation-plan foundation](docs/radio-settings.md) for that documented pilot, with seven settings, selective preview and custom-value provenance; session-only/manual guidance, not programming or factory defaults
-- Opt-in [full-loadout v2 save/restore](docs/loadout-format-v2.md) for channels, the exact profile revision and planned settings; v1 export/autosave remain channel-only and no device image or programming is implied
-- NOAA Weather preset
-- Amateur Calling preset
-- [ISS voice receive-only monitoring preset](docs/satellite-presets.md): source-dated nominal downlinks, preview, profile/count review and explicit addition; no live status, uplinks, pass tracking or Doppler automation
-- Automated tests
-
-Remaining Version 1 work:
-
-- Complete the [Windows CHIRP Generic CSV matrix](docs/chirp-verification.md) and document any build-specific limitations
-- Implement ZIP-code/location repeater lookup with radius, band filters, selection into loadouts, and approved data-source access
-- Expand the initial ISS receive-only preset with separately reviewed satellite packs; transmit plans, digital/SSTV configurations and Doppler channel sets remain unimplemented and require their own source/operating review
-- Expand the documented pilot into hardware-verified model/firmware profiles; resolve unknown name/tone/power mappings and add applicable device settings without claiming untested support
-- Expand the initial separate **Radio Settings** guide to verified model/firmware behavior and additional documented settings, including display, dual watch and scan dependencies; no direct programming is implemented by the guide
-- Verify and expand **Recommended Settings** for each supported exact profile; the initial listening-first suggestion plan is editorial/manual guidance, not a hardware-tested everyday preset
-- Preserve selective preview/diff, explanations, tradeoffs and individual adjustments as settings support expands; distinguish planned values from device readback and unknown manufacturer defaults
-- Make recommended settings editable and reversible: save the current configuration first, provide a reset-to-previous-settings path, and require separate user confirmation before writing to a connected radio
-- Keep per-radio preset data versioned and tested alongside driver/firmware profiles; mark unverified combinations unsupported rather than guessing settings or modifying calibration/service/password regions
-- Save and restore model-specific settings with full radio image backups, not just channel CSV or generic loadout JSON
-- Prototype and verify direct browser read/edit/write of radio settings for at least one supported radio family using an appropriate browser hardware API; do not claim this capability for untested models
-- Before device writes, confirm the exact model/firmware, save the original device image, preserve unsupported fields, validate settings, and read back when supported
-- Maintain GitHub Actions CI, browser/end-to-end tests, documentation, and project licensing notices
-- Polish the responsive user interface, harden upload and deployment behavior, and deploy the public website
-
-Recommended profiles are model- and firmware-specific starting points, not universal optimal settings. Initial V1 profiles should offer an Everyday / Beginner default. Consider Battery Saver and High-Noise profiles later, only if there is verified value and no unsafe transmit behavior. Preset values must be sourced from manufacturer manuals and tested against each supported radio; the model's currently read settings are the source of truth. Recommended presets should never override repeater access tones, transmit authorization, regional band limits, or emergency configuration without explicit user choice.
-
-A radio settings editor without a compatible device driver cannot apply global settings through generic CHIRP CSV. Direct browser radio programming is a targeted V1 capability for **selected, verified devices**, not a promise to replace every CHIRP driver by V1. Unsupported settings remain read-only or hidden; never write protected calibration/service regions.
-
-### Version 2 — Digital radio
-
-Planned Version 2 features include:
-
-- Initial DMR channel, contact, talkgroup, and zone models
-- The first verified DMR codeplug workflow
-- More digital device profiles and verified browser programming
-- Further repeater/satellite data-source integrations and update automation
-- Emergency and monitoring preset expansions
-
-### Version 3 — Broader radio compatibility
-
-Longer-term work may include:
-
-- Additional DMR ecosystems
-- Manufacturer-specific CPS exports
-- Radio-specific memory and field validation
-- Bank and zone mapping
-- Export bundles containing multiple formats
-- More extensive radio compatibility testing
-- Selected app-based radio workflows
-- Expand safe browser-based direct-radio programming to additional verified radio families and interfaces
-
-Support will be added one verified format and radio family at a time.
-
-“Universal” describes the project’s direction. It is not a claim that every radio or programming format is already supported.
+V1 targets standalone browser-based analog programming for at least one exact,
+hardware-verified radio model and firmware. CHIRP CSV remains optional for
+migration and interoperability. See the [product roadmap](ROADMAP.md) for
+release scope and sequencing and the [release checklist](docs/release-checklist.md)
+for acceptance evidence.
 
 ## Design principles
 
