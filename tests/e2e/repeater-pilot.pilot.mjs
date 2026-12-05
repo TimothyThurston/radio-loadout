@@ -132,3 +132,59 @@ test("lookup and review controls stay within the desktop and narrow viewports", 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
 });
+
+test("Trip Planner previews and appends in route order with an existing loadout", async ({ page }) => {
+    await configureTwoChannels(page);
+    const first = page.getByRole("article").first();
+    await first.getByRole("spinbutton", { name: "Receive frequency (MHz)", exact: true }).fill("146.123000");
+    const original = await snapshot(page);
+    await expectSaved(page, original);
+    const requests = [];
+    page.on("request", (request) => requests.push(request.resourceType()));
+
+    const trip = page.getByRole("region", { name: "Trip Planner preview" });
+    await expect(trip.getByText("Fictional DFW route.", { exact: true })).toBeVisible();
+    await trip.getByRole("spinbutton", { name: "Corridor width (miles on each side)" }).fill("5");
+    await trip.getByRole("button", { name: "Search route" }).click();
+    const choices = trip.getByRole("checkbox");
+    await expect(choices).toHaveCount(4);
+    for (const [index, id] of ["dfw-west-other", "dfw-west", "dfw-east", "dfw-north"].entries()) {
+        await expect(choices.nth(index)).toHaveValue(id);
+        await expect(choices.nth(index)).toHaveAccessibleName(/mi from route, .* mi along route/);
+    }
+    for (const index of [3, 2, 1, 0]) await choices.nth(index).check();
+
+    const previewTrip = trip.getByRole("button", { name: "Preview selected test rows" });
+    const addTrip = trip.getByRole("button", { name: "Add reviewed test rows" });
+    const tripReview = trip.locator("#trip-review");
+    await previewTrip.click();
+    await expect(tripReview.getByText(/Add 2 and skip 2 by frequency/)).toBeVisible();
+    await expect(tripReview.getByText(/Skipped SYNTH DFW WEST .*Another selected row/)).toBeVisible();
+    await expect(tripReview.getByText(/Skipped SYNTH DFW EAST .*already in the loadout/)).toBeVisible();
+    expect(await snapshot(page)).toEqual(original);
+    await trip.getByRole("button", { name: "Cancel repeater preview" }).click();
+    await expect(tripReview).toBeHidden();
+
+    await previewTrip.click();
+    await choices.last().uncheck();
+    await expect(tripReview).toBeHidden();
+    await choices.last().check();
+    await previewTrip.click();
+    await first.getByRole("textbox", { name: "Channel name", exact: true }).fill("Edited existing channel");
+    const edited = await snapshot(page);
+    await expectSaved(page, edited);
+    await addTrip.click();
+    await expect(trip.getByRole("status").first()).toContainText("changed. Preview again");
+    expect(await snapshot(page)).toEqual(edited);
+
+    await previewTrip.click();
+    await addTrip.click();
+    const added = await snapshot(page);
+    expect(added.slice(0, edited.length)).toEqual(edited);
+    expect(added.slice(edited.length).map(({ name }) => name)).toEqual(["SYNTH DFW WEST OTHER", "SYNTH DFW NORTH"]);
+    for (const channel of added.slice(edited.length)) {
+        expect(channel).toMatchObject({ receive_only: true, transmit_frequency_mhz: "", tone_mode: "none" });
+    }
+    await expectSaved(page, added);
+    expect(requests).toEqual([]);
+});

@@ -347,7 +347,29 @@ flag. In PowerShell, remove it with
 `Remove-Item Env:RADIO_LOADOUT_REPEATER_PILOT` before starting a regular
 development session.
 
-To run the opt-in browser tests with the pinned Playwright browsers installed:
+### Trip Planner preview
+
+Use the same loopback development setup above, then open **Trip Planner
+preview** in the Builder. The fictional DFW route has three straight
+segments. Choose a whole-number corridor width from 1 to 100 miles on each
+side and a band, then select **Search route**. Try 5 miles with all bands.
+
+Each result shows approximate miles from the nearest point on the route
+and miles along the route to that point, measured from the start. Results
+appear in route order. These distances describe the fictional route
+geometry. The preview provides no road directions or RF coverage estimates.
+
+Select test rows, preview the additions, then confirm or cancel. Confirmed
+rows append in route order as receive-only channels. Existing channels
+stay in place, and the preview skips frequency conflicts. A change to the
+selection or loadout requires a fresh preview.
+
+The Trip Planner uses the bundled synthetic catalog even when ZIP lookup
+uses a valid local reviewed override. Both previews remain disabled in
+production and staging.
+
+To run the ZIP lookup and Trip Planner browser tests with the pinned Playwright
+browsers installed:
 
 ```sh
 npx playwright test --config=tests/e2e/playwright.repeater.config.mjs

@@ -5,11 +5,12 @@ import logging
 import re
 from pathlib import Path
 
-from radio_loadout.repeater_directory import SCHEMA_VERSION, load_catalog
+from radio_loadout.repeater_directory import SCHEMA_VERSION, RepeaterRecord, load_catalog
 
 CATALOG_PATH = Path(__file__).with_name("repeater-catalog.v1.json")
 ZIP_ORIGINS_PATH = Path(__file__).with_name("pilot-zcta-origins.2025.json")
 LOGGER = logging.getLogger(__name__)
+FICTIONAL_DFW_ROUTE = ((32.70, -97.33), (32.80, -97.33), (32.80, -96.80), (33.03, -96.80))
 
 
 def _load_zip_origins() -> dict[str, list[int | float]]:
@@ -34,6 +35,10 @@ def _load_zip_origins() -> dict[str, list[int | float]]:
     return origins
 
 
+def _approved_records(records: list[RepeaterRecord]) -> list[dict]:
+    return [record.model_dump(mode="json") for record in records if record.review_status == "approved"]
+
+
 def repeater_pilot_fixture(catalog_override: Path | None = None) -> dict | None:
     try:
         origins = _load_zip_origins()
@@ -45,14 +50,24 @@ def repeater_pilot_fixture(catalog_override: Path | None = None) -> dict | None:
     except (OSError, TypeError, ValueError):
         LOGGER.warning("Repeater pilot hidden. Catalog is missing, unreadable, or invalid.")
         return None
+    approved = _approved_records(records)
+    trip_records = approved
+    if catalog_override is not None:
+        try:
+            trip_records = _approved_records(load_catalog(CATALOG_PATH))
+        except (OSError, TypeError, ValueError):
+            LOGGER.warning("Trip Planner hidden. Bundled synthetic catalog is unavailable.")
+            trip_records = None
     return {
         "zip_origins": origins,
         "local_catalog": catalog_override is not None,
         "catalog": {
             "schema_version": SCHEMA_VERSION,
-            "records": [
-                record.model_dump(mode="json")
-                for record in records if record.review_status == "approved"
-            ],
+            "records": approved,
+        },
+        "trip": None if trip_records is None else {
+            "route": FICTIONAL_DFW_ROUTE,
+            # The standard ZIP lookup already embeds these rows when using the bundle.
+            "records": trip_records if catalog_override is not None else None,
         },
     }
