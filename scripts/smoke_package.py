@@ -131,7 +131,16 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
                          "package-lock.json", "playwright.config.mjs", "Dockerfile", ".dockerignore",
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
                          "scripts/certifi-source-manifest.json"}
-    for directory, extensions in (("tests", {".py", ".mjs", ".csv", ".gpx", ".json", ".md"}),
+    gpx_fixtures = {
+        "tests/e2e/fixtures/fictional-dfw-east.gpx",
+        "tests/e2e/fixtures/fictional-dfw-segments.gpx",
+    }
+    packaged_gpx = {name for name in source_files if PurePosixPath(name).suffix.lower() == ".gpx"}
+    if packaged_gpx != gpx_fixtures:
+        missing, extra = gpx_fixtures - packaged_gpx, packaged_gpx - gpx_fixtures
+        raise RuntimeError(f"Source distribution GPX mismatch: missing={sorted(missing)}, extra={sorted(extra)}")
+    development_files.update(gpx_fixtures)
+    for directory, extensions in (("tests", {".py", ".mjs", ".csv", ".json", ".md"}),
                                   ("docs", {".md"}), ("scripts", {".py", ".mjs"}),
                                   ("deploy", {".in", ".lock"})):
         development_files.update(
