@@ -25,6 +25,7 @@
 !src/radio_loadout/web/
 !src/radio_loadout/web/*.py
 !src/radio_loadout/web/repeater-catalog.v1.json
+!src/radio_loadout/web/pilot-zcta-origins.2025.json
 !src/radio_loadout/web/static/
 !src/radio_loadout/web/static/backup-format.js
 !src/radio_loadout/web/static/builder.js

@@ -1,0 +1,19 @@
+{
+  "origins": {
+    "75201": [
+      32.788309,
+      -96.799572
+    ],
+    "76092": [
+      32.954493,
+      -97.148867
+    ],
+    "76102": [
+      32.757779,
+      -97.328872
+    ]
+  },
+  "sha256": "51516a4283bab5cd2376eec75609ddc4b363a18297e8adeeaac7b03cf7c84dbe",
+  "source": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_Gaz_zcta_national.zip",
+  "vintage": 2025
+}

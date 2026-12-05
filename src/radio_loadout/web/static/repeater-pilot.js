@@ -25,15 +25,17 @@ globalThis.RadioRepeaterPilot = (() => {
     function search(fixture, zip, radius, band) {
         zip = typeof zip === "string" ? zip.trim() : "";
         if (!/^[0-9]{5}$/.test(zip)) return { rows: [], message: "Invalid ZIP. Enter exactly five digits." };
-        const origins = fixture.synthetic_zip_origins;
-        if (!Object.hasOwn(origins, zip)) return { rows: [], message: "Unsupported ZIP. Use a listed test ZIP." };
+        const origins = fixture.zip_origins;
+        if (!Object.hasOwn(origins, zip)) return { rows: [], message: "ZIP not covered by this pilot. Use a listed ZIP." };
         if (!/^[0-9]{1,3}$/.test(radius) || Number(radius) < 1 || Number(radius) > 100) {
             return { rows: [], message: "Enter a whole-number radius from 1 to 100 miles." };
         }
         if (!["all", "2m", "70cm"].includes(band)) return { rows: [], message: "Select a listed band." };
+        // Allow floating-point rounding at the inclusive radius boundary.
+        const maxDistance = Number(radius) + 1e-9;
         const rows = fixture.catalog.records.filter((row) => band === "all" || row.band === band)
             .map((row) => ({ ...row, distance: distanceMiles(origins[zip], row) }))
-            .filter((row) => row.distance <= Number(radius))
+            .filter((row) => row.distance <= maxDistance)
             .sort((first, second) => first.distance - second.distance);
         return {
             rows,
@@ -111,7 +113,7 @@ globalThis.RadioRepeaterPilot = (() => {
                 const text = document.createElement("span");
                 const offset = (row.input_hz - row.output_hz) / 1e6;
                 const sign = offset < 0 ? "−" : "+";
-                text.textContent = `Include ${describeIdentity(row)} — ${row.distance.toFixed(1)} mi, ${row.band === "2m" ? "2 m" : "70 cm"}, RX ${mhz(row.output_hz)} MHz. `
+                text.textContent = `Include ${describeIdentity(row)} — approx. ${row.distance.toFixed(1)} mi straight-line, ${row.band === "2m" ? "2 m" : "70 cm"}, RX ${mhz(row.output_hz)} MHz. `
                     + `Illustrative offset ${sign}${Math.abs(offset).toFixed(3)} MHz; tone: ${describeTone(row.input_tone)}. `
                     + `Input ${mhz(row.input_hz)} MHz, ${row.mode}, output tone: ${describeTone(row.output_tone)}.`;
                 label.append(input, text);
