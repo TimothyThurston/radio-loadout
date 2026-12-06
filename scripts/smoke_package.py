@@ -130,6 +130,7 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
     development_files = {"README.md", "ROADMAP.md", "pyproject.toml", "MANIFEST.in", "package.json",
                          "package-lock.json", "playwright.config.mjs", "Dockerfile", ".dockerignore",
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
+                         "CHANGELOG.md", "SUPPORT.md", "SECURITY.md",
                          "scripts/certifi-source-manifest.json"}
     gpx_fixtures = {
         "tests/e2e/fixtures/fictional-dfw-east.gpx",

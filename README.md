@@ -21,6 +21,8 @@ import, compatibility review, and export.
 - ZIP repeater discovery and Trip Planner are [loopback development pilots](#local-synthetic-zip-code-repeater-pilot).
   GPX import and the route schematic are part of that local Trip Planner pilot.
 
+See the [Unreleased changelog](CHANGELOG.md#unreleased) for the development summary.
+
 ## Current features
 
 ### Browser channel builder
@@ -651,16 +653,8 @@ arrange and agree on the necessary permissions with Timothy Thurston. The projec
 license does not itself authorize modification or redistribution. See
 [contributing guidance](CONTRIBUTING.md).
 
-Bug reports should include:
-
-- Target radio
-- Programming application and version
-- Expected result
-- Actual result
-- Generated file or a privacy-safe reproduction
-- Steps needed to reproduce the problem
-
-Do not submit undocumented proprietary formats or sensitive personal channel data.
+See [Support](SUPPORT.md) for bug reports and feature requests.
+Use the [security policy](SECURITY.md) for suspected vulnerabilities.
 
 ## Author
 
