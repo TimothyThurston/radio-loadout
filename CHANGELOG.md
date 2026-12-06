@@ -1,0 +1,22 @@
+# Changelog
+
+## Unreleased
+
+- The browser Builder supports analog channel planning, local draft saving,
+  CHIRP Generic CSV import, review and export, and portable JSON backups.
+  Full-loadout JSON also preserves the selected profile and settings plan.
+  [Builder features](README.md#current-features)
+- The BF-F8HP PRO V0.53 profile supports document-based compatibility review.
+  The settings editor supports manual planning. Hardware verification is
+  pending, and native radio read and write remain future work.
+  [Radio profiles](docs/radio-profiles.md) · [Settings guide](docs/radio-settings.md)
+- The ISS voice pack offers reviewed additions for two source-dated nominal
+  FM receive-only downlinks. The source dates record reference checks.
+  Live status and actual reception remain outside the evidence.
+  [ISS presets](docs/satellite-presets.md)
+- ZIP discovery and Trip Planner are opt-in loopback development pilots.
+  ZIP lookup can use a reviewed local override. Trip Planner uses bundled
+  synthetic repeaters with the fictional route or a local GPX track and
+  renders a schematic preview. Production and staging keep both pilots
+  disabled. [Local pilot setup](README.md#local-synthetic-zip-code-repeater-pilot) ·
+  [Trip Planner preview](README.md#trip-planner-preview)

@@ -64,3 +64,20 @@ programming acceptance.
   define how freshness, corrections, and stale records will be handled.
 - [ ] Pass production testing for the approved source and region, then record
   approval before enabling public access.
+
+## Release operations
+
+Before tagging or publishing, record the intended version, the exact candidate
+commit SHA, the CI runs and hardware evidence applicable to each release claim,
+the artifacts and delivery scope, and explicit owner approval for that
+publication. Keep compatibility claims within the scope of the evidence.
+Record which notices and source bundles apply to the artifacts being conveyed.
+[Licensing and delivery decisions](licensing-decisions.md#separate-approval-boundaries) ·
+[Source-bundle delivery](source-bundles.md#before-future-release-delivery)
+
+The owner still needs to approve privacy and support arrangements for the
+intended host, including the private security intake route. Use the existing
+deployment and rollback plans for any separately approved hosted rollout.
+[Deployment prerequisites](staging.md#hostingingress-controls-still-required) ·
+[Rollback plan](staging.md#rollout-persistence-and-rollback) ·
+[Support](../SUPPORT.md) · [Security reporting](../SECURITY.md)
