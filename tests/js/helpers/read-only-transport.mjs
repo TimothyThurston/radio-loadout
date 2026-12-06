@@ -17,12 +17,15 @@ export function createReadSession(transport, {
     }
     let current = null;
     let closing = null;
+    let cleanupFailure = null;
 
     async function open() {
+        if (cleanupFailure) throw cleanupFailure.error;
         if (current) throw sessionError("already-open", "A session is already open or opening.");
         const state = { handle: null, buffered: emptyBytes, failRead: null };
         current = state;
         state.opened = Promise.resolve(closing).then(() => {
+            if (cleanupFailure) throw cleanupFailure.error;
             if (current !== state) throw sessionError("closed", "The session closed while opening.");
             return transport.open();
         });
@@ -46,12 +49,17 @@ export function createReadSession(transport, {
         const release = () => {
             if (closing === cleanup) closing = null;
         };
-        cleanup.then(release, release);
+        cleanup.then(release, (error) => {
+            // A failed close leaves the handle's state uncertain. Never reuse this session helper.
+            cleanupFailure ??= { error };
+            release();
+        });
         return cleanup;
     }
 
     async function close() {
         await (current ? retire(current, sessionError("closed", "The session was closed.")) : closing);
+        if (cleanupFailure) throw cleanupFailure.error;
     }
 
     async function readExactly(length, { signal } = {}) {

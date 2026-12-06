@@ -188,3 +188,76 @@ test("close also releases a handle returned by an in-progress open", async () =>
     assert.deepEqual(fake.connections[0], { reads: 0, closes: 1 });
     await assert.rejects(session.readExactly(1), { code: "not-open" });
 });
+
+function failingCloseSession(scripts) {
+    const clock = manualClock();
+    const fake = scriptedTransport(scripts);
+    const cleanup = Promise.withResolvers();
+    const session = createReadSession({
+        open() {
+            const handle = fake.open();
+            if (fake.connections.length !== 1) return handle;
+            return {
+                read: handle.read,
+                close() {
+                    handle.close();
+                    return cleanup.promise;
+                },
+            };
+        },
+    }, { clock });
+    return { session, clock, connections: fake.connections, failCleanup: cleanup.reject };
+}
+
+test("a failed explicit close permanently refuses reopen with the original cleanup error", async () => {
+    const { session, connections, failCleanup } = failingCloseSession([[bytes(101)], [bytes(102)]]);
+    const failure = new Error("Explicit cleanup rejected.");
+    await session.open();
+    const closed = assert.rejects(session.close(), (error) => error === failure);
+    failCleanup(failure);
+    await closed;
+
+    const reopenError = await session.open().catch((error) => error);
+    assert.equal(connections.length, 1, "reopen must not acquire a second handle");
+    assert.equal(reopenError, failure);
+    await assert.rejects(session.close(), (error) => error === failure);
+    assert.deepEqual(connections, [{ reads: 0, closes: 1 }]);
+});
+
+test("cleanup failure after a timeout preserves both errors and prevents a later reopen", async () => {
+    const stalled = pausedRead();
+    const { session, clock, connections, failCleanup } = failingCloseSession([
+        [bytes(111), stalled.read], [bytes(112)],
+    ]);
+    const failure = new Error("Timeout cleanup rejected.");
+    await session.open();
+    const expired = assert.rejects(session.readExactly(2), { code: "timeout" });
+    await stalled.started;
+    clock.expireRead();
+    await expired;
+    assert.equal(clock.pending.size, 0);
+
+    const closed = assert.rejects(session.close(), (error) => error === failure);
+    failCleanup(failure);
+    await closed;
+    stalled.resolve(bytes(113));
+    const reopenError = await session.open().catch((error) => error);
+    assert.equal(connections.length, 1, "reopen must not acquire a second handle");
+    assert.equal(reopenError, failure);
+    await assert.rejects(session.readExactly(1), { code: "not-open" });
+    assert.deepEqual(connections, [{ reads: 2, closes: 1 }]);
+});
+
+test("overlapping reopen and close calls cannot clear a pending cleanup failure", async () => {
+    const { session, connections, failCleanup } = failingCloseSession([[bytes(121)], [bytes(122)]]);
+    const failure = new Error("Pending cleanup rejected.");
+    const sameFailure = (error) => error === failure;
+    await session.open();
+    const closed = assert.rejects(session.close(), sameFailure);
+    const waiting = assert.rejects(session.open(), sameFailure);
+    const interrupted = assert.rejects(session.close(), sameFailure);
+    const reopened = assert.rejects(session.open(), sameFailure);
+    failCleanup(failure);
+    await Promise.all([closed, waiting, interrupted, reopened]);
+    assert.deepEqual(connections, [{ reads: 0, closes: 1 }]);
+});
