@@ -1,7 +1,7 @@
 # Radio driver development
 
 These standards define proposed native programming boundaries and the evidence
-required for a support claim. They record no implementation or bench results.
+required for a support claim. Hardware verification still requires bench evidence.
 The first release target follows the [standalone analog V1 checklist](release-checklist.md#first-supported-radio).
 BF-F8HP PRO V0.53 remains **Documented**, with hardware verification pending.
 [Current profile evidence](radio-profiles.md#bf-f8hp-pro-v053-pilot-revision-1)
@@ -19,6 +19,31 @@ Programming changes persistent configuration. Live control is a separate
 capability with its own permissions and evidence. Configuration-file export
 supports offline workflows and interoperability. Success in any one of these
 capabilities supplies evidence only for that capability.
+
+### Development-only read transport
+
+The [byte transport contract](../tests/js/helpers/byte-transport.mjs) is shared
+by the [scripted transport and exact reader](../tests/js/helpers/read-only-transport.mjs)
+and the [mock Web Serial adapter](../tests/js/helpers/mock-web-serial.mjs).
+Selection is an explicit, separate action. One session owns the handle returned
+by `await transport.open()`. Each `read()` yields a nonempty `Uint8Array` or
+`null` at end of stream. After EOF or a read failure, retire the handle and
+await `close()`. Repeated closes share cleanup. The adapter cancels a pending
+read, releases its reader lock and closes the port in that order.
+
+Read-only `state` follows **Closed → Opening → Open → Closing → Closed**.
+`readPending` tracks the single permitted read separately. The session assembles
+bounded exact reads and retains excess bytes only for that handle. Timeout,
+in-flight cancellation or disconnect discards partial data and starts cleanup.
+An explicit session reopen can wait for cleanup. The transport rejects overlapping
+opens. Failed setup rolls back acquired resources. Unconfirmed cleanup keeps the
+connection **Closing** until success or a terminal **Faulted** result.
+
+`diagnostics.operation` and `diagnostics.cleanup` record failures separately,
+with a code and the original exception. A fault blocks reuse without retry.
+The [conformance tests](../tests/js/test_transport_contract.mjs) exercise
+synthetic inputs only. Real browser access, device identity, hardware behavior
+and programming remain unverified.
 
 ## Support levels
 
