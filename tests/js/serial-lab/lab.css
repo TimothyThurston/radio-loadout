@@ -4,8 +4,11 @@ h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); margin-bottom: 1rem; }
 h2 { font-size: 1.08rem; margin-bottom: 1rem; }
 p, #errors { line-height: 1.55; color: var(--text-muted); }
 .warning, #errors, #state[data-state="Faulted"] { color: var(--warning); }
-.layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; margin-top: 2rem; }
+.layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; margin-top: 2rem; align-items: start; }
 .layout > * { min-width: 0; overflow-wrap: anywhere; }
+#radio { padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--panel-border); }
+#radio select { margin-bottom: 0; }
+#progress:not(:empty) { margin: 1rem 0 0; }
 .radio-panel::before { pointer-events: none; }
 .panel-header { gap: .75rem; flex-wrap: wrap; }
 .panel-header h2 { margin: 0; font-size: inherit; }

@@ -32,6 +32,7 @@
                     <option value="open-failure">Fail opening</option>
                     <option value="delayed">Delay opening</option>
                     <option value="cleanup-failure">Fail cleanup</option>
+                    <option value="radio">Virtual radio · RL-SIM-01</option>
                 </select>
                 <p id="selection" role="status">No device selected</p>
                 <button class="button button-primary" id="pick" disabled>Select simulated device</button>
@@ -44,6 +45,30 @@
                 <div role="alert" class="warning" id="errors"></div>
             </section>
             <aside>
+                <template id="radio-template">
+                    <section id="radio" aria-labelledby="radio-heading">
+                        <h2 id="radio-heading">Fictional virtual radio</h2>
+                        <label for="delivery">Simulated response</label>
+                        <select id="delivery">
+                            <option value="normal">Normal</option>
+                            <option value="fragmented">Fragmented</option>
+                            <option value="delayed">Delayed</option>
+                            <option value="missing">Missing</option>
+                            <option value="disconnect">Disconnect during reply</option>
+                            <option value="truncated">Truncated</option>
+                            <option value="malformed">Malformed</option>
+                        </select>
+                        <div id="requests">
+                            <button class="button button-primary" data-operation="identify">Identify simulated radio</button>
+                            <button class="button button-secondary" data-operation="capabilities">View simulated capabilities</button>
+                            <button class="button button-secondary" data-operation="memory">Read simulated configuration summary</button>
+                            <button class="button button-secondary" data-operation="reset">Reset simulated radio</button>
+                        </div>
+                        <button class="button button-secondary" id="release" hidden>Release delayed response</button>
+                        <p role="status" id="progress"></p>
+                        <dl id="results" aria-live="polite"></dl>
+                    </section>
+                </template>
                 <h2>Browser capabilities</h2>
                 <dl>
                     <div><dt>Secure context</dt><dd id="secure">Checking…</dd></div>

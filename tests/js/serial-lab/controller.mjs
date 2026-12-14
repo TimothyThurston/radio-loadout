@@ -22,25 +22,26 @@ function selectionFailure(error) {
 
 // The injected picker is used only by select(). Each selected port gets one
 // session, including across successful close/reopen cycles.
-export function createConnectionController(serial, portOptions, onChange) {
+export function createConnectionController(serial, portOptions, onChange, readOptions) {
     let port = null;
     let session = null;
     let selecting = false;
     let listener = null;
     let notice = null;
+    let exchanging = false;
 
     function snapshot() {
         const state = session?.state ?? "Closed";
         const diagnostics = session?.diagnostics;
         return {
-            state, selecting, selected: Boolean(port),
-            operation: state === "Opening" ? null : diagnostics?.operation ?? notice,
+            state, selecting, selected: Boolean(port), exchanging,
+            operation: state === "Opening" ? null : notice ?? diagnostics?.operation ?? null,
             cleanup: diagnostics?.cleanup ?? null,
         };
     }
 
-    function publish() {
-        onChange(snapshot());
+    function publish(result) {
+        onChange(snapshot(), result);
     }
 
     function clearSelection() {
@@ -62,7 +63,7 @@ export function createConnectionController(serial, portOptions, onChange) {
                 typeof selected.close !== "function") {
                 throw new TypeError("The selected device lacks connection support.");
             }
-            session = createReadSession(createSerialReadTransport(selected, portOptions));
+            session = createReadSession(createSerialReadTransport(selected, portOptions), readOptions);
             port = selected;
         } catch (error) {
             notice = selectionFailure(error);
@@ -80,6 +81,7 @@ export function createConnectionController(serial, portOptions, onChange) {
     async function disconnect(unexpected = false) {
         if (!listener) return;
         detach();
+        exchanging = false;
         if (unexpected) {
             notice = diagnostic(new Error("Device disconnected."), "disconnected");
         }
@@ -114,8 +116,34 @@ export function createConnectionController(serial, portOptions, onChange) {
         if (listener === onDisconnect) publish();
     }
 
+    // Only the simulator provides this in-memory hook. Each read, including a
+    // second read after a frame header, belongs to the same connection attempt.
+    async function exchange(operation, decode, fault) {
+        if (session?.state !== "Open" || !listener || exchanging) return;
+        const owner = listener;
+        exchanging = true;
+        publish();
+        let value;
+        try {
+            port.simulate(operation, fault);
+            value = await decode(operation, (length) => {
+                if (owner !== listener) throw new Error("Retired simulation.");
+                return session.readExactly(length);
+            });
+        } catch (error) {
+            if (owner !== listener) return;
+            notice = diagnostic(error, "response-failed");
+            await disconnect();
+            return;
+        }
+        if (owner !== listener) return;
+        exchanging = false;
+        publish({ operation, value });
+        return value;
+    }
+
     return {
-        snapshot, select, connect,
+        snapshot, select, connect, exchange,
         disconnect: () => disconnect(),
         resetSelection() { if (clearSelection()) publish(); },
     };

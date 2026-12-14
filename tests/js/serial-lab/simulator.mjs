@@ -1,7 +1,9 @@
 import { transportError } from "../helpers/byte-transport.mjs";
+import { createVirtualRadio } from "./virtual-radio.mjs";
+import { createRadioStream } from "./radio-link.mjs";
 
 // No browser permission or device discovery. The scenario is fixed at selection.
-export function createSimulator() {
+export function createSimulator({ createDevice = createVirtualRadio } = {}) {
     let selected = null;
     let finishOpen = null;
     return {
@@ -11,6 +13,8 @@ export function createSimulator() {
             const scenario = this.scenario;
             if (scenario === "cancel") throw new DOMException("Cancelled", "NotFoundError");
             if (scenario === "denied") throw new DOMException("Permission denied", "NotAllowedError");
+            let link;
+            let failCleanup = false;
             selected = Object.assign(new EventTarget(), {
                 async open() {
                     if (scenario === "unavailable") throw transportError("unavailable", "Device unavailable.");
@@ -18,15 +22,29 @@ export function createSimulator() {
                     if (scenario === "delayed") {
                         await new Promise((resolve) => { finishOpen = resolve; });
                     }
-                    this.readable = new ReadableStream();
+                    if (scenario === "radio") {
+                        link = createRadioStream(createDevice(), () => {
+                            this.dispatchEvent(new Event("disconnect"));
+                        });
+                    }
+                    this.readable = link?.readable ?? new ReadableStream();
                 },
+                simulate(operation, fault) {
+                    if (!link) throw transportError("unavailable", "No virtual radio connected.");
+                    if (fault === "cleanup-failure") failCleanup = true;
+                    link.request(operation, fault);
+                },
+                releaseResponse() { link?.release(); },
                 close() {
-                    if (scenario === "cleanup-failure") throw new Error("Simulated cleanup failure.");
+                    link?.retire();
+                    link = null;
+                    if (scenario === "cleanup-failure" || failCleanup) throw new Error("Simulated cleanup failure.");
                     this.readable = null;
                 },
             });
             return selected;
         },
+        releaseResponse() { selected?.releaseResponse(); },
         finishOpen() {
             finishOpen?.();
             finishOpen = null;
