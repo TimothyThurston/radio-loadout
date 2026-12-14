@@ -45,6 +45,49 @@ The [conformance tests](../tests/js/test_transport_contract.mjs) exercise
 synthetic inputs only. Real browser access, device identity, hardware behavior
 and programming remain unverified.
 
+### Local serial connection lab
+
+Open the source checkout in VS Code with the project's Python environment
+installed. In a PowerShell terminal at the repository root, run
+
+```powershell
+$env:RADIO_LOADOUT_SERIAL_LAB = '1'
+.\.venv\Scripts\python.exe -m uvicorn radio_loadout.web.app:app --app-dir src --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Open [the serial lab](http://127.0.0.1:8000/dev/serial). Only the opted-in
+development factory serves the page and its allowlisted modules, checking
+both the client address and host on every request. The assets ship in the
+source archive and are excluded from the wheel. Production and staging ignore
+the flag. Stop the server with Ctrl+C and run
+`Remove-Item Env:RADIO_LOADOUT_SERIAL_LAB` to clear the terminal setting.
+
+The page reports secure context and Web Serial API presence separately.
+Browser capabilities are informational. The [controller](../tests/js/serial-lab/controller.mjs)
+receives only the [simulator](../tests/js/serial-lab/simulator.mjs) here. Selection
+and connection each require a button press. The controller observes the shared
+session state, removes the disconnect listener when retiring an attempt and
+ignores late events from that attempt. Only the last eight transitions are
+displayed. Selection and diagnostics stay in page memory.
+
+Choose a scenario, then press **Select simulated device**. Changing scenarios
+clears the previous selection. Disconnect before changing a connected scenario.
+
+| Scenario | Exercise |
+| --- | --- |
+| Normal connection | Press **Connect**, then **Disconnect**. Press **Connect** again and **Simulate unexpected disconnect**. Both paths return to Closed and require an explicit reconnect. |
+| Cancel selection / Deny permission | Selection reports the chosen outcome. Connect stays disabled. |
+| Device unavailable / Fail opening | Press **Connect**. The device is unavailable or opening fails. The connection stays Closed. |
+| Delay opening | Press **Connect**, then **Finish delayed open**. To test interruption, press **Disconnect** while Opening and then finish the delayed open. Closing must resolve to Closed without showing Open. |
+| Fail cleanup | Connect, then disconnect normally or simulate a loss. Faulted blocks reuse. Reload the page for a new simulation. |
+
+After the [browser test setup](browser-tests.md#install-and-run), run
+`npx playwright test --config tests/e2e/playwright.serial.config.mjs` for the
+three-engine desktop and narrow suite. Injected interfaces verify simulated
+behavior only. Native permission handling, physical disconnect timing, cable
+behavior and compatibility with an identified radio still require separate
+review and [bench evidence](#automated-and-bench-evidence).
+
 ## Support levels
 
 Record every claim against the exact model, firmware, and applicable regional
