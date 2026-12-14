@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Serial connection lab · Radio Loadout</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/dev/serial/lab/lab.css">
+    <script type="module" src="/dev/serial/lab/lab.mjs"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="brand"><span class="brand-mark">RL</span>Radio Loadout</div>
+    </header>
+    <main>
+        <h1>Serial connection lab</h1>
+        <p class="warning">Development only — simulated hardware. No physical radio is connected.</p>
+        <noscript>Enable JavaScript to run the simulator.</noscript>
+        <div class="layout">
+            <section class="radio-panel" aria-labelledby="connection">
+                <div class="panel-header">
+                    <h2 id="connection">Connection</h2>
+                    <strong id="state" role="status">Closed</strong>
+                </div>
+                <label for="scenario">Simulation scenario</label>
+                <select id="scenario" autocomplete="off" disabled>
+                    <option value="normal">Normal connection</option>
+                    <option value="cancel">Cancel selection</option>
+                    <option value="denied">Deny permission</option>
+                    <option value="unavailable">Device unavailable</option>
+                    <option value="open-failure">Fail opening</option>
+                    <option value="delayed">Delay opening</option>
+                    <option value="cleanup-failure">Fail cleanup</option>
+                </select>
+                <p id="selection" role="status">No device selected</p>
+                <button class="button button-primary" id="pick" disabled>Select simulated device</button>
+                <div class="actions">
+                    <button class="button button-secondary" id="connect" disabled>Connect</button>
+                    <button class="button button-secondary" id="disconnect" disabled>Disconnect</button>
+                </div>
+                <button class="button button-secondary" id="finish" hidden>Finish delayed open</button>
+                <button class="button button-secondary" id="unplug" disabled>Simulate unexpected disconnect</button>
+                <div role="alert" class="warning" id="errors"></div>
+            </section>
+            <aside>
+                <h2>Browser capabilities</h2>
+                <dl>
+                    <div><dt>Secure context</dt><dd id="secure">Checking…</dd></div>
+                    <div><dt>Web Serial API</dt><dd id="api">Checking…</dd></div>
+                </dl>
+                <p>The simulator runs independently of native Web Serial.</p>
+                <h2>Recent transitions</h2>
+                <ol id="history" aria-label="Recent transitions"></ol>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>

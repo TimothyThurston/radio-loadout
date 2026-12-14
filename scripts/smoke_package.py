@@ -131,7 +131,8 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
                          "package-lock.json", "playwright.config.mjs", "Dockerfile", ".dockerignore",
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
                          "CHANGELOG.md", "SUPPORT.md", "SECURITY.md",
-                         "scripts/certifi-source-manifest.json"}
+                         "scripts/certifi-source-manifest.json",
+                         "tests/js/serial-lab/lab.html", "tests/js/serial-lab/lab.css"}
     gpx_fixtures = {
         "tests/e2e/fixtures/fictional-dfw-east.gpx",
         "tests/e2e/fixtures/fictional-dfw-segments.gpx",

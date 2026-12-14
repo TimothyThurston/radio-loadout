@@ -709,13 +709,60 @@ def create_app(
     return application
 
 
+def _register_serial_lab(application: FastAPI) -> None:
+    # Only a source checkout has the lab. Never mount the fixture or helper directories.
+    source = WEB_DIRECTORY.parents[1]
+    if source.name != "src":
+        return
+    javascript = source.parent / "tests" / "js"
+    lab = javascript / "serial-lab"
+    assets = {
+        "/dev/serial": lab / "lab.html",
+        "/dev/serial/lab/lab.css": lab / "lab.css",
+        **{f"/dev/serial/lab/{name}": lab / name
+           for name in ("lab.mjs", "controller.mjs", "simulator.mjs")},
+        **{f"/dev/serial/helpers/{name}": javascript / "helpers" / name
+           for name in ("byte-transport.mjs", "mock-web-serial.mjs", "read-only-transport.mjs")},
+    }
+    if not all(path.is_file() for path in assets.values()):
+        return
+
+    def lab_asset(request: Request) -> Response:
+        if (
+            not request.client
+            or request.client.host not in {"127.0.0.1", "::1"}
+            or request.url.hostname not in {"localhost", "127.0.0.1", "::1"}
+        ):
+            raise HTTPException(status_code=404)
+        path = assets[request.scope["route"].path]
+        types = {".html": "text/html", ".css": "text/css", ".mjs": "text/javascript"}
+        return Response(
+            path.read_bytes(),
+            media_type=types[path.suffix],
+            headers={
+                "Cache-Control": "no-store",
+                "Permissions-Policy": "serial=()",
+                "Content-Security-Policy": (
+                    "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; "
+                    "connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+                ),
+            },
+        )
+
+    for url in assets:
+        application.add_api_route(url, lab_asset, include_in_schema=False)
+
+
 def create_development_app() -> FastAPI:
     enabled = os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1"
     override = os.environ.get("RADIO_LOADOUT_REPEATER_CATALOG_PATH") if enabled else None
-    return create_app(
+    application = create_app(
         repeater_pilot_enabled=enabled,
         repeater_catalog_path=Path(override) if override is not None else None,
     )
+    if os.environ.get("RADIO_LOADOUT_SERIAL_LAB") == "1":
+        _register_serial_lab(application)
+    return application
 
 
 app = create_development_app()
