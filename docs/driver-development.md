@@ -80,6 +80,7 @@ clears the previous selection. Disconnect before changing a connected scenario.
 | Device unavailable / Fail opening | Press **Connect**. The device is unavailable or opening fails. The connection stays Closed. |
 | Delay opening | Press **Connect**, then **Finish delayed open**. To test interruption, press **Disconnect** while Opening and then finish the delayed open. Closing must resolve to Closed without showing Open. |
 | Fail cleanup | Connect, then disconnect normally or simulate a loss. Faulted blocks reuse. Reload the page for a new simulation. |
+| Virtual radio · RL-SIM-01 | Connect, then follow the [simulated radio walkthrough](simulated-radio.md) to identify the fictional target, read its configuration summary and test recovery. |
 
 After the [browser test setup](browser-tests.md#install-and-run), run
 `npx playwright test --config tests/e2e/playwright.serial.config.mjs` for the

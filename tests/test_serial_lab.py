@@ -7,6 +7,7 @@ from radio_loadout.web.production import create_app as production_app
 LAB = "/dev/serial"
 ASSETS = (
     "lab/lab.css", "lab/lab.mjs", "lab/controller.mjs", "lab/simulator.mjs",
+    "lab/virtual-radio.mjs", "lab/radio-link.mjs",
     "helpers/byte-transport.mjs", "helpers/mock-web-serial.mjs", "helpers/read-only-transport.mjs",
 )
 
