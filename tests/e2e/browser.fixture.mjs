@@ -10,7 +10,13 @@ export const test = base.extend({
         }
 
         // Firefox and WebKit retain idle sockets after context closure.
-        const disposable = await playwright[browserName].launch({ ...launchOptions, headless, channel });
+        const options = { ...launchOptions, headless, channel };
+        if (browserName === "firefox") {
+            // Avoid Firefox's last-tab SessionStore failure during context close.
+            // The outer fixture closes the window with the disposable browser.
+            options.firefoxUserPrefs = { ...options.firefoxUserPrefs, "browser.tabs.closeWindowWithLastTab": false };
+        }
+        const disposable = await playwright[browserName].launch(options);
         try {
             await use(disposable);
         } finally {
