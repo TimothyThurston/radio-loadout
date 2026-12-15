@@ -8,6 +8,8 @@ p, #errors { line-height: 1.55; color: var(--text-muted); }
 .layout > * { min-width: 0; overflow-wrap: anywhere; }
 #radio { padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--panel-border); }
 #radio select { margin-bottom: 0; }
+.driver-info { display: grid; gap: .4rem; line-height: 1.45; margin-bottom: 1rem; color: var(--text-muted); }
+.driver-info strong, #identity { color: var(--accent-bright); }
 #progress:not(:empty) { margin: 1rem 0 0; }
 .radio-panel::before { pointer-events: none; }
 .panel-header { gap: .75rem; flex-wrap: wrap; }

@@ -283,3 +283,56 @@ test("a checksum-valid malformed image clears the previous summary until a fresh
     await read.click();
     await expect(page.locator("#results dd")).toHaveText(["3", "3328", "Valid"]);
 });
+
+test("driver selection and device verification are separate throughout a simulated session", async ({ page }) => {
+    await openRadio(page);
+    await expect(page.locator("#driver")).toContainText("RL-SIM-01 · Interface v1 · Simulation only");
+    await expect(page.locator("#supported")).toContainText("configuration reading");
+    await expect(page.locator("#unsupported")).toContainText("programming, readback verification, recovery, live control");
+    const identity = page.locator("#identity");
+    await expect(identity).toHaveText("Device identity unverified");
+    await page.locator("#delivery").selectOption("delayed");
+    await button(page, "View simulated capabilities").click();
+    await expect(button(page, "Release delayed response")).toBeVisible();
+    await expect(page.locator("#results")).toBeEmpty();
+    await expect(identity).toHaveText("Device identity unverified");
+    await button(page, "Release delayed response").click();
+    await expect(page.locator("#results dd")).toHaveText(["128", "FM, NFM"]);
+    await expect(identity).toHaveText("Device identity verified");
+    await page.locator("#delivery").selectOption("normal");
+    await button(page, "Reset simulated radio").click();
+    await expect(identity).toHaveText("Device identity unverified");
+    await button(page, "Read simulated configuration summary").click();
+    await expect(page.locator("#results dd")).toHaveText(["3", "3328", "Valid"]);
+    await expect(identity).toHaveText("Device identity verified");
+    await disconnect(page).click();
+    await connect(page).click();
+    await expect(identity).toHaveText("Device identity unverified");
+    await expect(page.locator("#results")).toBeEmpty();
+});
+
+test("failed implicit driver identification prevents a configuration request", async ({ page }) => {
+    await openRadio(page);
+    // Corrupt the firmware in the first normal identity reply without changing the frame length.
+    await page.evaluate(() => {
+        const prototype = ReadableStreamDefaultController.prototype;
+        const enqueue = prototype.enqueue;
+        window.replyIds = [];
+        prototype.enqueue = function (chunk) {
+            if (chunk instanceof Uint8Array && chunk[0] === 0x53) {
+                window.replyIds.push(chunk[1]);
+                if (chunk[1] === 1) {
+                    const json = new TextDecoder().decode(chunk.subarray(4));
+                    chunk.set(new TextEncoder().encode(json.replace("SIM-1.0", "SIM-2.0")), 4);
+                }
+            }
+            return enqueue.call(this, chunk);
+        };
+    });
+    await button(page, "Read simulated configuration summary").click();
+    await expect(state(page)).toHaveText("Closed");
+    await expect(page.getByRole("alert")).toContainText("firmware is unsupported");
+    expect(await page.evaluate(() => window.replyIds)).toEqual([1]);
+    await expect(page.locator("#results")).toHaveCount(0);
+    await expect(page.locator("#identity")).toHaveCount(0);
+});

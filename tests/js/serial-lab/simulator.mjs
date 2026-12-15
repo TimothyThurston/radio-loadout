@@ -1,6 +1,11 @@
 import { transportError } from "../helpers/byte-transport.mjs";
 import { createVirtualRadio } from "./virtual-radio.mjs";
-import { createRadioStream } from "./radio-link.mjs";
+import { createRadioStream, readRadioResponse } from "./radio-link.mjs";
+
+// Fixture reset is a simulator control, independent of driver recovery support.
+export function resetSimulation(controller, fault) {
+    return controller.exchange("reset", readRadioResponse, fault);
+}
 
 // No browser permission or device discovery. The scenario is fixed at selection.
 export function createSimulator({ createDevice = createVirtualRadio } = {}) {

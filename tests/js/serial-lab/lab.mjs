@@ -1,6 +1,6 @@
 import { capabilities, createConnectionController } from "./controller.mjs";
-import { createSimulator } from "./simulator.mjs";
-import { readRadioResponse } from "./radio-link.mjs";
+import { createSimulator, resetSimulation } from "./simulator.mjs";
+import { labDriver } from "./lab-drivers.mjs";
 
 const element = (id) => document.getElementById(id);
 const simulator = createSimulator();
@@ -20,6 +20,7 @@ const messages = {
     "invalid-integrity": "The simulated configuration failed its integrity check.",
     "invalid-identity": "The simulated device identity did not match.",
     "unsupported-firmware": "The simulated firmware is unsupported.",
+    "identity-mismatch": "The simulated device does not match the selected driver.",
 };
 
 const fields = {
@@ -30,7 +31,14 @@ const fields = {
 };
 const results = new Map();
 
-function renderRadio(state, exchanging, result) {
+const operationNames = {
+    identify: "identification", capabilities: "capability discovery", status: "status",
+    readConfiguration: "configuration reading", decodeConfiguration: "decoding",
+    encodeConfiguration: "encoding", program: "programming", verifyReadback: "readback verification",
+    recover: "recovery", liveControl: "live control",
+};
+
+function renderRadio(state, exchanging, verifiedIdentity, result) {
     if (state !== "Open" || simulator.scenario !== "radio") {
         results.clear();
         element("radio")?.remove();
@@ -39,18 +47,31 @@ function renderRadio(state, exchanging, result) {
     if (!element("radio")) {
         const template = element("radio-template");
         template.after(template.content.cloneNode(true));
+        const { model, interfaceVersion, classification, operations } = labDriver.metadata;
+        const names = (list) => list.map((key) => operationNames[key]).join(", ");
+        element("driver").textContent = `Selected driver: ${model} · Interface v${interfaceVersion} · ${classification}`;
+        element("supported").textContent = `Driver supports ${names(operations)}.`;
+        element("unsupported").textContent = `Unsupported: ${names(labDriver.unsupported)}.`;
         for (const button of element("requests").children) {
-            button.onclick = () => controller.exchange(button.dataset.operation, readRadioResponse, element("delivery").value);
+            const action = button.dataset.operation;
+            button.onclick = () => {
+                const fault = element("delivery").value;
+                return action === "reset" ? resetSimulation(controller, fault) : labDriver.execute(controller, action, fault);
+            };
         }
         element("release").onclick = () => simulator.releaseResponse();
     }
+    element("identity").textContent = verifiedIdentity ? "Device identity verified" : "Device identity unverified";
     if (result?.operation === "reset") {
         results.clear();
         element("results").replaceChildren();
         element("delivery").value = "normal";
     }
     element("delivery").disabled = exchanging;
-    for (const button of element("requests").children) button.disabled = exchanging;
+    for (const button of element("requests").children) {
+        const action = button.dataset.operation;
+        button.disabled = exchanging || (action !== "reset" && !labDriver.metadata.operations.includes(action));
+    }
     element("release").hidden = !exchanging || element("delivery").value !== "delayed";
     const progress = element("progress");
     progress.textContent = exchanging ? "Waiting for a simulated reply (30-second deadline)…" : "";
@@ -59,9 +80,12 @@ function renderRadio(state, exchanging, result) {
         progress.textContent = "Original simulated configuration restored and verified.";
         return;
     }
-    for (const [key, label] of Object.entries(fields)) {
-        if (!Object.hasOwn(result.value, key)) continue;
-        const value = result.value[key];
+    const data = result.operation === "readConfiguration" ? result.value.summary : result.value;
+    for (const [key, value] of Object.entries(data)) {
+        // New drivers can report additional scalar capabilities without UI code.
+        const known = Object.hasOwn(fields, key);
+        if (!known && (result.operation !== "capabilities" || typeof value === "object")) continue;
+        const label = known ? fields[key] : key;
         results.set(label, Array.isArray(value) ? value.join(", ") : String(value));
     }
     element("results").replaceChildren();
@@ -76,8 +100,8 @@ function renderRadio(state, exchanging, result) {
     }
 }
 
-function render({ state, selecting, selected, operation, cleanup, exchanging }, result) {
-    renderRadio(state, exchanging, result);
+function render({ state, selecting, selected, operation, cleanup, exchanging, verifiedIdentity }, result) {
+    renderRadio(state, exchanging, verifiedIdentity, result);
     const idle = state === "Closed" && !selecting;
     element("state").textContent = state;
     element("state").dataset.state = state;

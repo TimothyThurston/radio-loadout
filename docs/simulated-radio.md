@@ -14,13 +14,16 @@ not serve it. Only the page and its assets are fetched. The virtual device,
 requests and configuration live in page memory.
 
 1. At [the lab](http://127.0.0.1:8000/dev/serial), choose **Virtual radio · RL-SIM-01**,
-   press **Select simulated device**, then **Connect**. Results start empty.
+   press **Select simulated device**, then **Connect**. The lab shows the
+   selected simulation driver, interface version and supported operations.
+   Identity is unverified and results start empty.
 2. Press **Identify simulated radio**, then **View simulated capabilities**.
    Each button adds only the validated fields from its reply.
 3. Choose **Fragmented** and **Read simulated configuration summary**. Expect
    3 populated channels, 3328 bytes and **Valid** integrity.
 4. Press **Reset simulated radio**. It compares the restored image with the
-   original byte for byte and clears the display. Read again to repopulate it.
+   original byte for byte and clears results and verification. Read again
+   to repopulate the display. Reset is a simulator control only.
 5. Choose **Delayed**, request a summary and press **Release delayed response**.
    Repeat but press **Simulate unexpected disconnect** instead. Reconnect
    explicitly. Each new connection gets a fresh fixture and empty results.
@@ -69,9 +72,19 @@ the original fixture and checks both integrity and exact equality.
 
 ## Requests and failures
 
+The [RL-SIM-01 driver](../tests/js/serial-lab/lab-drivers.mjs) implements
+[driver interface v1](driver-development.md#driver-interface-v1) for
+identification, capability discovery, status and configuration reads. The
+lab uses the driver for its first three radio buttons. Status is available
+to automated callers. The driver checks the exact identity on every action.
+Requesting a summary before pressing **Identify simulated radio** performs
+both exchanges under one controller operation. Only the summary appears.
+Delivery faults apply to the requested reply. Identity-specific test faults
+apply to the identity check and prevent the second request on failure.
+
 The [simulation link](../tests/js/serial-lab/radio-link.mjs) accepts one local
-function call at a time through the lab controller. There is no outbound byte
-stream. Replies enter the existing mock port's readable stream. The session
+function call at a time. There is no outbound byte stream. Replies enter the
+existing mock port's readable stream. The session
 reads a four-byte header, then the exact body length, retaining excess bytes
 between reads. The header contains `0x53`, a one-byte operation ID and a
 16-bit body length. Identify (1), capabilities (2), status (4) and reset (5)
