@@ -870,3 +870,69 @@ Ubuntu 24.04 was unavailable for this uncommitted follow-up. The instrumented
 reproduction and complete WebKit verification still require the pinned Ubuntu
 environment. The repeat run is pending a clean full WebKit run on the same
 revision.
+
+## Firefox context teardown on Windows (2026-12-15)
+
+Windows 11 Home build 26300, Node 24.11.1 and Playwright 1.64.1 used managed
+Firefox 157.0 (revision 1555, build 20261002120333). Six Firefox cases in a
+72-case lab matrix failed during cleanup. A separate matrix passed. Two later
+Firefox runs each passed 23/24. In all eight failure traces the assertions and
+`afterEach` checks finished before `isolatedContext.close()` failed with
+`Browser.removeBrowserContext` and an undefined window entry in
+`_maybeDontRestoreTabs`. The outer fixture still closed the browser.
+
+### Bounded reproduction
+
+The static page used only an input and a button. Direct probes used two
+concurrent lanes, each launching a fresh browser per case. Runner probes used
+two workers. The table counts successful teardowns with no retries.
+
+| Case | Context closed with page open | Page closed first |
+| --- | ---: | ---: |
+| Direct, blank page | 16/16 | 16/16 |
+| Direct, static controls | 12/16 | 16/16 |
+| Shared fixture, static controls | 10/12 | 12/12 |
+| Disposable Firefox without default browser/context dependencies, static controls | 11/12 | Unmeasured |
+| Playwright-managed worker browser, static controls | 12/12 | Unmeasured |
+
+Single-lane direct tests passed 8/8 each for blank and static pages. A fresh
+pre-change lab run passed 24/24. The failures on static controls establish
+that neither the application nor the default fixtures are required to trigger
+the error. The browser stack traced [context destruction](https://github.com/microsoft/playwright/blob/v1.64.1/browser_patches/firefox/juggler/TargetRegistry.js)
+through last-tab removal and [window close](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_157_0_RELEASE/toolkit/content/globalOverlay.js)
+to [Firefox SessionStore](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_157_0_RELEASE/browser/components/sessionstore/SessionStore.sys.mjs).
+The evidence does not explain why the window entry was missing.
+
+### Mitigation
+
+Explicit page closure still triggered the same Firefox exception. The first
+lab run passed 22/24 with two 45-second teardown timeouts at `Close page`.
+Playwright recorded a pass for the second 24-case run. The diagnostic batch
+was stopped before the third run because the first had already reproduced
+the failure. Sharing a Firefox process risks the
+[previous idle connection problem](#firefox-browser-lifecycle-follow-up-2026-11-27).
+Reducing workers would change the acceptance conditions.
+
+The [fixture](../tests/e2e/browser.fixture.mjs) sets
+`browser.tabs.closeWindowWithLastTab` to `false` only when launching
+disposable Firefox. This avoids the [last-tab window-close path](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_157_0_RELEASE/browser/components/tabbrowser/Tabbrowser.sys.mjs)
+during context removal. The context fixture still explicitly closes its
+context. The outer fixture then closes the browser and its remaining window,
+even if context cleanup fails. Errors propagate. Chromium and WebKit retain
+their existing behavior. This mitigates the observed Windows failure without
+establishing an upstream fix. The static control passed 18/18 with this setting.
+
+### Local verification
+
+With two workers, zero retries and unchanged timeouts, three consecutive
+Firefox lab runs passed 24/24 each. The three-engine lab matrix passed 72/72.
+Standard Firefox passed 28 desktop and 29 narrow cases. The targeted Chromium
+and WebKit channel-edit and JSON-download journeys passed 8/8 combined.
+Each launch had a matching process exit. No test server remained listening.
+
+A deliberate assertion failure retained its PNG screenshot and trace. The
+trace shows one isolated-context close followed by one disposable-browser
+close. Playwright separately closed its idle default context. Injected cleanup
+errors propagated in the fixture probe. These results cover the managed
+Windows build only. Tests of native last-tab window behavior would need a
+separate launch with the default preference.

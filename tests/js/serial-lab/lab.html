@@ -48,6 +48,12 @@
                 <template id="radio-template">
                     <section id="radio" aria-labelledby="radio-heading">
                         <h2 id="radio-heading">Fictional virtual radio</h2>
+                        <div class="driver-info">
+                            <strong id="driver"></strong>
+                            <span id="identity" role="status"></span>
+                            <span id="supported"></span>
+                            <span id="unsupported"></span>
+                        </div>
                         <label for="delivery">Simulated response</label>
                         <select id="delivery">
                             <option value="normal">Normal</option>
@@ -61,7 +67,7 @@
                         <div id="requests">
                             <button class="button button-primary" data-operation="identify">Identify simulated radio</button>
                             <button class="button button-secondary" data-operation="capabilities">View simulated capabilities</button>
-                            <button class="button button-secondary" data-operation="memory">Read simulated configuration summary</button>
+                            <button class="button button-secondary" data-operation="readConfiguration">Read simulated configuration summary</button>
                             <button class="button button-secondary" data-operation="reset">Reset simulated radio</button>
                         </div>
                         <button class="button button-secondary" id="release" hidden>Release delayed response</button>

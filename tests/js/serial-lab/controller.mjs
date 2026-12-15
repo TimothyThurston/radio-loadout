@@ -1,4 +1,4 @@
-import { diagnostic } from "../helpers/byte-transport.mjs";
+import { diagnostic, transportError } from "../helpers/byte-transport.mjs";
 import { createSerialReadTransport, pickSerialPort } from "../helpers/mock-web-serial.mjs";
 import { createReadSession } from "../helpers/read-only-transport.mjs";
 
@@ -28,13 +28,14 @@ export function createConnectionController(serial, portOptions, onChange, readOp
     let selecting = false;
     let listener = null;
     let notice = null;
-    let exchanging = false;
+    let active = null;
+    let verifiedIdentity = null;
 
     function snapshot() {
         const state = session?.state ?? "Closed";
         const diagnostics = session?.diagnostics;
         return {
-            state, selecting, selected: Boolean(port), exchanging,
+            state, selecting, selected: Boolean(port), exchanging: Boolean(active), verifiedIdentity,
             operation: state === "Opening" ? null : notice ?? diagnostics?.operation ?? null,
             cleanup: diagnostics?.cleanup ?? null,
         };
@@ -81,7 +82,8 @@ export function createConnectionController(serial, portOptions, onChange, readOp
     async function disconnect(unexpected = false) {
         if (!listener) return;
         detach();
-        exchanging = false;
+        active = null;
+        verifiedIdentity = null;
         if (unexpected) {
             notice = diagnostic(new Error("Device disconnected."), "disconnected");
         }
@@ -116,34 +118,51 @@ export function createConnectionController(serial, portOptions, onChange, readOp
         if (listener === onDisconnect) publish();
     }
 
-    // Only the simulator provides this in-memory hook. Each read, including a
-    // second read after a frame header, belongs to the same connection attempt.
-    async function exchange(operation, decode, fault) {
-        if (session?.state !== "Open" || !listener || exchanging) return;
-        const owner = listener;
-        exchanging = true;
+    // One user action may need several sequential replies. Retire its access to
+    // the simulator and reader together, even between identification and a read.
+    async function run(operation, work) {
+        if (session?.state !== "Open" || !listener || active) return;
+        const owner = Symbol();
+        active = owner;
         publish();
-        let value;
+        let pending = false;
+        async function request(name, decode, fault) {
+            if (owner !== active) throw transportError("closed", "Retired simulation.");
+            if (pending) throw transportError("read-in-progress", "A reply is already pending.");
+            pending = true;
+            try {
+                port.simulate(name, fault);
+                return await decode(name, (length) => {
+                    if (owner !== active) throw transportError("closed", "Retired simulation.");
+                    return session.readExactly(length);
+                });
+            } finally {
+                pending = false;
+            }
+        }
+        let result;
         try {
-            port.simulate(operation, fault);
-            value = await decode(operation, (length) => {
-                if (owner !== listener) throw new Error("Retired simulation.");
-                return session.readExactly(length);
-            });
+            result = await work(request);
         } catch (error) {
-            if (owner !== listener) return;
+            if (owner !== active) return;
             notice = diagnostic(error, "response-failed");
             await disconnect();
             return;
         }
-        if (owner !== listener) return;
-        exchanging = false;
-        publish({ operation, value });
-        return value;
+        if (owner !== active) return;
+        active = null;
+        verifiedIdentity = result.identity ?? null;
+        publish({ operation, value: result.value });
+        return result.value;
+    }
+
+    // The simulation reset and protocol tests use a single raw exchange.
+    function exchange(operation, decode, fault) {
+        return run(operation, async (request) => ({ value: await request(operation, decode, fault) }));
     }
 
     return {
-        snapshot, select, connect, exchange,
+        snapshot, select, connect, run, exchange,
         disconnect: () => disconnect(),
         resetSelection() { if (clearSelection()) publish(); },
     };

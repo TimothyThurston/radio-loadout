@@ -89,6 +89,61 @@ behavior only. Native permission handling, physical disconnect timing, cable
 behavior and compatibility with an identified radio still require separate
 review and [bench evidence](#automated-and-bench-evidence).
 
+### Driver interface v1
+
+The development lab uses a [local registry and driver contract](../tests/js/serial-lab/driver.mjs).
+The [lab registrations](../tests/js/serial-lab/lab-drivers.mjs) contain one
+simulation-only driver, `rl-sim-01`. The interface version describes the
+JavaScript contract. Firmware and the binary image format have their own
+versions. No registration grants a physical support level.
+
+- `registry.get(id)` selects a candidate by stable ID. `registry.select(device)`
+  matches supplied evidence against manufacturer, model, declared device type
+  and one exact firmware, hardware revision and optional region tuple. An
+  absent region must match an absent region. Neither method opens a connection.
+  Unknown IDs, unsupported devices or firmware, mismatches and ambiguous matches
+  are errors. Registration order never breaks a tie.
+- `driver.verifyCompatibility(device)` checks supplied identity without I/O.
+  `driver.execute(controller, operation, fault?)` checks support before entering
+  the controller. The controller grants one action exclusive use of the existing
+  session. The driver identifies and verifies the connected target during that
+  action, including when the caller requests capabilities or an image first.
+  No intermediate identification result is published.
+- `metadata.configuration` describes whether a device has configuration.
+  `metadata.operations` and `driver.unsupported` describe driver functionality.
+  `capabilities` reports device-specific features after verification. A driver
+  need not report analog modes or channel slots. `readConfiguration` returns
+  caller-owned bytes and a validated summary. The application displays the
+  summary. A future codec would interpret and encode editable fields.
+- `decodeConfiguration`, `encodeConfiguration`, `program`, `verifyReadback`,
+  `recover` and `liveControl` are separate reserved actions. Each rejects with
+  `unsupported-operation` before any I/O or state change. Simulation reset
+  belongs to the fixture and provides no recovery evidence.
+
+The model driver chooses the protocol decoder. The controller owns concurrency,
+disconnect and retirement, and the transport owns exact reads and deadlines.
+Only a completed action on the same connection can publish a result and
+verified identity. An overlapping or retired action returns no result. An
+operation failure closes the connection and clears device information.
+The original error and any cleanup error remain separate in the controller
+snapshot. Failed cleanup permanently blocks reuse of that session.
+
+#### Adding a simulated driver
+
+1. Document the target, limitations and [source permissions](licensing-decisions.md#evidence-for-new-material).
+   Implement the v1 definition with `identify`, `capabilities` and only the
+   optional operations supported by the model. Use the scoped exchange callback
+   for each reply. Keep device internals outside the driver.
+2. Register the definition explicitly in a local registry. Supply a unique
+   lowercase ID, exact targets, interface version, classification, limitations
+   and operations. Registration validates and freezes a copy of the metadata.
+   No drivers are fetched or discovered at runtime.
+3. Exercise selection in both registration orders, identity failures, malformed
+   replies, disconnects and unsupported calls. The [driver tests](../tests/js/test_radio_driver.mjs)
+   include a second, test-only indicator with no configuration memory. Review
+   any new lab assets individually and extend the isolation tests before
+   adding them to the development allowlist.
+
 ## Support levels
 
 Record every claim against the exact model, firmware, and applicable regional
