@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { createVirtualRadio } from "../js/serial-lab/virtual-radio.mjs";
 import { test, expect } from "./browser.fixture.mjs";
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -335,4 +337,275 @@ test("failed implicit driver identification prevents a configuration request", a
     expect(await page.evaluate(() => window.replyIds)).toEqual([1]);
     await expect(page.locator("#results")).toHaveCount(0);
     await expect(page.locator("#identity")).toHaveCount(0);
+});
+
+async function capture(page) {
+    await openRadio(page);
+    await button(page, "Capture original image").click();
+    await expect(page.locator("#image-message")).toContainText("Captured and verified");
+    await expect(page.locator("#image-status")).toHaveText("Original preserved offline");
+}
+
+async function downloadOriginal(page) {
+    const waiting = page.waitForEvent("download");
+    await button(page, "Export original backup").click();
+    const download = await waiting;
+    expect(download.suggestedFilename()).toBe("radio-loadout-original.rlimage");
+    const parts = [];
+    for await (const chunk of await download.createReadStream()) parts.push(chunk);
+    await expect(page.locator("#image-message")).toContainText("download initiated");
+    return Buffer.concat(parts);
+}
+
+function chooseBackup(page, buffer) {
+    return page.locator("#import-image").setInputFiles({
+        name: "synthetic.rlimage", mimeType: "application/octet-stream", buffer,
+    });
+}
+
+function decide(page, yes) {
+    page.once("dialog", (dialog) => yes ? dialog.accept() : dialog.dismiss());
+}
+
+test("image capture, download, offline import and re-export preserve the entire fixture", async ({ page }) => {
+    await expect(button(page, "Capture original image")).toBeDisabled();
+    await capture(page);
+    const details = page.locator("#image-details");
+    for (const label of ["Simulated capture", "rl-sim-01", "SIM-1.0 / SIM-A", "3328 bytes", "Matches original"]) {
+        await expect(details).toContainText(label);
+    }
+    const file = await downloadOriginal(page);
+    expect(file.subarray(0, 8).toString()).toBe("RLIMAGE\n");
+    expect(file.readUInt16BE(8)).toBe(1);
+    const offset = 18 + file.readUInt32BE(10);
+    expect(file.readUInt32BE(14)).toBe(3328);
+    expect(JSON.parse(file.toString("utf8", 18, offset))).toMatchObject({
+        driver: "rl-sim-01", firmware: "SIM-1.0", length: 3328, algorithm: "SHA-256",
+    });
+    expect(file.subarray(offset, -32).equals(Buffer.from(createVirtualRadio().snapshot()))).toBe(true);
+    const digest = createHash("sha256").update(file.subarray(0, -32)).digest();
+    expect(file.subarray(-32).equals(digest)).toBe(true);
+    await expect(details).toContainText(digest.toString("hex"));
+    await unplug(page).click();
+    await expect(state(page)).toHaveText("Closed");
+    await expect(page.locator("#identity")).toHaveCount(0);
+    await expect(details).toContainText(digest.toString("hex"));
+    await button(page, "Compare images").click();
+    await expect(page.locator("#image-message")).toContainText("0 changed bytes across 0 ranges");
+    await button(page, "Reset working copy").click();
+    await expect(page.locator("#image-message")).toContainText("Working copy reset");
+    decide(page, false);
+    await button(page, "Clear image workspace").click();
+    await expect(details).toContainText("Simulated capture");
+    decide(page, true);
+    await button(page, "Clear image workspace").click();
+    await expect(details).toBeEmpty();
+    await expect(button(page, "Export original backup")).toBeDisabled();
+    await chooseBackup(page, file);
+    await expect(details).toContainText("Imported backup");
+    await expect(state(page)).toHaveText("Closed");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+    await connect(page).click();
+    await expect(page.locator("#identity")).toHaveText("Device identity unverified");
+    await expect(page.locator("#results")).toBeEmpty();
+    await expect(details).toContainText("Imported backup");
+});
+
+test("failed and cancelled replacements retain the preserved offline workspace", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    const details = page.locator("#image-details");
+    const before = await details.innerText();
+    const message = page.locator("#image-message");
+    const corrupt = Buffer.from(file);
+    corrupt[corrupt.length - 33] ^= 1;
+    const incompatible = Buffer.from(file);
+    incompatible.write("SIM-9.0", file.indexOf("SIM-1.0"));
+    createHash("sha256").update(incompatible.subarray(0, -32)).digest().copy(incompatible, file.length - 32);
+    for (const [bytes, error] of [[file.subarray(0, 12), "file size"], [corrupt, "SHA-256 mismatch"],
+        [incompatible, "Unsupported backup firmware"]]) {
+        await chooseBackup(page, bytes);
+        await expect(message).toContainText(error);
+        expect(await details.innerText()).toBe(before);
+    }
+    decide(page, false);
+    await chooseBackup(page, file);
+    await expect(message).toContainText("Replacement cancelled");
+    decide(page, false);
+    await button(page, "Capture original image").click();
+    await expect(message).toContainText("Replacement cancelled");
+    await expect(state(page)).toHaveText("Open");
+    await page.locator("#delivery").selectOption("malformed");
+    await button(page, "Capture original image").click();
+    await expect(state(page)).toHaveText("Closed");
+    await expect(message).toContainText("Capture interrupted");
+    expect(await details.innerText()).toBe(before);
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+test("pending import cannot replace a newer choice or undo clearing", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    await disconnect(page).click();
+    for (const clear of [false, true]) {
+        await page.evaluate(() => {
+            const picker = document.getElementById("import-image");
+            const change = picker.onchange;
+            picker.onchange = function (event) {
+                picker.onchange = change;
+                window.pendingImport = change.call(this, event);
+            };
+            const read = File.prototype.arrayBuffer;
+            File.prototype.arrayBuffer = function () {
+                File.prototype.arrayBuffer = read;
+                return new Promise((resolve) => { window.finishFile = () => resolve(read.call(this)); });
+            };
+        });
+        await chooseBackup(page, file);
+        await expect(page.locator("#image-message")).toContainText("Validating");
+        if (clear) {
+            decide(page, true);
+            await button(page, "Clear image workspace").click();
+        } else await chooseBackup(page, file.subarray(0, 12));
+        await page.evaluate(() => {
+            window.finishFile();
+            return window.pendingImport;
+        });
+        // A fresh export or import must remain independent of the retired File read.
+        if (clear) {
+            await expect(page.locator("#image-details")).toBeEmpty();
+            await chooseBackup(page, file);
+            await expect(page.locator("#image-details")).toContainText("Imported backup");
+        } else {
+            await expect(page.locator("#image-message")).toContainText("file size");
+            expect((await downloadOriginal(page)).equals(file)).toBe(true);
+            await expect(page.locator("#image-details")).toContainText("Simulated capture");
+        }
+    }
+});
+
+test("disconnect during SHA-256 retires capture even after reconnect", async ({ page }) => {
+    await openRadio(page);
+    await page.evaluate(() => {
+        const capture = document.getElementById("capture");
+        const click = capture.onclick;
+        capture.onclick = function (event) {
+            window.pendingCapture = click.call(this, event);
+        };
+        const digest = crypto.subtle.digest.bind(crypto.subtle);
+        crypto.subtle.digest = (...args) => {
+            crypto.subtle.digest = digest;
+            return new Promise((resolve) => { window.finishDigest = () => resolve(digest(...args)); });
+        };
+    });
+    await button(page, "Capture original image").click();
+    await page.waitForFunction(() => Boolean(window.finishDigest));
+    await expect(page.locator("#image-details")).toBeEmpty();
+    await expect(page.locator("#results")).toBeEmpty();
+    await disconnect(page).click();
+    await connect(page).click();
+    await page.evaluate(() => {
+        window.finishDigest();
+        return window.pendingCapture;
+    });
+    await button(page, "View simulated capabilities").click();
+    await expect(page.locator("#results dd")).toHaveText(["128", "FM, NFM"]);
+    await expect(page.locator("#image-details")).toBeEmpty();
+    await expect(page.locator("#image-message")).toContainText("Capture interrupted");
+});
+
+test("image controls and full digest fit at 320px with keyboard navigation", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await openRadio(page);
+    await button(page, "Reset simulated radio").focus();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "Capture original image")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#image-details")).toContainText("Original SHA-256");
+    await button(page, "Capture original image").focus();
+    for (const id of ["export-image", "import-image", "compare", "reset-working", "clear-images"]) {
+        await page.keyboard.press("Tab");
+        await expect(page.locator("#" + id)).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    for (const item of await page.locator("#images :is(input, button, dd)").all()) {
+        const box = await item.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
+        const { name, scroll, width } = await item.evaluate((node) => ({
+            name: node.id || node.textContent, scroll: node.scrollWidth, width: node.clientWidth,
+        }));
+        expect(scroll, name).toBeLessThanOrEqual(width + 1);
+    }
+});
+
+for (const stage of ["delayed frame", "rejected hash"]) {
+    test("clear and import retire a capture with a " + stage, async ({ page }) => {
+        await capture(page);
+        const file = await downloadOriginal(page);
+        decide(page, true);
+        await button(page, "Clear image workspace").click();
+        await button(page, "Reset simulated radio").click();
+        await expect(page.locator("#identity")).toHaveText("Device identity unverified");
+        if (stage === "delayed frame") await page.locator("#delivery").selectOption("delayed");
+        await page.evaluate((delayHash) => {
+            const capture = document.getElementById("capture");
+            const click = capture.onclick;
+            capture.onclick = () => { window.retired = click(); };
+            if (!delayHash) return;
+            const digest = crypto.subtle.digest.bind(crypto.subtle);
+            crypto.subtle.digest = () => {
+                crypto.subtle.digest = digest;
+                return new Promise((_, reject) => {
+                    window.failHash = () => reject(new Error("obsolete digest"));
+                });
+            };
+        }, stage === "rejected hash");
+        await button(page, "Capture original image").click();
+        if (stage === "delayed frame") await expect(page.locator("#release")).toBeVisible();
+        else await page.waitForFunction(() => Boolean(window.failHash));
+        await button(page, "Clear image workspace").click();
+        await chooseBackup(page, file);
+        await expect(page.locator("#image-details")).toContainText("Imported backup");
+        if (stage === "delayed frame") {
+            await expect(button(page, "Identify simulated radio")).toBeDisabled();
+            await button(page, "Release delayed response").click();
+        } else {
+            await expect(button(page, "Identify simulated radio")).toBeEnabled();
+            await page.evaluate(() => window.failHash());
+        }
+        await page.evaluate(() => window.retired);
+        await expect(state(page)).toHaveText("Open");
+        await expect(page.locator("#identity")).toHaveText("Device identity unverified");
+        await expect(page.locator("#results")).toBeEmpty();
+        await expect(page.locator("#errors")).toBeEmpty();
+        await expect(page.locator("#image-message")).toContainText("Backup verified offline");
+        await page.locator("#delivery").selectOption("normal");
+        await button(page, "Identify simulated radio").click();
+        await expect(page.locator("#results")).toContainText("RL-SIM-01");
+        await button(page, "Read simulated configuration summary").click();
+        await expect(page.locator("#results")).toContainText("3328");
+        expect((await downloadOriginal(page)).equals(file)).toBe(true);
+    });
+}
+
+test("replacement describes the validated original and candidate before the decision", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    const candidate = Buffer.from(file);
+    const timestamp = JSON.parse(file.toString("utf8", 18, 18 + file.readUInt32BE(10))).capturedAt;
+    const replacementTime = "2025-01-02T03:04:05.006Z";
+    candidate.write(replacementTime, file.indexOf(timestamp));
+    createHash("sha256").update(candidate.subarray(0, -32)).digest().copy(candidate, file.length - 32);
+    const prompts = [];
+    page.on("dialog", async (dialog) => {
+        prompts.push(dialog.message());
+        await dialog.accept();
+    });
+    await chooseBackup(page, candidate);
+    await expect(page.locator("#image-details")).toContainText(replacementTime);
+    expect(prompts).toHaveLength(1);
+    for (const value of [timestamp, replacementTime, file.subarray(-32).toString("hex"),
+        candidate.subarray(-32).toString("hex")]) expect(prompts[0]).toContain(value);
+    expect((await downloadOriginal(page)).equals(candidate)).toBe(true);
 });

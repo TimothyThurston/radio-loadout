@@ -31,6 +31,8 @@ const operations = [...implemented, "decodeConfiguration", "encodeConfiguration"
  * @property {(exchange: Exchange, fault: string|undefined, requested: Operation) => Promise<Device>} identify
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} capabilities
  * @property {(exchange: Exchange, fault?: string) => Promise<Configuration>} [readConfiguration]
+ * @property {{version: number, validate: (bytes: Uint8Array, target: Device) => boolean|Promise<boolean>}} [image]
+ * Optional offline format. Validation must succeed locally with an explicit true.
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} [status]
  */
 
@@ -143,7 +145,16 @@ function defineDriver(definition) {
     const supported = metadata.operations;
     requireDefinition(supported.includes("identify") && supported.includes("capabilities") &&
         (metadata.configuration || !supported.includes("readConfiguration")) &&
-        Object.keys(definition).every((key) => key === "metadata" || supported.includes(key)));
+        Object.keys(definition).every((key) => key === "metadata" || key === "image" || supported.includes(key)));
+    const format = definition.image;
+    let image;
+    if (format !== undefined) {
+        requireDefinition(record(format) && supported.includes("readConfiguration") &&
+            Object.keys(format).every((key) => key === "version" || key === "validate"));
+        const { version, validate } = format;
+        requireDefinition(Number.isSafeInteger(version) && version > 0 && typeof validate === "function");
+        image = Object.freeze({ version, validate });
+    }
     const handlers = new Map();
     for (const name of supported) {
         requireDefinition(implemented.includes(name));
@@ -163,14 +174,21 @@ function defineDriver(definition) {
      * @param {ReturnType<typeof import("./controller.mjs").createConnectionController>} controller
      * @param {Operation} operation Reserved operations reject before controller access.
      * @param {string} [fault] Local simulation scenario for the requested reply.
+     * @param {{signal: AbortSignal, prepare: (identity: Device, bytes: Uint8Array,
+     *   current: () => boolean) => Promise<boolean>}} [capture] Optional verified read preparation.
      * @returns {Promise<Device|Configuration|Record<string, unknown>|undefined>}
      * Undefined means no result was published. The controller owns I/O diagnostics.
      */
-    async function execute(controller, operation, fault) {
+    async function execute(controller, operation, fault, capture) {
         const handler = handlers.get(operation);
         if (!handler) throw transportError("unsupported-operation", "Unsupported driver operation.");
-        return controller.run(operation, async (exchange) => {
+        const options = operation === "readConfiguration" && capture ? {
+            signal: capture.signal,
+            prepare: ({ identity, value }, current) => capture.prepare(identity, value.bytes.slice(), current),
+        } : undefined;
+        return controller.run(operation, async (exchange, current) => {
             const device = await handlers.get("identify")(exchange, fault, operation);
+            if (!current()) return;
             if (!record(device)) throw transportError("malformed", "Invalid identity response.");
             const identity = Object.freeze(copyData(device));
             verifyCompatibility(identity);
@@ -181,10 +199,10 @@ function defineDriver(definition) {
             }
             if (!record(value)) throw transportError("malformed", "Invalid driver response.");
             return { identity, value: copyData(value) };
-        });
+        }, options);
     }
 
-    return Object.freeze({ metadata, verifyCompatibility, execute,
+    return Object.freeze({ metadata, image, verifyCompatibility, execute,
         unsupported: Object.freeze(operations.filter((name) => !handlers.has(name))) });
 }
 

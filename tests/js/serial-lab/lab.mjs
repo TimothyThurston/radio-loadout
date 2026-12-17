@@ -1,6 +1,7 @@
 import { capabilities, createConnectionController } from "./controller.mjs";
 import { createSimulator, resetSimulation } from "./simulator.mjs";
-import { labDriver } from "./lab-drivers.mjs";
+import { labDriver, labRegistry } from "./lab-drivers.mjs";
+import { createImagePanel } from "./image-panel.mjs";
 
 const element = (id) => document.getElementById(id);
 const simulator = createSimulator();
@@ -102,6 +103,7 @@ function renderRadio(state, exchanging, verifiedIdentity, result) {
 
 function render({ state, selecting, selected, operation, cleanup, exchanging, verifiedIdentity }, result) {
     renderRadio(state, exchanging, verifiedIdentity, result);
+    images.update(state === "Open" && simulator.scenario === "radio", exchanging);
     const idle = state === "Closed" && !selecting;
     element("state").textContent = state;
     element("state").dataset.state = state;
@@ -134,6 +136,7 @@ function render({ state, selecting, selected, operation, cleanup, exchanging, ve
 
 // Arbitrary fixture value for the simulator. Native capabilities are informational only.
 const controller = createConnectionController(simulator, { baudRate: 12345 }, render, { timeoutMs: 30_000 });
+const images = createImagePanel(controller, labRegistry, labDriver.metadata.id);
 element("scenario").onchange = (event) => {
     simulator.scenario = event.target.value;
     controller.resetSelection();

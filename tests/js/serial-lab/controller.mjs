@@ -120,10 +120,16 @@ export function createConnectionController(serial, portOptions, onChange, readOp
 
     // One user action may need several sequential replies. Retire its access to
     // the simulator and reader together, even between identification and a read.
-    async function run(operation, work) {
-        if (session?.state !== "Open" || !listener || active) return;
+    async function run(operation, work, { signal, prepare } = {}) {
+        if (session?.state !== "Open" || !listener || active || signal?.aborted) return;
         const owner = Symbol();
         active = owner;
+        const current = () => owner === active && !signal?.aborted;
+        function retire() {
+            if (owner !== active) return;
+            active = null;
+            publish();
+        }
         publish();
         let pending = false;
         async function request(name, decode, fault) {
@@ -140,16 +146,29 @@ export function createConnectionController(serial, portOptions, onChange, readOp
                 pending = false;
             }
         }
+        // Logical cancellation must not abandon part of a frame. Let the decoder
+        // finish under exclusive ownership. A framing/read failure still closes
+        // the session, even if nobody wants the result anymore.
         let result;
         try {
-            result = await work(request);
+            if (!current()) return retire();
+            result = await work(request, current);
+            if (!current()) return retire();
+            // There is no outstanding I/O during local preparation. Cancellation
+            // can now release this operation without waiting for a hash or dialog.
+            if (prepare) {
+                signal.addEventListener("abort", retire, { once: true });
+                if (!await prepare(result, current)) return retire();
+            }
         } catch (error) {
             if (owner !== active) return;
             notice = diagnostic(error, "response-failed");
             await disconnect();
             return;
+        } finally {
+            signal?.removeEventListener("abort", retire);
         }
-        if (owner !== active) return;
+        if (!current()) return retire();
         active = null;
         verifiedIdentity = result.identity ?? null;
         publish({ operation, value: result.value });

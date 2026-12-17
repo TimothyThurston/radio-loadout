@@ -1,0 +1,261 @@
+import { copyBytes, encodeBackup, format, imageMetadata, readBackup, version } from "./device-image-backup.mjs";
+import { compareImages } from "./device-image-diff.mjs";
+
+/**
+ * @typedef {ReturnType<typeof import("./driver.mjs").createDriverRegistry>} Registry
+ * @typedef {import("./device-image-backup.mjs").ImageMetadata} Metadata
+ * @typedef {{metadata: Metadata, bytes: Uint8Array, originalDigest: string,
+ *   source: "capture"|"import", role: "original"|"working"}} Snapshot
+ * @typedef {{metadata: Metadata, originalDigest: string, source: string, changed: number}} Summary
+ * @typedef {(review: {action: string, revision: number, original: Summary,
+ *   candidate: Summary|null, approve: () => symbol|undefined}) => unknown} Confirm
+ * Return review.approve() (or a promise for it) to accept this review only.
+ */
+
+function imageDriver(registry, id) {
+    const driver = registry.get(id);
+    if (!driver.image) throw new Error("Driver lacks configuration image support.");
+    return driver;
+}
+
+async function validate(driver, metadata, bytes) {
+    if (metadata.interfaceVersion !== driver.metadata.interfaceVersion ||
+        metadata.imageVersion !== driver.image.version) throw new Error("Unsupported driver or image version.");
+    driver.verifyCompatibility(metadata);
+    if (metadata.type !== driver.metadata.type || bytes.length !== metadata.length ||
+        await driver.image.validate(bytes.slice(), metadata) !== true) throw new Error("Invalid configuration image.");
+}
+
+function captureMetadata(driver, identity, length) {
+    const { manufacturer, model, firmware, revision, region, type } = identity;
+    return imageMetadata({
+        format, version, driver: driver.metadata.id, interfaceVersion: driver.metadata.interfaceVersion,
+        manufacturer, model, firmware, revision,
+        ...(region === undefined ? {} : { region }), ...(type === undefined ? {} : { type }),
+        imageVersion: driver.image.version, length, capturedAt: new Date().toISOString(), algorithm: "SHA-256",
+    });
+}
+
+/**
+ * @param {Registry} registry Local definitions only. No device access outside capture().
+ * One private original and one working buffer. Only the current owner can commit.
+ * Retired operations resolve to undefined.
+ */
+export function createImageWorkspace(registry) {
+    let saved = null;
+    let pending = null;
+    let revision = 0;
+
+    function owns(owner) {
+        return pending === owner && owner.revision === revision;
+    }
+
+    function cancelPending() {
+        const previous = pending;
+        pending = null;
+        previous?.capture?.abort();
+    }
+
+    async function run(action, work, commit) {
+        const mutation = ["capture", "import", "working", "reset", "clear"].includes(action);
+        if (pending && action !== "reset" && action !== "clear" &&
+            !(mutation && pending.reviewing) && !(action === "import" && pending.action === "import")) {
+            throw new Error("Image operation in progress.");
+        }
+        const previous = pending;
+        const owner = { action, revision, capture: action === "capture" ? new AbortController() : null };
+        pending = owner;
+        previous?.capture?.abort();
+        try {
+            if (!owns(owner)) return;
+            const result = await work(owner);
+            if (!owns(owner) || result === undefined) return;
+            if (result === false) return false;
+            // No await or caller callback between the ownership check and commit.
+            const value = commit ? commit(result) : result;
+            if (mutation) revision++;
+            return value;
+        } catch (error) {
+            if (pending === owner) throw error;
+        } finally {
+            if (pending === owner) pending = null;
+        }
+    }
+
+    function summary() {
+        if (!saved) return null;
+        const { metadata, originalDigest, source, changed } = saved;
+        return Object.freeze({ metadata, originalDigest, source, changed });
+    }
+
+    function requireDecision(confirm) {
+        if (saved && typeof confirm !== "function") throw new Error("Confirm replacement or clearing first.");
+    }
+
+    /** @param {Confirm} confirm */
+    async function review(owner, confirm, candidate = null, connected = () => true) {
+        if (!owns(owner) || !connected()) return false;
+        if (!saved) return true;
+        requireDecision(confirm);
+        const token = Symbol();
+        let issued = false;
+        owner.reviewing = true;
+        const decision = Object.freeze({
+            action: owner.action, revision, original: summary(),
+            candidate: candidate && Object.freeze({ metadata: candidate.metadata,
+                originalDigest: candidate.digest, source: candidate.source, changed: 0 }),
+            approve() {
+                if (issued || !owner.reviewing || !owns(owner) || !connected()) return;
+                issued = true;
+                return token;
+            },
+        });
+        try {
+            const answer = await confirm(decision);
+            return answer === token && owns(owner) && connected();
+        } finally {
+            owner.reviewing = false;
+        }
+    }
+
+    function preserve({ metadata, bytes, digest, source }) {
+        saved = { metadata, original: bytes, working: bytes.slice(), originalDigest: digest, source, changed: 0 };
+        return true;
+    }
+
+    function current() {
+        if (!saved) throw new Error("No preserved image.");
+        return saved;
+    }
+
+    async function verifiedFile() {
+        const { metadata, original, originalDigest } = current();
+        const { file, digest } = await encodeBackup(metadata, original);
+        if (digest !== originalDigest) throw new Error("Preserved image SHA-256 mismatch.");
+        return file;
+    }
+
+    /** @returns {Snapshot} Never return either stored view. */
+    function snapshot(role) {
+        const { metadata, originalDigest, source } = current();
+        return { role, metadata, originalDigest, source, bytes: saved[role].slice() };
+    }
+
+    function difference(bytes) {
+        const { original, metadata } = current();
+        return compareImages({ metadata, bytes: original }, { metadata, bytes });
+    }
+
+    return Object.freeze({
+        get pending() { return pending?.action ?? null; },
+        get revision() { return revision; },
+        get status() { return summary(); },
+
+        capture(controller, id, { confirm, fault } = {}) {
+            return run("capture", async (owner) => {
+                requireDecision(confirm);
+                const driver = imageDriver(registry, id);
+                let candidate;
+                let verified;
+                let declined = false;
+                let decisionFailure;
+                async function prepare(identity, bytes, connected) {
+                    verified = identity;
+                    const metadata = captureMetadata(driver, identity, bytes.length);
+                    await validate(driver, metadata, bytes);
+                    if (!owns(owner) || !connected()) return false;
+                    const { digest } = await encodeBackup(metadata, bytes);
+                    candidate = { metadata, bytes, digest, source: "capture" };
+                    try {
+                        declined = !await review(owner, confirm, candidate, connected);
+                        return !declined;
+                    } catch (error) {
+                        // A failed prompt is a local error, not a failed device exchange.
+                        decisionFailure = error;
+                        return false;
+                    }
+                }
+                const result = await driver.execute(controller, "readConfiguration", fault, {
+                    signal: owner.capture.signal, prepare,
+                });
+                if (decisionFailure) throw decisionFailure;
+                if (declined) return false;
+                if (!result) throw new Error("Capture interrupted or connection unavailable.");
+                return { verified, candidate };
+            }, ({ verified, candidate }) => {
+                // Each driver action publishes a unique identity object. Recheck ownership
+                // after the controller notification, including synchronous disconnect/reset.
+                const state = controller.snapshot();
+                if (state.state !== "Open" || state.exchanging || state.verifiedIdentity !== verified) {
+                    throw new Error("Capture retired.");
+                }
+                return preserve(candidate);
+            });
+        },
+
+        cancelPending,
+
+        importFile(file, { confirm } = {}) {
+            return run("import", async (owner) => {
+                requireDecision(confirm);
+                const backup = await readBackup(file);
+                if (!owns(owner)) return;
+                await validate(imageDriver(registry, backup.metadata.driver), backup.metadata, backup.bytes);
+                const candidate = { ...backup, source: "import" };
+                return await review(owner, confirm, candidate) && candidate;
+            }, preserve);
+        },
+
+        exportBackup() { return run("export", verifiedFile); },
+        original() { return run("original", verifiedFile, () => snapshot("original")); },
+        working() { return snapshot("working"); },
+        compare() { return run("compare", verifiedFile, () => difference(saved.working)); },
+
+        /** @param {Snapshot} image Internal test/codec boundary. No byte editing in the UI. */
+        replaceWorking(image) {
+            return run("working", async (owner) => {
+                const baseline = current();
+                const { role, source, originalDigest, metadata: input, bytes: payload } = image;
+                const metadata = imageMetadata(input);
+                if (role !== "working" || source !== baseline.source || originalDigest !== baseline.originalDigest ||
+                    JSON.stringify(metadata) !== JSON.stringify(baseline.metadata)) {
+                    throw new Error("Working image belongs to another original.");
+                }
+                const bytes = copyBytes(payload);
+                await validate(imageDriver(registry, metadata.driver), metadata, bytes);
+                if (!owns(owner)) return;
+                await verifiedFile();
+                return bytes;
+            }, (bytes) => {
+                const diff = difference(bytes);
+                saved.working = bytes;
+                saved.changed = diff.changed;
+                return diff;
+            });
+        },
+
+        reset({ confirm } = {}) {
+            return run("reset", async (owner) => {
+                await verifiedFile();
+                if (!owns(owner)) return;
+                return !saved.changed || review(owner, confirm);
+            }, () => {
+                saved.working = saved.original.slice();
+                saved.changed = 0;
+                return true;
+            });
+        },
+
+        clear({ confirm } = {}) {
+            requireDecision(confirm);
+            if (!saved) {
+                cancelPending();
+                return true;
+            }
+            return run("clear", (owner) => review(owner, confirm), () => {
+                saved = null;
+                return true;
+            });
+        },
+    });
+}

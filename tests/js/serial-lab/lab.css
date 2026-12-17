@@ -32,8 +32,18 @@ aside p { margin-bottom: 2rem; font-size: .93rem; }
 ol { padding-left: 1.7rem; line-height: 1.8; font-family: ui-monospace, monospace; }
 li::marker { color: var(--text-muted); }
 li:last-child { color: var(--accent-bright); }
+#images { margin-top: 2rem; min-width: 0; overflow-wrap: anywhere; }
+#images label { display: block; margin: 1.25rem 0 .5rem; }
+#images input { width: 100%; min-width: 0; height: auto; padding: .65rem .35rem; color: inherit; }
+#images input:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 3px; }
+#images dd { min-width: 0; }
+#image-status { margin-top: 1rem; font-weight: 650; }
+#image-message:empty { margin: 0; }
+.image-actions { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.image-actions button { flex: 1 1 13rem; }
 @media (max-width: 700px) {
     main { padding-top: .5rem; }
     .layout { grid-template-columns: 1fr; gap: .75rem; }
     .radio-panel { padding: 1rem; }
+    #images input { font-size: .875rem; }
 }
