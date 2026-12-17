@@ -85,6 +85,25 @@
                 <ol id="history" aria-label="Recent transitions"></ol>
             </aside>
         </div>
+        <section class="radio-panel" id="images" aria-labelledby="images-heading">
+            <h2 id="images-heading">Device Image Management — Simulation Only</h2>
+            <p>Offline workspace · Independent of the current connection. No programming or device restore.
+                Keep any downloaded files private. Reloading clears this workspace.</p>
+            <div class="image-actions">
+                <button class="button button-primary" id="capture" disabled>Capture original image</button>
+                <button class="button button-secondary" id="export-image" disabled>Export original backup</button>
+            </div>
+            <label for="import-image">Import device-image backup (.rlimage)</label>
+            <input type="file" id="import-image" accept=".rlimage" autocomplete="off" disabled>
+            <p id="image-status" role="status"></p>
+            <p id="image-message" role="status"></p>
+            <dl id="image-details"></dl>
+            <div class="image-actions">
+                <button class="button button-secondary" id="compare" disabled>Compare images</button>
+                <button class="button button-secondary" id="reset-working" disabled>Reset working copy</button>
+                <button class="button button-secondary" id="clear-images" disabled>Clear image workspace</button>
+            </div>
+        </section>
     </main>
 </body>
 </html>

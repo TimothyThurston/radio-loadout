@@ -9,6 +9,8 @@ ASSETS = (
     "lab/lab.css", "lab/lab.mjs", "lab/controller.mjs", "lab/simulator.mjs",
     "lab/virtual-radio.mjs", "lab/radio-link.mjs",
     "lab/driver.mjs", "lab/lab-drivers.mjs",
+    "lab/device-image.mjs", "lab/device-image-backup.mjs", "lab/device-image-diff.mjs",
+    "lab/image-panel.mjs",
     "helpers/byte-transport.mjs", "helpers/mock-web-serial.mjs", "helpers/read-only-transport.mjs",
 )
 
@@ -64,6 +66,7 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
         page = http.get(LAB)
         assert page.status_code == 200
         assert "No physical radio is connected." in page.text
+        assert "Device Image Management" in page.text
         assert page.headers["permissions-policy"] == "serial=()"
         assert "connect-src 'none'" in page.headers["content-security-policy"]
         for asset in ASSETS:
@@ -73,6 +76,7 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
             if asset.endswith(".mjs"):
                 assert "javascript" in response.headers["content-type"]
         assert http.get(f"{LAB}/helpers/test_transport_contract.mjs").status_code == 404
+        assert http.get(f"{LAB}/lab/test_device_image.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/lab.html").status_code == 404
         assert http.get("/static/serial-lab/lab.mjs").status_code == 404
         assert http.get("/openapi.json").json() == create_app().openapi()

@@ -1,5 +1,6 @@
 import { createDriverRegistry } from "./driver.mjs";
 import { readRadioResponse } from "./radio-link.mjs";
+import { summarizeMemory } from "./virtual-radio.mjs";
 
 // Local registrations only. The driver sees the controller's scoped exchange,
 // never the virtual device, port or an image mutation hook.
@@ -16,6 +17,7 @@ const rlSim01 = {
         operations: ["identify", "capabilities", "readConfiguration", "status"],
         limitations: ["Validated image and summary only", "No physical radio support"],
     },
+    image: { version: 1, validate: (bytes) => summarizeMemory(bytes).integrity === "Valid" },
     identify(exchange, fault, requested) {
         // An implicit identity check must not take a delay, truncation or other
         // delivery fault intended for the user's requested response.
@@ -36,4 +38,5 @@ export function createLabRegistry() {
     return registry;
 }
 
-export const labDriver = createLabRegistry().get("rl-sim-01");
+export const labRegistry = createLabRegistry();
+export const labDriver = labRegistry.get("rl-sim-01");

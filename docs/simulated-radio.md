@@ -28,6 +28,24 @@ requests and configuration live in page memory.
    Repeat but press **Simulate unexpected disconnect** instead. Reconnect
    explicitly. Each new connection gets a fresh fixture and empty results.
 
+## Offline image workspace
+
+1. Connect the virtual radio and choose **Normal** or **Fragmented** delivery.
+   Press **Capture original image**. Check the offline source, target,
+   3328-byte size, integrity, SHA-256 and matching working copy.
+2. Disconnect and press **Export original backup**. Check your downloads for
+   `radio-loadout-original.rlimage`. Disconnect removes live verification.
+   The preserved image stays available.
+3. Clear the workspace and confirm. Import the downloaded file with the
+   local file picker. Compare images and expect zero changed bytes. Reset
+   the working copy and check that the original digest stays the same.
+4. Reconnect. Identity starts unverified. Try another capture and cancel
+   replacement to keep the imported original. Resetting the simulated radio
+   changes only the fixture. None of these actions restores a physical radio.
+
+See the [Device Image backup v1 specification](device-image-format.md) for
+ownership, strict import checks and privacy limits.
+
 ## Fictional image format
 
 The [device](../tests/js/serial-lab/virtual-radio.mjs) owns a private original

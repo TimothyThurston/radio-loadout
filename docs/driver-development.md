@@ -120,6 +120,24 @@ versions. No registration grants a physical support level.
   `unsupported-operation` before any I/O or state change. Simulation reset
   belongs to the fixture and provides no recovery evidence.
 
+Drivers supporting configuration reads may also declare an optional
+`image` with a positive integer `version` and a local `validate(bytes, target)`
+function. It receives a separate byte copy and must return or resolve to
+`true` after checking the target's complete binary format without device I/O.
+The [Device Image v1 workspace](device-image-format.md) requires this extension.
+For capture, the optional fourth argument to `execute` supplies an abort
+signal and a preparation callback. The callback receives that read's verified
+identity, private bytes and an ownership check. Ordinary reads retain the
+existing result shape.
+
+Retiring a capture stops publication. The controller keeps exclusive use
+of the stream until the current reply has been consumed. It discards a
+valid retired reply and still closes on framing failures or read deadlines.
+Once decoding finishes, validation, hashing and [operator review](device-image-format.md#replacement-decisions)
+use no transport resources. Cancellation can release the controller at
+that point. A late completion cannot publish identity, close the connection
+or release a newer request. Disconnect invalidates live capture approval.
+
 The model driver chooses the protocol decoder. The controller owns concurrency,
 disconnect and retirement, and the transport owns exact reads and deadlines.
 Only a completed action on the same connection can publish a result and
