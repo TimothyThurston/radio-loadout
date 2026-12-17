@@ -6,22 +6,23 @@ export const identity = Object.freeze({
 });
 export const capabilities = Object.freeze({ capacity: 128, modes: Object.freeze(["FM", "NFM"]) });
 export const imageSize = 3328;
-const settingsOffset = 128;
-const channelOffset = 192;
-const slotSize = 24;
-const checkOffset = imageSize - 4;
+export const settingsOffset = 128;
+export const channelOffset = 192;
+export const slotSize = 24;
+export const checkOffset = imageSize - 4;
 const fields = [
     ["manufacturer", 8, 32], ["model", 40, 16], ["firmware", 56, 16],
     ["revision", 72, 16], ["type", 88, 32],
 ];
-const settings = {
+export const settings = Object.freeze({
     squelch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     brightness: [0, 1, 2, 3, 4],
     backlightSeconds: [0, 5, 15, 30],
     keypadSound: [false, true],
     scan: ["pause", "skip", "stop"],
     batterySaver: [false, true],
-};
+});
+Object.values(settings).forEach(Object.freeze);
 const defaults = {
     squelch: 3, brightness: 2, backlightSeconds: 15,
     keypadSound: true, scan: "pause", batterySaver: false,
@@ -90,18 +91,21 @@ export function verifyIdentity(device) {
     for (const [key, expected] of Object.entries(identity)) {
         if (device?.[key] !== expected) {
             const code = key === "firmware" ? "unsupported-firmware" : "invalid-identity";
-            throw transportError(code, "Unexpected simulated target.");
+            throw Object.assign(transportError(code, "Unexpected simulated target."), { field: key });
         }
     }
 }
 
-function decodeIdentityField(field) {
+export function decodeText(field, key, slot) {
     const padding = field.indexOf(0);
     const end = padding === -1 ? field.length : padding;
     const text = field.subarray(0, end);
     if (!end || text.some((byte) => byte < 0x20 || byte > 0x7e) ||
         field.subarray(end).some((byte) => byte !== 0)) {
-        throw transportError("invalid-image", "Invalid simulated identity encoding.");
+        if (slot !== undefined) {
+            throw Object.assign(transportError("invalid-memory", "Invalid simulated memory text."), { field: key, slot });
+        }
+        throw Object.assign(transportError("invalid-image", "Invalid simulated identity encoding."), { field: key });
     }
     return String.fromCharCode(...text);
 }
@@ -116,22 +120,25 @@ export function summarizeMemory(bytes) {
     }
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "RLSIM" ||
         bytes[5] !== 1 || bytes[6] !== capabilities.capacity || bytes[7] !== slotSize) {
-        throw transportError("invalid-image", "Unknown simulated format.");
+        throw Object.assign(transportError("invalid-image", "Unknown simulated format."),
+            { field: bytes[5] !== 1 ? "imageVersion" : "header" });
     }
     const device = {};
     for (const [key, offset, width] of fields) {
-        device[key] = decodeIdentityField(bytes.subarray(offset, offset + width));
+        device[key] = decodeText(bytes.subarray(offset, offset + width), key);
     }
     verifyIdentity(device);
-    for (const [index, values] of Object.values(settings).entries()) {
+    for (const [index, [field, values]] of Object.entries(settings).entries()) {
         if (bytes[settingsOffset + index] >= values.length) {
-            throw transportError("invalid-image", "Unsupported simulated setting index.");
+            throw Object.assign(transportError("invalid-image", "Unsupported simulated setting index."), { field });
         }
     }
     let populated = 0;
     for (let slot = 0; slot < capabilities.capacity; slot++) {
         const mode = bytes[channelOffset + slotSize * slot];
-        if (mode > capabilities.modes.length) throw transportError("invalid-image", "Unknown mode.");
+        if (mode > capabilities.modes.length) {
+            throw Object.assign(transportError("invalid-image", "Unknown mode."), { field: "mode", slot });
+        }
         if (mode) populated++;
     }
     return { populated, size: bytes.length, integrity: "Valid" };

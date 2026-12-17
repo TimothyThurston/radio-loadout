@@ -32,7 +32,17 @@ aside p { margin-bottom: 2rem; font-size: .93rem; }
 ol { padding-left: 1.7rem; line-height: 1.8; font-family: ui-monospace, monospace; }
 li::marker { color: var(--text-muted); }
 li:last-child { color: var(--accent-bright); }
-#images { margin-top: 2rem; min-width: 0; overflow-wrap: anywhere; }
+#images, #configuration { margin-top: 2rem; min-width: 0; overflow-wrap: anywhere; }
+#configuration h3 { margin: 1.5rem 0 .75rem; }
+#decode-message { margin-top: 1rem; }
+#memories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; margin-top: 1rem; }
+#memories article { min-width: 0; border: 1px solid var(--panel-border); border-radius: .75rem; padding: 1rem; }
+#memories h4 { margin: 0; white-space: pre-wrap; }
+#memories dl { margin-bottom: 0; font-size: .9rem; }
+#memories dl div { padding: .55rem 0; }
+#memories dl div:last-child { border: 0; }
+#memories dd { font-variant-numeric: tabular-nums; }
+#findings { line-height: 1.6; padding-left: 1.3rem; }
 #images label { display: block; margin: 1.25rem 0 .5rem; }
 #images input { width: 100%; min-width: 0; height: auto; padding: .65rem .35rem; color: inherit; }
 #images input:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 3px; }

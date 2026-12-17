@@ -1,6 +1,7 @@
 import { createDriverRegistry } from "./driver.mjs";
 import { readRadioResponse } from "./radio-link.mjs";
 import { summarizeMemory } from "./virtual-radio.mjs";
+import { interpretSim01 } from "./rl-sim-01-decoder.mjs";
 
 // Local registrations only. The driver sees the controller's scoped exchange,
 // never the virtual device, port or an image mutation hook.
@@ -15,9 +16,9 @@ const rlSim01 = {
         classification: "Simulation only",
         configuration: true,
         operations: ["identify", "capabilities", "readConfiguration", "status"],
-        limitations: ["Validated image and summary only", "No physical radio support"],
+        limitations: ["Read-only offline decoding", "No physical radio support"],
     },
-    image: { version: 1, validate: (bytes) => summarizeMemory(bytes).integrity === "Valid" },
+    image: { version: 1, validate: (bytes) => summarizeMemory(bytes).integrity === "Valid", decode: interpretSim01 },
     identify(exchange, fault, requested) {
         // An implicit identity check must not take a delay, truncation or other
         // delivery fault intended for the user's requested response.

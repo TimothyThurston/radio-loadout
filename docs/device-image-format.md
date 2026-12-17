@@ -137,5 +137,6 @@ is saved in the backup or browser storage.
 
 Use the [local lab setup](driver-development.md#local-serial-connection-lab)
 and [walkthrough](simulated-radio.md#offline-image-workspace) to try it.
-Configuration decoding, encoding, programming, readback and physical recovery
-remain future work. No hardware compatibility is claimed.
+The [read-only decoder](configuration-decoding.md) can preview either image
+without changing the backup format. Encoding, programming, readback and
+physical recovery remain future work. No hardware compatibility is claimed.

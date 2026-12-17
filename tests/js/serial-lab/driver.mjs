@@ -1,4 +1,5 @@
 import { transportError } from "../helpers/byte-transport.mjs";
+import { decodeImage } from "./configuration-decoder.mjs";
 
 export const driverInterfaceVersion = 1;
 const implemented = ["identify", "capabilities", "readConfiguration", "status"];
@@ -31,7 +32,8 @@ const operations = [...implemented, "decodeConfiguration", "encodeConfiguration"
  * @property {(exchange: Exchange, fault: string|undefined, requested: Operation) => Promise<Device>} identify
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} capabilities
  * @property {(exchange: Exchange, fault?: string) => Promise<Configuration>} [readConfiguration]
- * @property {{version: number, validate: (bytes: Uint8Array, target: Device) => boolean|Promise<boolean>}} [image]
+ * @property {{version: number, validate: (bytes: Uint8Array, target: Device) => boolean|Promise<boolean>,
+ *   decode?: import("./configuration-decoder.mjs").Codec}} [image]
  * Optional offline format. Validation must succeed locally with an explicit true.
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} [status]
  */
@@ -150,10 +152,14 @@ function defineDriver(definition) {
     let image;
     if (format !== undefined) {
         requireDefinition(record(format) && supported.includes("readConfiguration") &&
-            Object.keys(format).every((key) => key === "version" || key === "validate"));
+            Object.keys(format).every((key) => ["version", "validate", "decode"].includes(key)));
+        const hasDecoder = Object.hasOwn(format, "decode");
         const { version, validate } = format;
-        requireDefinition(Number.isSafeInteger(version) && version > 0 && typeof validate === "function");
-        image = Object.freeze({ version, validate });
+        const decode = hasDecoder ? format.decode : undefined;
+        requireDefinition(Number.isSafeInteger(version) && version > 0 && typeof validate === "function" &&
+            (!hasDecoder || typeof decode === "function"));
+        image = Object.freeze({ version, validate,
+            decode: decode && ((input) => decodeImage(driver, decode, input)) });
     }
     const handlers = new Map();
     for (const name of supported) {
@@ -202,8 +208,9 @@ function defineDriver(definition) {
         }, options);
     }
 
-    return Object.freeze({ metadata, image, verifyCompatibility, execute,
+    const driver = Object.freeze({ metadata, image, verifyCompatibility, execute,
         unsupported: Object.freeze(operations.filter((name) => !handlers.has(name))) });
+    return driver;
 }
 
 export function createDriverRegistry() {

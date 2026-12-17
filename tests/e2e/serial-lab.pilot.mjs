@@ -609,3 +609,170 @@ test("replacement describes the validated original and candidate before the deci
         candidate.subarray(-32).toString("hex")]) expect(prompts[0]).toContain(value);
     expect((await downloadOriginal(page)).equals(candidate)).toBe(true);
 });
+
+test("decoded configuration shows exact fixture values and preserves the offline backup", async ({ page }) => {
+    await expect(button(page, "Decode original")).toBeDisabled();
+    await capture(page);
+    await expect(page.locator("#supported")).toContainText("Offline image decoding available");
+    const file = await downloadOriginal(page);
+    await button(page, "Decode original").click();
+    const image = page.locator("#decoded-image");
+    await expect(image.locator("dd")).toHaveText([
+        "Simulated capture", "Original", "rl-sim-01 · interface v1", "RL-SIM-01", "SIM-1.0 / SIM-A",
+        "Format v1 · schema v1", "128 slots · 3 populated · 125 empty",
+    ]);
+    await expect(page.locator("#memories h4")).toHaveText([
+        "Slot 0 · SIM A · FM", "Slot 4 · SIM RX · NFM", "Slot 127 · SIM PAIR · FM",
+    ]);
+    await expect(page.locator("#memories dd")).toHaveText([
+        "11.000001 MHz", "11.000001 MHz", "None", "None", "Clear", "Included",
+        "22.000002 MHz", "Receive only", "DCS 123", "Inactive · None", "Inactive · Clear", "Skipped",
+        "33.000003 MHz", "44.000004 MHz", "CTCSS 91.5 Hz", "DCS 245", "Set", "Included",
+    ]);
+    await expect(page.locator("#decoded-settings dt")).toHaveText([
+        "Squelch", "Brightness", "Backlight duration", "Keypad sound", "Scan behavior", "Battery saver",
+    ]);
+    await expect(page.locator("#decoded-settings dd")).toHaveText(["3", "2", "15 seconds", "true", "pause", "false"]);
+    await expect(page.locator("#findings")).toContainText("DCS polarity is unknown");
+    await disconnect(page).click();
+    await expect(image).toContainText("Original");
+    await button(page, "Decode working copy").click();
+    await expect(image).toContainText("Working copy");
+    await button(page, "Clear preview").click();
+    await expect(page.locator("#memories")).toBeEmpty();
+    await expect(page.locator("#preview")).toBeHidden();
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+    decide(page, true);
+    await button(page, "Clear image workspace").click();
+    await chooseBackup(page, file);
+    await button(page, "Decode original").click();
+    await expect(image).toContainText("Imported backup");
+    await expect(page.locator("#memories article")).toHaveCount(3);
+    await expect(state(page)).toHaveText("Closed");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+test("decoded configuration controls and empty slots work by keyboard at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await capture(page);
+    await button(page, "Clear image workspace").focus();
+    for (const id of ["decode-original", "decode-working", "clear-preview", "show-empty"]) {
+        await page.keyboard.press("Tab");
+        const control = page.locator("#" + id);
+        await expect(control).toBeFocused();
+        await expect(control).toHaveCSS("outline-style", "solid");
+        if (id === "decode-original") {
+            await page.keyboard.press("Enter");
+            await expect(page.locator("#preview")).toBeVisible();
+        }
+    }
+    await page.keyboard.press("Space");
+    const cards = page.locator("#memories article");
+    await expect(cards).toHaveCount(128);
+    await expect(cards.nth(126)).toHaveText("Slot 126 · Empty");
+    await expect(cards.last()).toContainText("SIM PAIR");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(await page.locator("#configuration :is(button, label, article, dt, dd, li)").evaluateAll((nodes) =>
+        nodes.every((node) => node.scrollWidth <= node.clientWidth + 1 &&
+            node.getBoundingClientRect().left >= 0 && node.getBoundingClientRect().right <= 320))).toBe(true);
+    await page.keyboard.press("Space");
+    await expect(cards).toHaveCount(3);
+});
+
+test("decoded configuration rejects a bad channel even with both checksums valid", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    await button(page, "Decode original").click();
+    await expect(page.locator("#preview")).toBeVisible();
+    const start = 18 + file.readUInt32BE(10);
+    file.writeUInt32LE(0, start + 192 + 24 * 127 + 2);
+    let hash = 2166136261;
+    for (const byte of file.subarray(start, start + 3324)) hash = Math.imul(hash ^ byte, 16777619);
+    file.writeUInt32LE(hash >>> 0, start + 3324);
+    createHash("sha256").update(file.subarray(0, -32)).digest().copy(file, file.length - 32);
+    decide(page, true);
+    await chooseBackup(page, file);
+    await expect(page.locator("#image-details")).toContainText("Imported backup");
+    await expect(page.locator("#preview")).toBeHidden();
+    await button(page, "Decode original").click();
+    await expect(page.locator("#decode-message")).toHaveText("Invalid memory at slot 127 (receive_frequency_hz).");
+    await expect(page.locator("#memories")).toBeEmpty();
+    await expect(state(page)).toHaveText("Open");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+test("decoded configuration ignores a delayed digest after identical replacement", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    await page.evaluate(() => {
+        const button = document.getElementById("decode-working");
+        const start = button.onclick;
+        button.onclick = () => { window.oldDecode = start(); };
+        const digest = crypto.subtle.digest.bind(crypto.subtle);
+        crypto.subtle.digest = (...args) => {
+            crypto.subtle.digest = digest;
+            return new Promise((resolve) => { window.releaseHash = () => resolve(digest(...args)); });
+        };
+    });
+    await button(page, "Decode working copy").click();
+    await page.waitForFunction(() => Boolean(window.releaseHash));
+    decide(page, true);
+    await chooseBackup(page, file);
+    await expect(page.locator("#image-details")).toContainText("Imported backup");
+    await button(page, "Decode original").click();
+    await expect(page.locator("#decoded-image")).toContainText("Original");
+    await page.evaluate(() => {
+        window.releaseHash();
+        return window.oldDecode;
+    });
+    await expect(page.locator("#decoded-image")).toContainText("Imported backup");
+    await expect(page.locator("#decoded-image")).toContainText("Original");
+    await button(page, "Reset working copy").click();
+    await expect(page.locator("#preview")).toBeHidden();
+    await expect(page.locator("#decoded-settings")).toBeEmpty();
+});
+
+test("malformed codec tone cannot publish a preview or disturb live identity", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    const identity = await page.locator("#identity").innerText();
+    // Bind the real panel to a separate offline workspace with a test-only codec.
+    await page.evaluate(async (bytes) => {
+        const { createDriverRegistry } = await import("./serial/lab/driver.mjs");
+        const { labDriver } = await import("./serial/lab/lab-drivers.mjs");
+        const { createImageWorkspace } = await import("./serial/lab/device-image.mjs");
+        const { createConfigurationPanel } = await import("./serial/lab/configuration-panel.mjs");
+        const registry = createDriverRegistry();
+        const forbidden = () => { throw new Error("Unexpected exchange"); };
+        let calls = 0;
+        registry.register({
+            metadata: labDriver.metadata, identify: forbidden, capabilities: forbidden,
+            status: forbidden, readConfiguration: forbidden,
+            image: { ...labDriver.image, async decode(bytes, metadata) {
+                const output = structuredClone(await labDriver.image.decode({ bytes, metadata }));
+                if (++calls === 2) output.memories[127].channel.receive_tone.value = null;
+                return output;
+            } },
+        });
+        const workspace = createImageWorkspace(registry);
+        await workspace.importFile(new File([Uint8Array.from(bytes)], "synthetic.rlimage"));
+        window.testWorkspace = workspace;
+        createConfigurationPanel(workspace, (list, rows) => {
+            list.textContent = rows.map((row) => row.join(" ")).join(" ");
+        }).update();
+    }, Array.from(file));
+    await button(page, "Decode original").click();
+    await expect(page.locator("#memories")).toContainText("CTCSS 91.5 Hz");
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#decode-message")).toHaveClass(/warning/);
+    expect(await page.evaluate(() => window.testWorkspace.preview?.status ?? null)).toBeNull();
+    await expect(page.locator("#decode-message")).toContainText("slot 127 (receive_tone)");
+    await expect(page.locator("#preview")).toBeHidden();
+    await expect(page.locator("#memories")).toBeEmpty();
+    await expect(state(page)).toHaveText("Open");
+    await expect(page.locator("#identity")).toHaveText(identity);
+    expect(await page.evaluate(async () => Array.from(await window.testWorkspace.exportBackup()))).toEqual(Array.from(file));
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories")).toContainText("CTCSS 91.5 Hz");
+    expect(await page.evaluate(() => window.testWorkspace.preview.status)).toBe("decoded");
+});
