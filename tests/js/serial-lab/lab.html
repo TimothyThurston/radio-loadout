@@ -104,6 +104,29 @@
                 <button class="button button-secondary" id="clear-images" disabled>Clear image workspace</button>
             </div>
         </section>
+        <section class="radio-panel" id="configuration" aria-labelledby="configuration-heading">
+            <h2 id="configuration-heading">Decoded Configuration — Simulation Only</h2>
+            <p>Read-only offline preview. These fictional frequencies are for testing only.
+                Do not use them for on-air operation.</p>
+            <div class="image-actions">
+                <button class="button button-primary" id="decode-original" disabled>Decode original</button>
+                <button class="button button-secondary" id="decode-working" disabled>Decode working copy</button>
+                <button class="button button-secondary" id="clear-preview" disabled>Clear preview</button>
+            </div>
+            <p role="status" id="decode-message"></p>
+            <div id="preview" hidden>
+                <dl id="decoded-image"></dl>
+                <h3>Memories</h3>
+                <label class="checkbox-field">
+                    <input type="checkbox" id="show-empty" autocomplete="off">Show empty slots
+                </label>
+                <div id="memories"></div>
+                <h3>Radio-wide settings</h3>
+                <dl id="decoded-settings"></dl>
+                <h3>Validation and limitations</h3>
+                <ul id="findings"></ul>
+            </div>
+        </section>
     </main>
 </body>
 </html>

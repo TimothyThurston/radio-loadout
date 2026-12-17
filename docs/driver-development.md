@@ -110,13 +110,13 @@ versions. No registration grants a physical support level.
   action, including when the caller requests capabilities or an image first.
   No intermediate identification result is published.
 - `metadata.configuration` describes whether a device has configuration.
-  `metadata.operations` and `driver.unsupported` describe driver functionality.
+  `metadata.operations` and `driver.unsupported` describe connected operations.
   `capabilities` reports device-specific features after verification. A driver
   need not report analog modes or channel slots. `readConfiguration` returns
   caller-owned bytes and a validated summary. The application displays the
-  summary. A future codec would interpret and encode editable fields.
+  summary. Offline decoding is a separate image capability.
 - `decodeConfiguration`, `encodeConfiguration`, `program`, `verifyReadback`,
-  `recover` and `liveControl` are separate reserved actions. Each rejects with
+  `recover` and `liveControl` are reserved on the controller. Each rejects with
   `unsupported-operation` before any I/O or state change. Simulation reset
   belongs to the fixture and provides no recovery evidence.
 
@@ -129,6 +129,10 @@ For capture, the optional fourth argument to `execute` supplies an abort
 signal and a preparation callback. The callback receives that read's verified
 identity, private bytes and an ownership check. Ordinary reads retain the
 existing result shape.
+
+An optional image codec enables [offline configuration decoding](configuration-decoding.md)
+of a preserved original or working copy. The workspace supplies provenance
+and revision checks. The codec receives no controller or exchange callback.
 
 Retiring a capture stops publication. The controller keeps exclusive use
 of the stream until the current reply has been consumed. It discards a

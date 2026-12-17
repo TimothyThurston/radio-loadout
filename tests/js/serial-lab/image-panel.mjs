@@ -1,4 +1,5 @@
 import { createImageWorkspace } from "./device-image.mjs";
+import { createConfigurationPanel } from "./configuration-panel.mjs";
 
 const element = (id) => document.getElementById(id);
 
@@ -15,8 +16,7 @@ function download(bytes) {
 
 function details(status) {
     const list = element("image-details");
-    list.replaceChildren();
-    if (!status) return;
+    if (!status) return list.replaceChildren();
     const { metadata, originalDigest, source, changed } = status;
     const rows = [
         ["Source", source === "capture" ? "Simulated capture" : "Imported backup"],
@@ -30,6 +30,11 @@ function details(status) {
         ["Working copy", changed ? "Modified" : "Matches original"],
         ["Changed bytes", changed],
     ];
+    fillList(list, rows);
+}
+
+function fillList(list, rows) {
+    list.replaceChildren();
     for (const [label, value] of rows) {
         const row = document.createElement("div");
         const term = document.createElement("dt");
@@ -43,10 +48,12 @@ function details(status) {
 
 export function createImagePanel(controller, registry, driverId) {
     const workspace = createImageWorkspace(registry);
+    const configuration = createConfigurationPanel(workspace, fillList);
     const picker = element("import-image");
     let ready = false;
 
     function render(message, warning = false) {
+        configuration.update();
         const { status, pending } = workspace;
         element("capture").disabled = !ready || Boolean(pending);
         picker.disabled = Boolean(pending) && pending !== "import";

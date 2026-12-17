@@ -1,5 +1,6 @@
 import { copyBytes, encodeBackup, format, imageMetadata, readBackup, version } from "./device-image-backup.mjs";
 import { compareImages } from "./device-image-diff.mjs";
+import { sameBytes, validateImage } from "./configuration-decoder.mjs";
 
 /**
  * @typedef {ReturnType<typeof import("./driver.mjs").createDriverRegistry>} Registry
@@ -16,14 +17,6 @@ function imageDriver(registry, id) {
     const driver = registry.get(id);
     if (!driver.image) throw new Error("Driver lacks configuration image support.");
     return driver;
-}
-
-async function validate(driver, metadata, bytes) {
-    if (metadata.interfaceVersion !== driver.metadata.interfaceVersion ||
-        metadata.imageVersion !== driver.image.version) throw new Error("Unsupported driver or image version.");
-    driver.verifyCompatibility(metadata);
-    if (metadata.type !== driver.metadata.type || bytes.length !== metadata.length ||
-        await driver.image.validate(bytes.slice(), metadata) !== true) throw new Error("Invalid configuration image.");
 }
 
 function captureMetadata(driver, identity, length) {
@@ -45,6 +38,14 @@ export function createImageWorkspace(registry) {
     let saved = null;
     let pending = null;
     let revision = 0;
+    const workspace = Symbol("image workspace");
+    let decoding = null;
+    let preview = null;
+
+    function clearPreview() {
+        decoding = null;
+        preview = null;
+    }
 
     function owns(owner) {
         return pending === owner && owner.revision === revision;
@@ -73,7 +74,10 @@ export function createImageWorkspace(registry) {
             if (result === false) return false;
             // No await or caller callback between the ownership check and commit.
             const value = commit ? commit(result) : result;
-            if (mutation) revision++;
+            if (mutation) {
+                revision++;
+                clearPreview();
+            }
             return value;
         } catch (error) {
             if (pending === owner) throw error;
@@ -146,10 +150,51 @@ export function createImageWorkspace(registry) {
         return compareImages({ metadata, bytes: original }, { metadata, bytes });
     }
 
+    // Independent from capture and file operations. Only the latest request
+    // on the same revision can publish, including when identical bytes return.
+    /** @param {"original"|"working"} role @returns {Promise<import("./configuration-decoder.mjs").Preview|undefined>} */
+    async function decode(role) {
+        clearPreview();
+        if (role !== "original" && role !== "working") throw new RangeError("Unknown image role.");
+        const { metadata, originalDigest, source, original, working } = current();
+        const driver = registry.get(metadata.driver);
+        if (!driver.image?.decode) {
+            throw Object.assign(new Error("Driver lacks offline decoding."), { code: "unsupported-decoder" });
+        }
+        const owner = Symbol();
+        decoding = owner;
+        const before = { original: original.slice(), working: working.slice() };
+        function finish(cause) {
+            decoding = null;
+            if (!sameBytes(before.original, original) || !sameBytes(before.working, working)) {
+                throw new Error("Image changed during decoding.", { cause });
+            }
+        }
+        let data;
+        try {
+            await verifiedFile();
+            if (decoding !== owner) return;
+            data = await driver.image.decode({ metadata, bytes: before[role] });
+        } catch (error) {
+            if (decoding !== owner) return;
+            finish(error);
+            throw error;
+        }
+        if (decoding !== owner) return;
+        finish();
+        preview = Object.freeze({ ...data, workspace, revision, role, source, metadata, originalDigest,
+            status: "decoded" });
+        return preview;
+    }
+
     return Object.freeze({
         get pending() { return pending?.action ?? null; },
         get revision() { return revision; },
         get status() { return summary(); },
+        get canDecode() { return Boolean(saved && registry.get(saved.metadata.driver).image?.decode); },
+        get preview() { return preview; },
+        decode,
+        clearPreview,
 
         capture(controller, id, { confirm, fault } = {}) {
             return run("capture", async (owner) => {
@@ -162,7 +207,7 @@ export function createImageWorkspace(registry) {
                 async function prepare(identity, bytes, connected) {
                     verified = identity;
                     const metadata = captureMetadata(driver, identity, bytes.length);
-                    await validate(driver, metadata, bytes);
+                    await validateImage(driver, metadata, bytes);
                     if (!owns(owner) || !connected()) return false;
                     const { digest } = await encodeBackup(metadata, bytes);
                     candidate = { metadata, bytes, digest, source: "capture" };
@@ -200,7 +245,7 @@ export function createImageWorkspace(registry) {
                 requireDecision(confirm);
                 const backup = await readBackup(file);
                 if (!owns(owner)) return;
-                await validate(imageDriver(registry, backup.metadata.driver), backup.metadata, backup.bytes);
+                await validateImage(imageDriver(registry, backup.metadata.driver), backup.metadata, backup.bytes);
                 const candidate = { ...backup, source: "import" };
                 return await review(owner, confirm, candidate) && candidate;
             }, preserve);
@@ -222,7 +267,7 @@ export function createImageWorkspace(registry) {
                     throw new Error("Working image belongs to another original.");
                 }
                 const bytes = copyBytes(payload);
-                await validate(imageDriver(registry, metadata.driver), metadata, bytes);
+                await validateImage(imageDriver(registry, metadata.driver), metadata, bytes);
                 if (!owns(owner)) return;
                 await verifiedFile();
                 return bytes;

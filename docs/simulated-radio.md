@@ -45,6 +45,8 @@ requests and configuration live in page memory.
 
 See the [Device Image backup v1 specification](device-image-format.md) for
 ownership, strict import checks and privacy limits.
+Follow the [offline decoding walkthrough](configuration-decoding.md#try-it-on-windows)
+to inspect the original or working copy, including empty slots and settings.
 
 ## Fictional image format
 
@@ -128,6 +130,6 @@ or update a later connection.
 These tests and the [browser scenarios](../tests/e2e/serial-lab.pilot.mjs)
 exercise software behavior only. Future driver tests can compare proposed
 changes against independent snapshots and check preservation and recovery
-before introducing a shared codec. There is no Builder programming path,
+before introducing encoding. There is no Builder programming path,
 physical serial communication, hardware verification or evidence of real
 device recovery here.

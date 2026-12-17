@@ -723,7 +723,8 @@ def _register_serial_lab(application: FastAPI) -> None:
            for name in ("lab.mjs", "controller.mjs", "simulator.mjs",
                         "virtual-radio.mjs", "radio-link.mjs", "driver.mjs", "lab-drivers.mjs",
                         "device-image.mjs", "device-image-backup.mjs", "device-image-diff.mjs",
-                        "image-panel.mjs")},
+                        "image-panel.mjs", "configuration-decoder.mjs", "rl-sim-01-decoder.mjs",
+                        "configuration-panel.mjs")},
         **{f"/dev/serial/helpers/{name}": javascript / "helpers" / name
            for name in ("byte-transport.mjs", "mock-web-serial.mjs", "read-only-transport.mjs")},
     }
