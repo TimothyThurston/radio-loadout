@@ -1,5 +1,6 @@
 import { createImageWorkspace } from "./device-image.mjs";
 import { createConfigurationPanel } from "./configuration-panel.mjs";
+import { createEncodingPanel } from "./encoding-panel.mjs";
 
 const element = (id) => document.getElementById(id);
 
@@ -49,11 +50,13 @@ function fillList(list, rows) {
 export function createImagePanel(controller, registry, driverId) {
     const workspace = createImageWorkspace(registry);
     const configuration = createConfigurationPanel(workspace, fillList);
+    const encoding = createEncodingPanel(workspace, registry, render);
     const picker = element("import-image");
     let ready = false;
 
     function render(message, warning = false) {
         configuration.update();
+        encoding.update();
         const { status, pending } = workspace;
         element("capture").disabled = !ready || Boolean(pending);
         picker.disabled = Boolean(pending) && pending !== "import";

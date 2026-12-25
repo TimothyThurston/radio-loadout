@@ -1,5 +1,6 @@
 import { transportError } from "../helpers/byte-transport.mjs";
 import { decodeImage } from "./configuration-decoder.mjs";
+import { encodeImage } from "./configuration-encoder.mjs";
 
 export const driverInterfaceVersion = 1;
 const implemented = ["identify", "capabilities", "readConfiguration", "status"];
@@ -33,7 +34,8 @@ const operations = [...implemented, "decodeConfiguration", "encodeConfiguration"
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} capabilities
  * @property {(exchange: Exchange, fault?: string) => Promise<Configuration>} [readConfiguration]
  * @property {{version: number, validate: (bytes: Uint8Array, target: Device) => boolean|Promise<boolean>,
- *   decode?: import("./configuration-decoder.mjs").Codec}} [image]
+ *   decode?: import("./configuration-decoder.mjs").Codec,
+ *   encoding?: import("./configuration-encoder.mjs").Encoding}} [image]
  * Optional offline format. Validation must succeed locally with an explicit true.
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} [status]
  */
@@ -152,14 +154,27 @@ function defineDriver(definition) {
     let image;
     if (format !== undefined) {
         requireDefinition(record(format) && supported.includes("readConfiguration") &&
-            Object.keys(format).every((key) => ["version", "validate", "decode"].includes(key)));
+            Object.keys(format).every((key) => ["version", "validate", "decode", "encoding"].includes(key)));
         const hasDecoder = Object.hasOwn(format, "decode");
+        const hasEncoder = Object.hasOwn(format, "encoding");
         const { version, validate } = format;
         const decode = hasDecoder ? format.decode : undefined;
         requireDefinition(Number.isSafeInteger(version) && version > 0 && typeof validate === "function" &&
             (!hasDecoder || typeof decode === "function"));
-        image = Object.freeze({ version, validate,
-            decode: decode && ((input) => decodeImage(driver, decode, input)) });
+        image = { version, validate, decode: decode && ((input) => decodeImage(driver, decode, input)) };
+        if (hasEncoder) {
+            const policy = format.encoding;
+            requireDefinition(hasDecoder && record(policy) && Object.hasOwn(policy, "plan") &&
+                Object.hasOwn(policy, "write") && Reflect.ownKeys(policy).length === 2);
+            const { plan, write } = policy;
+            requireDefinition(typeof plan === "function" && typeof write === "function");
+            const encoding = Object.freeze({ plan, write });
+            // Copying a validation/decoding definition must never implicitly grant encoding.
+            Object.defineProperty(image, "encode", {
+                value: (input, changes) => encodeImage(driver, encoding, input, changes),
+            });
+        }
+        Object.freeze(image);
     }
     const handlers = new Map();
     for (const name of supported) {

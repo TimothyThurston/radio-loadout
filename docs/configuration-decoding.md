@@ -113,7 +113,7 @@ No Python defaults are applied.
 
 The other 125 slots are empty. Bytes 3264–3323 are unknown and bytes
 3324–3327 hold the checksum over 0–3323. No fill pattern is required.
-The complete binary image remains authoritative. Future encoding would
-need separately reviewed field masks, preservation of every untouched bit,
-integrity updates and an independent round-trip check before any consideration
-of [controlled writes](driver-development.md). This lab has no edit or write path.
+The complete binary image remains authoritative. [Offline encoding](configuration-encoding.md)
+decodes the current working bytes again and checks the candidate against
+field masks and expected values. A decoded preview cannot authorize edits
+or [controlled writes](driver-development.md).

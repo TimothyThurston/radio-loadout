@@ -1,6 +1,7 @@
 import { copyBytes, encodeBackup, format, imageMetadata, readBackup, version } from "./device-image-backup.mjs";
 import { compareImages } from "./device-image-diff.mjs";
 import { sameBytes, validateImage } from "./configuration-decoder.mjs";
+import { encodingError } from "./configuration-encoder.mjs";
 
 /**
  * @typedef {ReturnType<typeof import("./driver.mjs").createDriverRegistry>} Registry
@@ -41,6 +42,8 @@ export function createImageWorkspace(registry) {
     const workspace = Symbol("image workspace");
     let decoding = null;
     let preview = null;
+    let encodingSource = null;
+    let encoding = null;
 
     function clearPreview() {
         decoding = null;
@@ -57,10 +60,11 @@ export function createImageWorkspace(registry) {
         previous?.capture?.abort();
     }
 
-    async function run(action, work, commit) {
-        const mutation = ["capture", "import", "working", "reset", "clear"].includes(action);
+    async function run(action, work, commit, finalReview) {
+        const mutation = ["capture", "import", "working", "reset", "clear", "apply"].includes(action);
         if (pending && action !== "reset" && action !== "clear" &&
-            !(mutation && pending.reviewing) && !(action === "import" && pending.action === "import")) {
+            !(mutation && action !== "apply" && pending.reviewing) &&
+            !(action === "import" && pending.action === "import")) {
             throw new Error("Image operation in progress.");
         }
         const previous = pending;
@@ -72,11 +76,24 @@ export function createImageWorkspace(registry) {
             const result = await work(owner);
             if (!owns(owner) || result === undefined) return;
             if (result === false) return false;
+            if (finalReview) {
+                // A replacement can still supersede an approved edit during this
+                // synchronous review. The single-use approval is already spent.
+                owner.reviewing = true;
+                try {
+                    finalReview();
+                } finally {
+                    owner.reviewing = false;
+                }
+                if (!owns(owner)) return;
+            }
             // No await or caller callback between the ownership check and commit.
             const value = commit ? commit(result) : result;
             if (mutation) {
                 revision++;
                 clearPreview();
+                encoding = null;
+                encodingSource = saved && Object.freeze({ workspace, revision, ...summary() });
             }
             return value;
         } catch (error) {
@@ -106,7 +123,7 @@ export function createImageWorkspace(registry) {
         owner.reviewing = true;
         const decision = Object.freeze({
             action: owner.action, revision, original: summary(),
-            candidate: candidate && Object.freeze({ metadata: candidate.metadata,
+            candidate: owner.action === "apply" ? candidate : candidate && Object.freeze({ metadata: candidate.metadata,
                 originalDigest: candidate.digest, source: candidate.source, changed: 0 }),
             approve() {
                 if (issued || !owner.reviewing || !owns(owner) || !connected()) return;
@@ -148,6 +165,80 @@ export function createImageWorkspace(registry) {
     function difference(bytes) {
         const { original, metadata } = current();
         return compareImages({ metadata, bytes: original }, { metadata, bytes });
+    }
+
+    function commitWorking(bytes) {
+        const diff = difference(bytes);
+        saved.working = bytes;
+        saved.changed = diff.changed;
+        return diff;
+    }
+
+    function discardEncoding() {
+        encoding = null;
+        if (pending?.action === "apply") cancelPending();
+    }
+
+    // A source object belongs to one revision of one workspace. No preview
+    // or caller-supplied image can stand in for the private working bytes.
+    async function prepareEncoding(source, changes, { validate } = {}) {
+        if (!source || source !== encodingSource) throw encodingError("stale-source", "Reload the working copy.");
+        if (validate !== undefined && typeof validate !== "function") throw new TypeError("Expected a draft validator.");
+        const driver = imageDriver(registry, saved.metadata.driver);
+        if (!driver.image.encode) throw encodingError("unsupported-encoder", "Offline encoding is unavailable.");
+        discardEncoding();
+        // Bind any editor check at preparation. Applying this review cannot
+        // replace or omit it, even through a different caller.
+        const owner = { before: saved.working.slice(), validate };
+        encoding = owner;
+        try {
+            const result = await driver.image.encode({ metadata: saved.metadata, bytes: owner.before }, changes);
+            if (encoding !== owner) return;
+            await verifiedFile();
+            if (encoding !== owner) return;
+            const { bytes, decoded, changed, changes: requested } = result;
+            owner.bytes = bytes;
+            owner.review = Object.freeze({ source, changes: requested, changed, decoded });
+            return owner.review;
+        } catch (error) {
+            if (encoding !== owner) return;
+            encoding = null;
+            throw error;
+        }
+    }
+
+    async function applyEncoding(candidate, { confirm } = {}) {
+        const transaction = encoding;
+        if (!candidate || candidate !== transaction?.review || pending?.action === "apply") {
+            throw encodingError("stale-candidate", "Prepare a new candidate.");
+        }
+        const currentCandidate = () => encoding === transaction && encodingSource === candidate.source;
+        const { validate } = transaction;
+        function finalReview() {
+            if (!currentCandidate()) throw encodingError("stale-candidate", "Prepare a new candidate.");
+            try {
+                const result = validate();
+                if (result !== true) {
+                    // Observe invalid asynchronous results only to consume rejections.
+                    // No settled value can grant permission.
+                    Promise.resolve(result).catch(() => {});
+                    throw encodingError("stale-candidate", "Draft changed. Prepare a new candidate.");
+                }
+            } catch (error) {
+                if (encoding === transaction) encoding = null;
+                throw error;
+            }
+        }
+        return run("apply", async (owner) => {
+            await verifiedFile();
+            if (!owns(owner) || !currentCandidate()) return;
+            return review(owner, confirm, candidate, currentCandidate);
+        }, () => {
+            if (!currentCandidate() || !sameBytes(transaction.before, saved.working)) {
+                throw encodingError("stale-candidate", "Working image changed.");
+            }
+            return commitWorking(transaction.bytes);
+        }, validate && finalReview);
     }
 
     // Independent from capture and file operations. Only the latest request
@@ -193,6 +284,12 @@ export function createImageWorkspace(registry) {
         get status() { return summary(); },
         get canDecode() { return Boolean(saved && registry.get(saved.metadata.driver).image?.decode); },
         get preview() { return preview; },
+        get canEncode() { return Boolean(saved && registry.get(saved.metadata.driver).image?.encode); },
+        get encodingSource() { return encodingSource; },
+        get candidate() { return encoding?.review ?? null; },
+        prepareEncoding,
+        applyEncoding,
+        discardEncoding,
         decode,
         clearPreview,
 
@@ -271,12 +368,7 @@ export function createImageWorkspace(registry) {
                 if (!owns(owner)) return;
                 await verifiedFile();
                 return bytes;
-            }, (bytes) => {
-                const diff = difference(bytes);
-                saved.working = bytes;
-                saved.changed = diff.changed;
-                return diff;
-            });
+            }, commitWorking);
         },
 
         reset({ confirm } = {}) {

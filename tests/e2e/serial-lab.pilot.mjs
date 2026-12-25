@@ -776,3 +776,526 @@ test("malformed codec tone cannot publish a preview or disturb live identity", a
     await expect(page.locator("#memories")).toContainText("CTCSS 91.5 Hz");
     expect(await page.evaluate(() => window.testWorkspace.preview.status)).toBe("decoded");
 });
+
+async function openEditor(page, slot) {
+    await button(page, "Load working copy for editing").click();
+    await page.locator("#edit-slot").selectOption(String(slot));
+}
+
+async function prepareCandidate(page) {
+    await button(page, "Prepare candidate").click();
+    await expect(page.locator("#encoding-status")).toContainText("Candidate validated");
+    await expect(page.locator("#proposal")).toBeVisible();
+}
+
+async function acceptCandidate(page) {
+    decide(page, true);
+    await button(page, "Apply to working copy").click();
+    await expect(page.locator("#encoding-status")).toContainText("Applied to working copy");
+    await expect(page.locator("#proposal")).toBeHidden();
+}
+
+test("encoding offline prepares, applies and resets without changing the original", async ({ page }) => {
+    await expect(page.locator("#load-working")).toBeDisabled();
+    await capture(page);
+    const file = await downloadOriginal(page);
+    await disconnect(page).click();
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#preview")).toBeVisible();
+    await openEditor(page, 0);
+    await expect(page.locator("#edit-settings select")).toHaveCount(6);
+    await page.locator("#edit-global-squelch").selectOption({ label: "0" });
+    await page.getByLabel("Channel name").fill("<b>A</b>");
+    await page.locator("#edit-transmit").selectOption("rx");
+    await prepareCandidate(page);
+    await expect(page.locator("#requested")).toContainText("Squelch → 0");
+    await expect(page.locator("#requested")).toContainText("<b>A</b>");
+    await expect(page.locator("#requested b")).toHaveCount(0);
+    await expect(page.locator("#requested")).toContainText("Receive only");
+    await expect(page.locator("#image-details")).toContainText("Matches original");
+    await expect(page.locator("#memories")).toContainText("SIM A");
+    await acceptCandidate(page);
+    await expect(page.locator("#preview")).toBeHidden();
+    await expect(page.locator("#image-details")).toContainText("Modified");
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories article").first()).toContainText("Receive only");
+    await expect(page.locator("#memories")).toContainText("<b>A</b>");
+    await expect(page.locator("#decoded-settings dd").first()).toHaveText("0");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+    decide(page, true);
+    await button(page, "Reset working copy").click();
+    await expect(page.locator("#image-details")).toContainText("Matches original");
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories")).toContainText("SIM A");
+    await expect(state(page)).toHaveText("Closed");
+});
+
+test("encoding cancellation, validation and supersession preserve connection and image", async ({ page }) => {
+    await capture(page);
+    const file = await downloadOriginal(page);
+    await openEditor(page, 4);
+    const status = page.locator("#encoding-status");
+    const proposal = page.locator("#proposal");
+    await page.locator("#edit-transmit").selectOption("tx");
+    await expect(page.locator("#edit-tx-tone")).toHaveValue("");
+    await expect(page.locator("#edit-high")).toHaveValue("");
+    await page.locator("#edit-tx").fill("42");
+    await page.locator("#prepare-encoding").click();
+    await expect(status).toHaveClass(/warning/);
+    await expect(proposal).toBeHidden();
+    await page.locator("#edit-high").selectOption("no");
+    await page.locator("#edit-tx-tone").selectOption("DCS");
+    await page.locator("#edit-tx-value").fill("023");
+    await prepareCandidate(page);
+    await expect(page.locator("#requested")).toContainText("DCS 023");
+    await page.locator("#edit-rx").fill("4294967296");
+    await expect(proposal).toBeHidden();
+    await page.locator("#prepare-encoding").click();
+    await expect(status).toContainText("32-bit");
+    await page.locator("#edit-rx").fill("123");
+    await prepareCandidate(page);
+    await button(page, "Discard candidate").click();
+    await expect(proposal).toBeHidden();
+    await prepareCandidate(page);
+    decide(page, false);
+    await button(page, "Apply to working copy").click();
+    await expect(status).toContainText("cancelled");
+    await expect(proposal).toBeHidden();
+    await prepareCandidate(page);
+    decide(page, true);
+    await chooseBackup(page, file);
+    await expect(page.locator("#image-details")).toContainText("Imported backup");
+    await expect(proposal).toBeHidden();
+    await expect(page.locator("#editor")).toBeEmpty();
+    await expect(state(page)).toHaveText("Open");
+    await expect(page.locator("#identity")).toHaveText("Device identity verified");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+test("encoding empty and cleared slots by keyboard at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 812 });
+    await capture(page);
+    await page.locator("#decode-working").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#load-working")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#edit-global-squelch")).toBeFocused();
+    await expect(page.locator("#edit-global-squelch")).toHaveCSS("outline-style", "solid");
+    await page.getByLabel("Memory slot").selectOption("126");
+    await page.getByLabel("Channel name").fill("NEW SLOT");
+    await page.locator("#edit-mode").selectOption("NFM");
+    await page.locator("#edit-rx").fill("12345678");
+    await page.locator("#edit-scan").selectOption("yes");
+    await page.locator("#edit-rx-tone").selectOption("CTCSS");
+    await page.locator("#edit-rx-value").fill("91.5");
+    await page.locator("#edit-transmit").selectOption("rx");
+    await page.locator("#prepare-encoding").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#proposal")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#apply-encoding")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(await page.locator("#encoding :is(input,select,button,li):visible").evaluateAll((items) =>
+        items.every((item) => item.getBoundingClientRect().left >= 0 && item.getBoundingClientRect().right <= 320)
+    )).toBe(true);
+    await acceptCandidate(page);
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories")).toContainText("Slot 126 · NEW SLOT · NFM");
+    await openEditor(page, 126);
+    await page.locator("#edit-operation").selectOption("clear");
+    await prepareCandidate(page);
+    await acceptCandidate(page);
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#decoded-image")).toContainText("3 populated");
+    await expect(page.locator("#memories")).not.toContainText("NEW SLOT");
+});
+
+async function offlineEditor(page, slot) {
+    await capture(page);
+    await disconnect(page).click();
+    await expect(state(page)).toHaveText("Closed");
+    await openEditor(page, slot);
+}
+
+async function checkUnchanged(page, file) {
+    await expect(page.locator("#encoding-source")).toContainText("working revision 1 · 0 bytes");
+    await expect(page.locator("#proposal")).toBeHidden();
+    await expect(page.locator("#apply-encoding")).toBeDisabled();
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories h4")).toHaveText([
+        "Slot 0 · SIM A · FM", "Slot 4 · SIM RX · NFM", "Slot 127 · SIM PAIR · FM",
+    ]);
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+}
+
+// Observe the actual clicks and wait for the UI handler, including any asynchronous approval.
+async function observeApplication(page) {
+    await page.evaluate(() => {
+        window.pointerTargets = [];
+        window.clickedButtons = [];
+        document.addEventListener("click", (event) => {
+            window.pointerTargets.push(event.target.id);
+            const button = event.target.closest("button");
+            if (button) window.clickedButtons.push(button.id);
+        }, true);
+        const apply = document.querySelector("#apply-encoding");
+        const start = apply.onclick;
+        apply.onclick = (event) => { window.application = start(event); };
+    });
+    const prompts = [];
+    page.on("dialog", async (dialog) => {
+        prompts.push(dialog.message());
+        await dialog.accept();
+    });
+    return prompts;
+}
+
+async function applicationResult(page, prompts) {
+    await page.evaluate(() => window.application);
+    const result = await page.evaluate(() => ({
+        targets: window.pointerTargets,
+        buttons: window.clickedButtons,
+        source: document.querySelector("#encoding-source").textContent,
+        status: document.querySelector("#encoding-status").textContent,
+    }));
+    return { ...result, confirmations: prompts.length };
+}
+
+test("editor integrity rejects a silently changed memory before confirmation", async ({ page }) => {
+    await offlineEditor(page, 0);
+    const file = await downloadOriginal(page);
+    await page.locator("#edit-name").fill("BETA");
+    await prepareCandidate(page);
+    const prompts = await observeApplication(page);
+    await page.evaluate(() => { document.querySelector("#edit-slot").value = "127"; });
+    await expect(page.locator("#edit-slot")).toHaveValue("127");
+    await button(page, "Apply to working copy").click();
+    const result = await applicationResult(page, prompts);
+    expect(result).toMatchObject({ confirmations: 0, status: expect.stringMatching(/selected memory has changed/i) });
+    await expect(page.locator("#encoding-status")).toHaveAttribute("role", "status");
+    await checkUnchanged(page, file);
+    await page.selectOption("#edit-slot", "0");
+    await expect(page.locator("#apply-encoding")).toBeDisabled();
+    await page.fill("#edit-name", "FRESH");
+    await prepareCandidate(page);
+    await button(page, "Apply to working copy").click();
+    await expect(page.locator("#encoding-source")).toContainText("working revision 2");
+    expect(prompts).toHaveLength(1);
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories h4").first()).toHaveText("Slot 0 · FRESH · FM");
+    await expect(page.locator("#memories h4").last()).toHaveText("Slot 127 · SIM PAIR · FM");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+test("editor integrity keeps a 320px double-click from reopening the editor", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    await offlineEditor(page, 127);
+    await page.fill("#edit-name", "ABC");
+    await page.fill("#edit-rx", "112233");
+    await prepareCandidate(page);
+    await expect(page.locator("#encoding-source")).toContainText("working revision 1");
+    const prompts = await observeApplication(page);
+    await button(page, "Apply to working copy").dblclick();
+    const result = await applicationResult(page, prompts);
+    expect(result).toMatchObject({
+        confirmations: 1, source: expect.stringContaining("working revision 2"),
+        status: expect.stringContaining("Applied to working copy"),
+    });
+    expect(result.buttons).toEqual(["apply-encoding"]);
+    expect(result.targets).not.toContain("load-working");
+    await expect(page.locator("#editor")).toBeEmpty();
+    await expect(page.locator("#proposal")).toBeHidden();
+    await expect(page.locator("#encoding-status")).toBeInViewport();
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#memories article").last()).toContainText("Slot 127 · ABC · FM");
+    await expect(page.locator("#memories article").last()).toContainText("0.112233 MHz");
+    await openEditor(page, 127);
+    await expect(page.locator("#edit-name")).toHaveValue("ABC");
+});
+
+// Exercise native change events and silent value assignment against the same reviewed controls.
+test("editor integrity binds all active controls to the prepared draft", async ({ page }) => {
+    await offlineEditor(page, 127);
+    const file = await downloadOriginal(page);
+    const prompts = await observeApplication(page);
+    const controls = {
+        "global-squelch": "5", "global-brightness": "3", "global-backlightSeconds": "1",
+        "global-keypadSound": "0", "global-scan": "2", "global-batterySaver": "1",
+        name: "OTHER", mode: "NFM", rx: "12345678", tx: "12345679", transmit: "rx",
+        "rx-tone": "None", "rx-value": "88.5", "tx-tone": "None", "tx-value": "023",
+        high: "no", scan: "no", operation: "clear", slot: "4",
+    };
+    // Batch the interactions in the page so the matrix does not depend on IPC speed.
+    await page.evaluate(async (changes) => {
+        const field = (key) => document.getElementById("edit-" + key);
+        const prepare = document.getElementById("prepare-encoding");
+        const apply = document.getElementById("apply-encoding");
+        const proposal = document.getElementById("proposal");
+        const set = (key, value, notify) => {
+            const control = field(key);
+            control.value = value;
+            if (notify) {
+                control.dispatchEvent(new Event("input", { bubbles: true }));
+                control.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        };
+        for (const notify of [false, true]) {
+            for (const [key, value] of [...Object.entries(changes), ["rx", "033000003"]]) {
+                set("slot", "127", true);
+                set("name", "CHECK", true);
+                await prepare.onclick();
+                if (apply.disabled || proposal.hidden) throw new Error("No proposal for " + key);
+                const previous = field(key).value;
+                if (previous === value) throw new Error("Expected a different " + key);
+                set(key, value, notify);
+                if (!notify) {
+                    apply.click();
+                    await window.application;
+                }
+                if (!field(key)) throw new Error("Unexpected application for " + key);
+                if (!apply.disabled || !proposal.hidden) throw new Error("Stale proposal for " + key);
+                set(key, previous, notify);
+                if (!apply.disabled || !proposal.hidden) throw new Error("Revived proposal for " + key);
+            }
+        }
+    }, controls);
+    expect(prompts).toHaveLength(0);
+    await checkUnchanged(page, file);
+});
+
+test("editor integrity distinguishes settings-only, empty, invalid and mismatched slots", async ({ page }) => {
+    await offlineEditor(page, 0);
+    const file = await downloadOriginal(page);
+    const prompts = await observeApplication(page);
+    const slot = page.locator("#edit-slot");
+    await page.selectOption("#edit-global-squelch", "6");
+    for (const [from, to] of [["0", ""], ["", "4"], ["", "999"], ["0", "bogus"]]) {
+        await slot.selectOption(from);
+        await prepareCandidate(page);
+        await slot.evaluate((select, value) => { select.value = value; }, to);
+        await button(page, "Apply to working copy").click();
+        await expect(page.locator("#encoding-status")).toContainText(/selected memory has changed/i);
+        await expect(page.locator("#proposal")).toBeHidden();
+        await expect(page.locator("#apply-encoding")).toBeDisabled();
+        await button(page, "Prepare candidate").click();
+        await expect(page.locator("#encoding-status")).toContainText(/selected memory has changed/i);
+        await expect(page.locator("#proposal")).toBeHidden();
+    }
+    await slot.selectOption("1");
+    await page.fill("#edit-name", "NEW");
+    await page.selectOption("#edit-mode", "FM");
+    await page.fill("#edit-rx", "123");
+    await page.selectOption("#edit-scan", "yes");
+    await page.selectOption("#edit-rx-tone", "None");
+    await page.selectOption("#edit-transmit", "rx");
+    await prepareCandidate(page);
+    await slot.evaluate((select) => { select.value = "2"; });
+    await button(page, "Apply to working copy").click();
+    await expect(page.locator("#encoding-status")).toContainText(/selected memory has changed/i);
+    expect(prompts).toHaveLength(0);
+    await checkUnchanged(page, file);
+});
+
+async function pauseEncodingDigest(page, id) {
+    await page.evaluate((id) => {
+        const button = document.getElementById(id);
+        const start = button.onclick;
+        button.onclick = (event) => {
+            button.onclick = start;
+            window.pendingEncoding = start(event);
+        };
+        const digest = crypto.subtle.digest.bind(crypto.subtle);
+        crypto.subtle.digest = (...args) => {
+            crypto.subtle.digest = digest;
+            return new Promise((resolve) => { window.resumeEncoding = () => resolve(digest(...args)); });
+        };
+    }, id);
+    await page.locator("#" + id).click();
+    await page.waitForFunction(() => Boolean(window.resumeEncoding));
+}
+
+async function resumeEncodingDigest(page) {
+    await page.evaluate(async () => {
+        window.resumeEncoding();
+        delete window.resumeEncoding;
+        await window.pendingEncoding;
+    });
+}
+
+test("editor integrity rechecks selection after preparation and immediately before confirmation", async ({ page }) => {
+    await offlineEditor(page, 0);
+    const file = await downloadOriginal(page);
+    const prompts = await observeApplication(page);
+    for (const id of ["prepare-encoding", "apply-encoding"]) {
+        await page.selectOption("#edit-slot", "0");
+        await page.fill("#edit-name", "BETA");
+        if (id === "apply-encoding") await prepareCandidate(page);
+        await pauseEncodingDigest(page, id);
+        await page.evaluate(() => { document.querySelector("#edit-slot").value = "127"; });
+        await resumeEncodingDigest(page);
+        await expect(page.locator("#encoding-status")).toContainText(/selected memory has changed/i);
+        expect(prompts).toHaveLength(0);
+        await checkUnchanged(page, file);
+    }
+    await page.selectOption("#edit-slot", "0");
+    await page.fill("#edit-name", "OLD");
+    await pauseEncodingDigest(page, "prepare-encoding");
+    await page.fill("#edit-name", "REPLACE");
+    await prepareCandidate(page);
+    await resumeEncodingDigest(page);
+    await expect(page.locator("#requested")).toContainText("REPLACE");
+    await expect(page.locator("#requested")).not.toContainText("OLD");
+    await expect(page.locator("#apply-encoding")).toBeEnabled();
+    await button(page, "Discard candidate").click();
+    await checkUnchanged(page, file);
+});
+
+test("editor integrity rejects a silent change at the approval boundary", async ({ page }) => {
+    await offlineEditor(page, 0);
+    const file = await downloadOriginal(page);
+    await page.fill("#edit-name", "BETA");
+    await prepareCandidate(page);
+    // Hold the native dialog open until the test accepts it, then change the selection
+    // synchronously before its answer reaches the panel. No implementation hook is needed.
+    await page.evaluate(() => {
+        const confirm = window.confirm;
+        window.confirm = (text) => {
+            window.confirm = confirm;
+            const answer = confirm(text);
+            document.querySelector("#edit-slot").value = "127";
+            return answer;
+        };
+    });
+    const dialog = page.waitForEvent("dialog");
+    const click = button(page, "Apply to working copy").click();
+    const prompt = await dialog;
+    expect(prompt.message()).toContain("Slot 0");
+    await prompt.accept();
+    await click;
+    await expect(page.locator("#encoding-status")).toContainText(/selected memory has changed/i);
+    await checkUnchanged(page, file);
+});
+
+test("editor integrity rejects changed slot actions and recovers with an explicit settings-only review", async ({ page }) => {
+    await offlineEditor(page, 0);
+    const file = await downloadOriginal(page);
+    const prompts = await observeApplication(page);
+    const action = page.locator("#edit-operation");
+    await action.selectOption("clear");
+    await prepareCandidate(page);
+    await action.evaluate((select) => { select.value = "update"; });
+    await button(page, "Apply to working copy").click();
+    await expect(page.locator("#encoding-status")).toContainText("Draft changed");
+    await action.selectOption("update");
+    await page.fill("#edit-name", "NEW");
+    await prepareCandidate(page);
+    await action.selectOption("clear");
+    await expect(page.locator("#proposal")).toBeHidden();
+    await page.selectOption("#edit-slot", "1");
+    await page.fill("#edit-name", "CREATE");
+    await page.selectOption("#edit-mode", "NFM");
+    await page.fill("#edit-rx", "1");
+    await page.selectOption("#edit-scan", "no");
+    await page.selectOption("#edit-rx-tone", "None");
+    await page.selectOption("#edit-transmit", "rx");
+    await prepareCandidate(page);
+    // Only populate is available here. An invalid selection must not default to update.
+    await action.evaluate((select) => { select.value = "update"; });
+    await button(page, "Apply to working copy").click();
+    await expect(page.locator("#encoding-status")).toContainText("Draft changed");
+    await checkUnchanged(page, file);
+    expect(prompts).toHaveLength(0);
+    await page.selectOption("#edit-slot", "");
+    await page.selectOption("#edit-global-squelch", "5");
+    await prepareCandidate(page);
+    await expect(page.locator("#requested li")).toHaveText(["Squelch → 5"]);
+    await button(page, "Apply to working copy").press("Enter");
+    await expect(page.locator("#encoding-status")).toContainText("Applied to working copy");
+    await expect(page.locator("#load-working")).toBeFocused();
+    expect(prompts).toHaveLength(1);
+    await button(page, "Decode working copy").click();
+    await expect(page.locator("#decoded-settings dd").first()).toHaveText("5");
+    expect((await downloadOriginal(page)).equals(file)).toBe(true);
+});
+
+// Return the native answer first. The edit runs after approval issuance, while
+// the workspace is still awaiting the result of the review.
+async function editAfterApproval(page, field, value, notify = false) {
+    await page.evaluate(({ field, value, notify }) => {
+        const nativeConfirm = window.confirm;
+        window.confirm = (message) => {
+            window.confirm = nativeConfirm;
+            const accepted = nativeConfirm(message);
+            queueMicrotask(() => {
+                const control = document.getElementById("edit-" + field);
+                control.value = value;
+                if (notify) control.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            return accepted;
+        };
+    }, { field, value, notify });
+    await button(page, "Apply to working copy").click();
+    await page.evaluate(() => window.application);
+}
+
+for (const notify of [false, true]) {
+    test("post-approval selector change " + (notify ? "with event" : "without event"), async ({ page }) => {
+        await offlineEditor(page, 0);
+        const file = await downloadOriginal(page);
+        await page.fill("#edit-name", "BETA");
+        await prepareCandidate(page);
+        const prompts = await observeApplication(page);
+        await editAfterApproval(page, "slot", "127", notify);
+        expect(prompts).toHaveLength(1);
+        expect(prompts[0]).toContain("Slot 0 · update · Name → BETA");
+        await checkUnchanged(page, file);
+        await expect(page.locator("#edit-slot")).toHaveValue("127");
+        await expect(page.locator("#encoding-status")).toHaveAttribute("role", "status");
+        await expect(page.locator("#encoding-status")).toContainText(/prepare a new candidate/i);
+        await page.selectOption("#edit-slot", "0");
+        await expect(page.locator("#apply-encoding")).toBeDisabled();
+        await page.fill("#edit-name", "FRESH");
+        await prepareCandidate(page);
+        await button(page, "Apply to working copy").click();
+        const result = await applicationResult(page, prompts);
+        expect(result.confirmations).toBe(2);
+        expect(result.source).toContain("working revision 2");
+        expect(result.status).toContain("Applied to working copy");
+        await button(page, "Decode working copy").click();
+        await expect(page.locator("#memories h4").first()).toHaveText("Slot 0 · FRESH · FM");
+        await expect(page.locator("#memories h4").last()).toHaveText("Slot 127 · SIM PAIR · FM");
+        expect((await downloadOriginal(page)).equals(file)).toBe(true);
+    });
+}
+
+test("post-approval silent changes invalidate settings and memory transactions", async ({ page }) => {
+    await offlineEditor(page, 127);
+    const file = await downloadOriginal(page);
+    const prompts = await observeApplication(page);
+    const edits = [
+        ["global-squelch", "6"], ["name", "OTHER"], ["rx", "33000004"], ["tx", "44000005"],
+        ["rx-tone", "None"], ["tx-tone", "None"], ["transmit", "rx"], ["scan", "no"],
+        ["high", "no"], ["operation", "clear"], ["slot", ""],
+    ];
+    for (const [key, next] of edits) {
+        await page.selectOption("#edit-slot", "127");
+        await page.fill("#edit-name", "TEST");
+        await prepareCandidate(page);
+        const field = page.locator("#edit-" + key);
+        const old = await field.inputValue();
+        expect(old).not.toBe(next);
+        await editAfterApproval(page, key, next);
+        await expect(field).toHaveValue(next);
+        await expect(page.locator("#proposal")).toBeHidden();
+        await expect(page.locator("#apply-encoding")).toBeDisabled();
+        await expect(page.locator("#encoding-status")).toContainText(/prepare a new candidate/i);
+        await expect(page.locator("#encoding-source")).toContainText("working revision 1 · 0 bytes");
+        await field.evaluate((control, previous) => { control.value = previous; }, old);
+    }
+    await page.selectOption("#edit-slot", "");
+    await page.selectOption("#edit-global-squelch", "5");
+    await prepareCandidate(page);
+    await editAfterApproval(page, "slot", "0");
+    expect(prompts).toHaveLength(edits.length + 1);
+    await checkUnchanged(page, file);
+});

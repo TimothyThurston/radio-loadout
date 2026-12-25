@@ -51,7 +51,8 @@ function renderRadio(state, exchanging, verifiedIdentity, result) {
         const { model, interfaceVersion, classification, operations } = labDriver.metadata;
         const names = (list) => list.map((key) => operationNames[key]).join(", ");
         element("driver").textContent = `Selected driver: ${model} · Interface v${interfaceVersion} · ${classification}`;
-        const offline = labDriver.image?.decode ? " Offline image decoding available." : "";
+        const offline = (labDriver.image?.decode ? " Offline image decoding available." : "") +
+            (labDriver.image?.encode ? " Offline working-copy encoding available." : "");
         element("supported").textContent = `Driver supports ${names(operations)}.${offline}`;
         element("unsupported").textContent = `Unsupported on device: ${names(labDriver.unsupported)}.`;
         for (const button of element("requests").children) {
