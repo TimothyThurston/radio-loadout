@@ -138,5 +138,7 @@ is saved in the backup or browser storage.
 Use the [local lab setup](driver-development.md#local-serial-connection-lab)
 and [walkthrough](simulated-radio.md#offline-image-workspace) to try it.
 The [read-only decoder](configuration-decoding.md) can preview either image
-without changing the backup format. Encoding, programming, readback and
-physical recovery remain future work. No hardware compatibility is claimed.
+without changing the backup format. [Offline encoding](configuration-encoding.md)
+uses the same approval mechanism to update only the working copy. The
+original remains the sole export. Programming, readback and physical
+recovery remain future work. No hardware compatibility is claimed.

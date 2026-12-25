@@ -133,6 +133,10 @@ existing result shape.
 An optional image codec enables [offline configuration decoding](configuration-decoding.md)
 of a preserved original or working copy. The workspace supplies provenance
 and revision checks. The codec receives no controller or exchange callback.
+Drivers with a validator and decoder can also register a field policy and
+encoder for [offline working-copy changes](configuration-encoding.md).
+Only RL-SIM-01 offers this in the lab. Application to a working copy grants
+no permission to program a device.
 
 Retiring a capture stops publication. The controller keeps exclusive use
 of the stream until the current reply has been consumed. It discards a

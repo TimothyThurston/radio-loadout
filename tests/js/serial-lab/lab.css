@@ -32,7 +32,23 @@ aside p { margin-bottom: 2rem; font-size: .93rem; }
 ol { padding-left: 1.7rem; line-height: 1.8; font-family: ui-monospace, monospace; }
 li::marker { color: var(--text-muted); }
 li:last-child { color: var(--accent-bright); }
-#images, #configuration { margin-top: 2rem; min-width: 0; overflow-wrap: anywhere; }
+#images, #configuration, #encoding { margin-top: 2rem; min-width: 0; overflow-wrap: anywhere; }
+#encoding [hidden] { display: none; }
+#encoding fieldset { min-width: 0; padding: 0; margin: 1.5rem 0 0; border: 0; }
+#encoding legend, #encoding h3 { font-size: 1rem; font-weight: 700; margin-bottom: .8rem; }
+#encoding label { display: block; font-size: .92rem; min-width: 0; }
+#encoding :is(input, select) { width: 100%; min-width: 0; margin: .45rem 0 1rem; }
+#encoding input:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 3px; }
+#encoding input:disabled { opacity: .5; }
+#encoding-source { color: var(--accent-bright); }
+#encoding-status { margin-top: 1rem; }
+#encoding-status.applied {
+    display: grid; align-content: center; padding: 1rem;
+    border: 1px solid var(--panel-border); border-radius: .75rem; color: var(--accent-bright);
+}
+.edit-grid { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+#proposal { padding: 1rem; border: 1px solid var(--panel-border); border-radius: .75rem; }
+#requested { line-height: 1.7; padding-left: 1.25rem; white-space: pre-wrap; }
 #configuration h3 { margin: 1.5rem 0 .75rem; }
 #decode-message { margin-top: 1rem; }
 #memories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; margin-top: 1rem; }

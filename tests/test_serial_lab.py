@@ -12,6 +12,7 @@ ASSETS = (
     "lab/device-image.mjs", "lab/device-image-backup.mjs", "lab/device-image-diff.mjs",
     "lab/image-panel.mjs", "lab/configuration-decoder.mjs", "lab/rl-sim-01-decoder.mjs",
     "lab/configuration-panel.mjs",
+    "lab/configuration-encoder.mjs", "lab/rl-sim-01-encoder.mjs", "lab/encoding-panel.mjs",
     "helpers/byte-transport.mjs", "helpers/mock-web-serial.mjs", "helpers/read-only-transport.mjs",
 )
 
@@ -69,6 +70,7 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
         assert "No physical radio is connected." in page.text
         assert "Device Image Management" in page.text
         assert "Decoded Configuration" in page.text
+        assert "Configuration Encoding" in page.text
         assert page.headers["permissions-policy"] == "serial=()"
         assert "connect-src 'none'" in page.headers["content-security-policy"]
         for asset in ASSETS:
@@ -80,6 +82,7 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
         assert http.get(f"{LAB}/helpers/test_transport_contract.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/test_device_image.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/test_configuration_decoder.mjs").status_code == 404
+        assert http.get(f"{LAB}/lab/test_configuration_encoder.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/lab.html").status_code == 404
         assert http.get("/static/serial-lab/lab.mjs").status_code == 404
         assert http.get("/openapi.json").json() == create_app().openapi()

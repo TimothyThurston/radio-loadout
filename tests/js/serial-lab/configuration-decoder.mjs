@@ -51,7 +51,7 @@ const record = (value) => value !== null && typeof value === "object" &&
 
 // Only frozen data trees can cross the codec boundary. Copy getters once and
 // reject holes, mutable views, exotic objects and cycles, including in extensions.
-function immutable(value, copies, invalidScalar) {
+function immutable(value, copies, invalidScalar, strict = false) {
     if (value === null || scalar(value)) return value;
     // Defer scalar errors until known fields can report a precise location.
     // Still reject invalid scalars in arbitrary extensions before publication.
@@ -68,24 +68,33 @@ function immutable(value, copies, invalidScalar) {
     if (Array.isArray(value)) {
         copy = [];
         const length = value.length;
+        if (strict) requireValid(Object.keys(value).length === length &&
+            Object.getOwnPropertyNames(value).length === length + 1 &&
+            Object.getOwnPropertySymbols(value).every((key) => key === Symbol.iterator));
         for (let i = 0; i < length; i++) {
             requireValid(Object.hasOwn(value, i));
-            copy.push(immutable(value[i], copies, invalidScalar));
+            copy.push(immutable(value[i], copies, invalidScalar, strict));
         }
     } else {
         requireValid(record(value));
+        if (strict) requireValid(Object.keys(value).length === Reflect.ownKeys(value).length);
         copy = Object.fromEntries(Object.entries(value).map(([key, child]) =>
-            [key, immutable(child, copies, invalidScalar)]));
+            [key, immutable(child, copies, invalidScalar, strict)]));
     }
     copies.set(value, copy);
     return Object.freeze(copy);
+}
+
+// Change sets must also account for non-enumerable input and reject extra array keys.
+export function snapshotChanges(value) {
+    return immutable(value, new Map(), () => requireValid(false), true);
 }
 
 function checkField(condition, slot, field, reason) {
     if (!condition) throw Object.assign(new Error(reason), { code: "invalid-configuration", slot, field, reason });
 }
 
-function validateTone(tone, slot, field) {
+export function validateTone(tone, slot, field) {
     const check = (condition, reason) => checkField(condition, slot, field, reason);
     check(record(tone), "Expected a tone record.");
     const { mode, value, digits, polarity } = tone;

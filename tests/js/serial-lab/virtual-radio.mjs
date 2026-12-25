@@ -47,8 +47,8 @@ function checksum(bytes) {
     return hash >>> 0;
 }
 
-function seal(bytes) {
-    new DataView(bytes.buffer).setUint32(checkOffset, checksum(bytes), true);
+export function seal(bytes) {
+    new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(checkOffset, checksum(bytes), true);
 }
 
 function encodeSettings(values) {

@@ -127,6 +127,55 @@
                 <ul id="findings"></ul>
             </div>
         </section>
+        <section class="radio-panel" id="encoding" aria-labelledby="encoding-heading">
+            <h2 id="encoding-heading">Configuration Encoding — Simulation Only</h2>
+            <p class="warning">Offline exercise. Applying changes updates only this page’s working copy.
+                The preserved original, backup and simulated device stay unchanged.</p>
+            <p id="encoding-source"></p>
+            <button class="button button-secondary" id="load-working" disabled>Load working copy for editing</button>
+            <div id="editor"></div>
+            <p id="encoding-status" role="status"></p>
+            <div id="proposal" hidden>
+                <h3>Proposed candidate</h3>
+                <ul id="requested"></ul>
+                <div class="image-actions">
+                    <button class="button button-primary" id="apply-encoding" disabled>Apply to working copy</button>
+                    <button class="button button-secondary" id="discard-encoding">Discard candidate</button>
+                </div>
+            </div>
+        </section>
+        <template id="editor-template">
+            <fieldset id="encoding-fields">
+                <legend>Radio-wide settings</legend>
+                <div class="edit-grid" id="edit-settings"></div>
+                <h3>Memory</h3>
+                <p>Choose one slot per candidate. Switching slots discards that slot’s pending edits.</p>
+                <div class="edit-grid">
+                    <label>Memory slot<select id="edit-slot"></select></label>
+                    <label id="operation-label">Slot action<select id="edit-operation"></select></label>
+                </div>
+                <div id="channel-fields" hidden>
+                    <div class="edit-grid">
+                        <label>Channel name<input id="edit-name" placeholder="1–8 printable ASCII characters"></label>
+                        <label>Mode<select id="edit-mode"></select></label>
+                        <label>RX frequency (Hz)<input id="edit-rx" inputmode="numeric"></label>
+                        <label>Include in scan<select id="edit-scan"></select></label>
+                        <label>RX tone<select id="edit-rx-tone"></select></label>
+                        <label>RX tone value<input id="edit-rx-value"></label>
+                    </div>
+                    <p>CTCSS uses tenths of a hertz (e.g. 91.5). Enter DCS as three digits from 0–7 (e.g. 023).</p>
+                    <label>Transmit choice<select id="edit-transmit"></select></label>
+                    <p id="tx-note"></p>
+                    <div class="edit-grid" id="tx-fields" hidden>
+                        <label>TX frequency (Hz)<input id="edit-tx" inputmode="numeric"></label>
+                        <label>High-power flag<select id="edit-high"></select></label>
+                        <label>TX tone<select id="edit-tx-tone"></select></label>
+                        <label>TX tone value<input id="edit-tx-value"></label>
+                    </div>
+                </div>
+                <button class="button button-primary" id="prepare-encoding">Prepare candidate</button>
+            </fieldset>
+        </template>
     </main>
 </body>
 </html>
