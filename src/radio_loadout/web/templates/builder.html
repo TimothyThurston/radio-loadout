@@ -31,7 +31,12 @@
             <span>Radio Loadout</span>
         </a>
 
+        {% if show_atlas %}
+        <a class="atlas-launch" href="/atlas" target="_blank" rel="noopener noreferrer"
+           aria-label="Open Atlas in a new tab">Atlas ↗</a>
+        {% else %}
         <span class="version">Early Development</span>
+        {% endif %}
     </header>
 
     <main>

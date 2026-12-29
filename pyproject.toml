@@ -43,6 +43,13 @@ radio_loadout = [
     "web/static/*.js",
     "web/static/*.json",
     "web/templates/*.html",
+    "web/atlas/ATTRIBUTION.md",
+    "web/atlas/*.js",
+    "web/atlas/*.css",
+    "web/atlas/*.json",
+    "web/atlas/*.gz",
+    "web/atlas/assets/*.jpeg",
+    "web/atlas/assets/*.png",
 ]
 
 [tool.pytest.ini_options]

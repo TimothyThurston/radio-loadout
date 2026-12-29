@@ -1,0 +1,58 @@
+#gearBtn{margin:10px 0 0;padding:9px 11px;display:flex;text-align:left;justify-content:flex-start;background:#132931;border:1px solid #33535d;border-radius:9px;width:100%;font-size:.85rem}
+#gearBtn svg{color:var(--mint);width:23px;height:23px}
+#gearBtn small{display:block;font-weight:450}
+#gearBtn b{margin-left:auto;font-size:1.4rem;color:var(--mint)}
+#antReport{margin:10px 0;color:#cadae2;font-size:.81rem}
+#antReport summary{color:var(--mint)}
+#rfPanel #antReport table{font-size:.74rem;margin-top:6px}
+.totalGain{background:#143a34;color:#8bf6cb;font-weight:630}
+#gearDialog{width:min(770px,calc(100% - 12px));max-width:none;max-height:94dvh;scroll-padding-bottom:90px;overscroll-behavior:contain;padding:0 22px;font-size:.85rem;box-shadow:0 22px 60px #0008;scrollbar-width:thin}
+#gearDialog::backdrop{background:#030c11c9;backdrop-filter:blur(3px)}
+.gearTop,#gearTabs,.gearFoot,.plotKey{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gearForm>.gearTop{padding:18px 0 13px}
+#gearForm h2{letter-spacing:-.025em;font-size:1.3rem;margin:0 0 3px}
+#gearContext,#gearForm p,#beamTag,.plotKey,#cableRate{font-size:.76rem;color:#abc3cc}
+#gearForm p{margin:9px 0}
+#gearClose{width:34px;height:34px;border:1px solid #37515d;border-radius:50%;font-size:1.35rem}
+#gearTabs{padding:4px;border:1px solid #334751;border-radius:10px;background:#12232c;gap:4px}
+#gearTabs button{border-radius:6px;flex:1;padding:8px 2px;color:#b7cbd3}
+#gearTabs button[aria-pressed=true]{background:#21473f;color:#92f6cf}
+.gearGrid{display:grid;grid-template-columns:1.07fr 1fr;gap:19px;margin-top:15px}
+.gh{font-weight:620;font-size:.92rem}
+.hardware .gh:not(:first-child){border-top:1px solid #30424d;padding-top:12px;margin-top:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;margin-top:10px}
+.pair.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.pair label{font-size:.78rem;color:#bdd1da;min-width:0}
+.pair select,.pair input,#aim{display:block;background:#172d36;border:1px solid #35505d;border-radius:7px;padding:6px 8px;width:100%;height:37px;color:#f5fafa;font-size:.87rem;margin-top:4px}
+#aim{color:var(--mint);background:#153b34;border-color:#316557;font-size:.8rem}
+.pair input:invalid{border-color:#ff8769}
+.pair :disabled{opacity:.55}
+#cableRate{padding-bottom:2px}
+.gearPreview{border:1px solid #314953;border-radius:11px;background:#0b1a22;padding:13px;align-self:start}
+#gearForm #polar{width:100%;height:auto;display:block;max-height:217px;stroke:none;fill:none}
+#gearForm:has(#beamFields:not([hidden])) #polar{cursor:crosshair}
+.plotKey{justify-content:center;gap:14px;margin-bottom:10px}
+.plotKey span:before{content:"";width:13px;border-top:2px solid var(--mint);display:inline-block;vertical-align:middle;margin-right:5px}
+.plotKey span+span:before{border-top:2px dashed #ffce6f}
+.gearPreview table{width:100%;border-collapse:collapse;font-size:.79rem;text-align:right;font-variant-numeric:tabular-nums}
+.gearPreview th,.gearPreview td{padding:5px 6px}
+.gearPreview th:first-child{text-align:left}
+.gearPreview thead{color:#a8c0cb;font-size:.74rem}
+.gearPreview tbody tr{border-top:1px solid #283c45}
+.gearPreview th{font-weight:550}
+.gearFoot{border-top:1px solid #32515b;position:sticky;bottom:0;padding:13px 0;background:var(--bg)}
+#gearResult{font-size:.8rem;display:flex;gap:4px 12px;flex-wrap:wrap}
+#gearReset{color:var(--mint);font-size:.79rem}
+#applyGear{color:#092519;background:var(--mint);padding:10px 15px;border-radius:8px}
+.gearFoot button{white-space:nowrap}
+@media(max-width:690px){
+ #gearDialog{padding:0 13px}
+ .gearGrid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #gearTabs button{font-size:.75rem;line-height:1.35;min-height:48px}
+ .gearFoot{display:grid;padding:9px 0;gap:7px}
+ #gearResult{justify-content:space-between;font-size:.75rem}
+ #gearForm h2{font-size:1.08rem}
+ .pair label{font-size:.73rem}
+ #gearContext,#gearForm p,#cableRate{font-size:.72rem}
+ .gearFoot .gearTop{width:100%}
+}

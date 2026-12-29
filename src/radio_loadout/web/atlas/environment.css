@@ -1,0 +1,60 @@
+#envBtn{margin:7px 0 0;padding:8px 11px;display:flex;text-align:left;justify-content:flex-start;background:#132931;border:1px solid #33535d;border-radius:9px;width:100%;font-size:.85rem}
+#envBtn svg{color:var(--mint);width:23px;height:23px}
+#envBtn small{display:block;font-weight:450}
+#envBtn b{margin-left:auto;font-size:1.4rem;color:var(--mint)}
+#envReport{margin:10px 0;color:#cadae2;font-size:.81rem}
+#envReport summary{color:var(--mint)}
+#envTotal{float:right;font-size:.76rem;color:#c1d6e1;font-weight:470}
+#rfPanel #envReport table{font-size:.74rem;margin:6px 0}
+#lossMap{background:#142832;border:1px solid #395461;font-size:.74rem;color:#c2dbe5;padding:5px 10px;border-radius:7px}
+#lossMap[aria-pressed=true]{color:#8ef5cd;border-color:#51dda9;background:#1c4139}
+#lossMap:hover{border-color:var(--mint)}
+#envDialog{width:min(760px,calc(100% - 12px));max-width:none;max-height:94dvh;padding:0 20px;font-size:.84rem;scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-bottom:80px}
+#envDialog::backdrop{background:#030c11c9;backdrop-filter:blur(3px)}
+#envForm>.gearTop:first-child{padding:17px 0;border-bottom:1px solid #31515b}
+#envDialog h2{font-size:1.33rem;letter-spacing:-.025em;margin:0 0 3px}
+#envWhere,#envDialog p,#mappedCategory,#coverStats{font-size:.76rem;line-height:1.45;color:#a9c1cc}
+#envDialog p{margin:8px 0}
+#envClose{border:1px solid #37515d;border-radius:50%;width:35px;height:35px;font-size:1.35rem}
+.envGrid{display:grid;grid-template-columns:1fr 1.12fr;gap:20px;padding:16px 0 3px}
+.envBlock{border:1px solid #2e4753;background:#0a1922;padding:13px 14px;border-radius:10px}
+#mappedCategory{color:var(--mint)}
+#coverBar{display:flex;height:11px;background:#466073;border-radius:4px;overflow:hidden;margin:13px 0 7px}
+#scenarioRows tr{cursor:pointer}
+#scenarioRows tr:hover{background:#204039}
+#coverBar i{border-radius:0}
+#coverBar i:first-child,#coverStats span:first-child:before{background:#eaab64}
+#coverBar i+i,#coverStats span:nth-child(2):before{background:#51dba0}
+#coverStats,#envSummary{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font-variant-numeric:tabular-nums}
+#coverStats span:before{content:"";width:7px;height:7px;display:inline-block;border-radius:2px;background:#466073;margin:0 4px 1px 0}
+#envSummary{padding:0 0 9px;font-size:.81rem}
+#envForm .envBlock p{margin:10px 0 0}
+#envForm label{display:block;color:#d6e7ef;font-size:.81rem;font-weight:560;margin-top:15px}
+#envForm select,#envForm input[type=number]{background:#162c37;border:1px solid #37515e;border-radius:7px;padding:8px;width:100%;display:block;color:white;font-size:.87rem;margin-top:5px;font-weight:450}
+#envForm .envCheck{display:flex;gap:7px;align-items:center;cursor:pointer}
+#envForm input:invalid{border-color:#ff8769}
+#envForm input[type=checkbox]{width:17px;height:17px;accent-color:var(--mint);margin:0}
+#envForm table{width:100%;border-collapse:collapse;text-align:right;font-size:.78rem;font-variant-numeric:tabular-nums}
+#envForm td,#envForm th{padding:4px 5px}
+#envForm th:first-child{text-align:left}
+#envForm thead th{color:#a7bec8;font-size:.72rem}
+#envForm th{font-weight:530}
+#envForm tbody tr{border-top:1px solid #253c46}
+#envForm h3{margin:14px 0 0;font-size:.92rem}
+#envForm #scenarioTable button{font-size:.79rem;color:#d5e6ed;font-weight:480;text-align:left;justify-content:flex-start;width:100%}
+#envForm #scenarioTable button:hover,#envForm #scenarioTable button[aria-pressed=true]{color:var(--mint)}
+#scenarioTable tr:has([aria-pressed=true]){background:#15362f}
+.envFoot{position:sticky;bottom:0;border-top:1px solid #32515b;background:var(--bg);padding:12px 0}
+#envReset{color:var(--mint);font-size:.81rem}
+#envApply{background:var(--mint);color:#09251a;padding:10px 14px;border-radius:8px}
+@media(max-width:690px){
+ #envDialog{padding:0 13px}
+ .envGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #envDialog h2{font-size:1.08rem}
+ #envForm td,#envForm th{padding:5px 3px}
+ #envForm #scenarioTable button,#envForm table{font-size:.74rem}
+ .envBlock{padding:10px}
+ #envApply,#envReset{font-size:.75rem}
+ #envApply{padding:10px}
+ #envDialog #envWhere,#envDialog p,#coverStats,#mappedCategory{font-size:.72rem}
+}

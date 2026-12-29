@@ -303,6 +303,20 @@ The channel builder is available at:
 http://127.0.0.1:8000/builder
 ```
 
+### Radio Loadout Atlas
+
+[Atlas](docs/atlas.md) is a separate local map and route-planning page. After
+installing the development environment, run these commands in PowerShell.
+
+```powershell
+$env:RADIO_LOADOUT_ATLAS = "1"
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
+```
+
+Open [Atlas](http://127.0.0.1:8000/atlas) or use the Atlas link from Builder.
+The included repeaters are fictional. Keep practice data off the air. The
+production server leaves Atlas disabled.
+
 ### Local synthetic ZIP-code repeater pilot
 
 Start the development server on loopback with the pilot enabled. In PowerShell:

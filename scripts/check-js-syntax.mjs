@@ -11,7 +11,7 @@ function scripts(directory) {
     });
 }
 const files = [path.join(root, "playwright.config.mjs"),
-    ...["src/radio_loadout/web/static", "tests/js", "tests/e2e", "scripts"].flatMap((dir) => scripts(path.join(root, dir)))];
+    ...["src/radio_loadout/web/static", "src/radio_loadout/web/atlas", "tests/js", "tests/e2e", "scripts"].flatMap((dir) => scripts(path.join(root, dir)))];
 for (const filename of files) {
     const result = spawnSync(process.execPath, ["--check", filename], { stdio: "inherit" });
     if (result.error) throw result.error;

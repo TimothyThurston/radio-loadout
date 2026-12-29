@@ -28,6 +28,13 @@ REQUIRED_ASSETS = {
     "radio_loadout/web/static/styles.css",
     "radio_loadout/web/static/input-limits.json",
     "radio_loadout/web/templates/index.html",
+    "radio_loadout/web/templates/atlas.html",
+    "radio_loadout/web/atlas/ATTRIBUTION.md",
+    "radio_loadout/web/atlas/bootstrap.js",
+    "radio_loadout/web/atlas/dfw-dem.gz",
+    "radio_loadout/web/atlas/dfw-cover.gz",
+    "radio_loadout/web/atlas/austin-region.gz",
+    "radio_loadout/web/atlas/places.json.gz",
     "radio_loadout/web/templates/builder.html",
     "radio_loadout/web/templates/radio-settings.html",
     "radio_loadout/web/templates/settings-editor.html",
@@ -56,6 +63,8 @@ def source_payload(root: Path) -> dict[str, bytes]:
                 "radio_loadout/web/repeater-catalog.v1.json",
             }
             or relative.startswith("radio_loadout/web/static/") and filename.suffix in {".js", ".css", ".json"}
+            or (relative.startswith("radio_loadout/web/atlas/")
+                and filename.suffix in {".js", ".css", ".json", ".gz", ".png", ".jpeg", ".md"})
             or relative.startswith("radio_loadout/web/templates/") and filename.suffix == ".html"
         ):
             continue
