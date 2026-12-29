@@ -102,7 +102,7 @@ function equipmentReport(plan,scan,station){
   target:device,hardware_verified:false,unassigned_memories:device.free-plan.used.length,export_receive_only:true,requested_channels:budget,effective_channels:plan.budget,
   radius_mi:plan.radius,minimum_db:plan.minimum,method:plan.method,nearby:scan.total,tested:scan.pool.length,
   miles:{route:plan.length,covered:plan.covered,backup:plan.redundant,gap:plan.gap,unknown:plan.unknown},
-  channels:plan.used.map(({site:s,first,primary,backup},i)=>({order:i+1,name:names[i],id:s.recordId,callsign:s.rawCall,
+  channels:plan.used.map(({site:s,first,primary,backup},i)=>({order:i+1,name:names[i],id:s.recordId,callsign:s.rawCall,references:s.references,
    rx_hz:s.output_hz,mode:s.mode,modeled_uplink_watts:watts[i],first_mile:first,primary_mi:primary,backup_mi:backup})),
   excluded:scan.rejected.map(({site,reasons})=>({id:site.recordId,callsign:site.rawCall,reasons}))};
 }

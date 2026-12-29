@@ -234,11 +234,13 @@
 </section>
  <div id="directory">
   <div class="filter">
-   <h1>Explore repeaters</h1>
+   <div class="rfHead"><h1>Explore repeaters</h1><button id="changeDirectory" aria-haspopup="dialog">Directory ›</button></div>
+   <div id="directorySource"></div>
    <div class="fields">
     <label class="control"><svg><use href="#pin"/></svg><select aria-label="Search origin" id="origin"><option value="76092">Southlake · 76092</option><option value="75201">Dallas · 75201</option><option value="76102">Fort Worth · 76102</option></select><svg><use href="#chevron"/></svg></label>
     <label class="control"><select aria-label="Search radius" id="radius"><option value="5">5 mi</option><option value="10">10 mi</option><option value="15">15 mi</option><option value="25">25 mi</option><option value="50" selected>50 mi</option><option value="100">100 mi</option></select><svg><use href="#chevron"/></svg></label>
    </div>
+   <div id="areaControls"><button id="findArea" aria-haspopup="dialog">Find city, ZIP or coordinates</button><button id="clearArea" hidden>Use DFW ZIP</button></div>
    <label class="control"><svg><use href="#glass"/></svg><input type="search" id="query" aria-label="Search repeaters" placeholder="Name, callsign or frequency"></label>
    <div class="fields">
     <div id="bands" role="group" aria-label="Frequency band"><button data-band="all" aria-pressed="true">All</button><button data-band="2m"><i></i>2 m</button><button data-band="70cm"><i></i>70 cm</button></div>
@@ -248,11 +250,12 @@
   <div class="summary"><strong id="count" aria-live="polite"></strong><button id="reset">Reset filters</button></div>
   <button class="sendAtlas" id="sendSaved" hidden></button>
   <div id="list"></div>
+  <button id="moreResults" class="demo" hidden>Show more</button>
  </div>
  <section id="detail" hidden></section>
  <div class="notice"><svg><use href="#mast"/></svg><span id="dataNotice">Synthetic data · Not for on-air use</span></div>
  </aside>
- <section id="map" aria-label="DFW repeater map with fictional examples and optional local sites">
+ <section id="map" aria-label="Atlas repeater map">
   <div id="surface" role="group" tabindex="0" aria-label="Pan with arrow keys. Zoom with plus and minus. Home fits the results. Press C to center the ZIP.">
    <div id="tiles" aria-hidden="true"><div id="reference"></div><div id="imagery"></div></div>
    <canvas id="heat" hidden width="301" height="301" aria-hidden="true"></canvas>
@@ -344,20 +347,26 @@
  <p id="eqError" role="alert" hidden></p>
  <div class="regionActions"><button id="eqReset">Reset profile</button><button id="eqApply">Apply to route</button></div>
 </dialog>
+<dialog id="areaDialog" aria-labelledby="areaTitle">
+ <div class="rfHead"><h2 id="areaTitle">Find a search center</h2><button id="closeArea" aria-label="Close location search">×</button></div>
+ <p>Search offline by city, ZIP area or latitude, longitude in the contiguous US.</p>
+ <form id="areaForm"><label class="control"><input id="areaQuery" type="search" maxlength="180" required aria-label="City, ZIP or coordinates" placeholder="Austin, TX or 30.27, -97.74"></label><button>Find</button></form>
+ <p id="areaMessage" role="status"></p><div id="areaResults"></div>
+</dialog>
 <dialog id="discoverDialog" aria-labelledby="discHeading">
  <div class="rfHead"><h2 id="discHeading">Repeater discovery</h2><button id="discClose" aria-label="Close discovery settings">×</button></div>
- <p>Find approved records along the route and choose a channel set for the selected station profile.</p>
- <label>Directory<select id="discBook"><option value="demo">Fictional practice · Texas</option><option value="file" disabled>Imported catalog</option></select></label>
+ <p>Explore and Route use the same directory. Changing it clears saved stars and turns off online tiles.</p>
+ <label>Directory<select id="discBook"><option value="demo">Fictional practice · Texas</option>{% if atlas.has_directory %}<option value="host">Local reviewed directory</option>{% endif %}<option value="file" disabled>Imported catalog</option></select></label>
  <div class="regionActions"><button id="discLoad">Import v1 catalog</button><button id="discTemplate">Download example JSON</button></div>
  <input id="discFile" type="file" accept=".json,application/json" hidden>
  <p id="discMeta"></p><p id="discError" role="alert" hidden></p>
- <div class="tripConfig">
+ <div id="routeFilters" class="tripConfig">
   <label>Radius per side (mi)<input type="number" min="1" max="100" step="1" id="discRadius"></label>
   <label>Channel limit<input type="number" id="discBudget" min="1" max="8" step="1"></label>
   <label>Band<select id="discBand"><option value="all">Both bands</option><option value="2m">2 m</option><option value="70cm">70 cm</option></select></label>
   <label>Mode<select id="discMode"><option value="all">FM + NFM</option><option value="FM">FM</option><option value="NFM">NFM</option></select></label>
  </div>
- <p>The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm sensitivity and default antenna settings.</p>
+ <p id="routeAssumptions">The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm sensitivity and default antenna settings.</p>
  <p>Imports stay in this tab until reload. Loading terrain online can reveal approximate site locations. Builder drafts are receive-only. Verify site data and access independently.</p>
  <div class="regionActions"><button id="discManual">Use manual selection</button><button id="discApply">Find repeaters</button></div>
 </dialog>
@@ -494,7 +503,7 @@
  </section>
  <section id="sitesPage" hidden>
   <h3>Add a local site</h3>
-  <p>Enter a known DFW site for your field readings. Its settings stay in Coverage and your notebook backup. The Explore directory stays fictional.</p>
+  <p>Enter a known DFW site for your field readings. Its settings stay in Coverage and your notebook backup. Changing this site leaves the Explore directory untouched.</p>
   <form id="localForm">
    <label>Site ID (letters, numbers or hyphens)<input id="localName" required maxlength="10" placeholder="e.g. SITE1"></label>
    <div class="fPair">
@@ -626,11 +635,11 @@
  <p><a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noreferrer">Diffraction reference</a> · <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noreferrer">Free-space loss</a></p>
 </dialog>
 <dialog id="info"><button id="closeInfo" aria-label="Close">×</button><h2>About Atlas</h2>
-<p>Atlas includes five fictional DFW sites and seven additional fictional route examples. Callsigns, sites and frequencies are synthetic, not for on-air use.</p>
+<p>Atlas includes five fictional DFW sites and seven additional fictional route examples. Keep these examples off the air. Explore and Route can also use approved entries from a local v1 directory. Check access and current status with the listed sources.</p>
 <p>Route compares repeaters along a drive, a sketch or an imported GPX or GeoJSON track. Gray sections have unknown coverage. Save the route before reloading. Route can load elevation and land cover beyond DFW.</p>
-<p>Network compares two-way margins for a selection of repeaters. Explore measures distances from representative points for 2025 Census ZIP Code Tabulation Areas. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
+<p>Network compares two-way margins for a selection of repeaters. Explore measures distances from the selected coordinates or a 2025 Census representative point for a city or ZIP area. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
 <p><a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Map and data credits</a></p>
-<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C centers the ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Stars keep a shortlist in this tab until you reload. No GPS requests, radio connection or Builder changes. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
+<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Stars keep a shortlist until you reload or change directories. Builder requires confirmation before adding channels. Atlas does not request GPS or connect to a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
 <script type="application/json" id="atlas-data">{{ atlas | tojson }}</script>
@@ -662,6 +671,7 @@
 <script defer src="/atlas/files/region-ui.js"></script>
 <script defer src="/atlas/files/discovery-ui.js"></script>
 <script defer src="/atlas/files/equipment-ui.js"></script>
+<script defer src="/atlas/files/directory-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

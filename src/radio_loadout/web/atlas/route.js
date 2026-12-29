@@ -143,13 +143,13 @@ function tripCSV(plan,list,profile,kind){
  let header;
  if(kind==='channels'){
   header=['order','site','role','rx_mhz','tx_mhz','mode','input_tone','output_tone','first_mile','primary_mi','backup_mi','qualifying_mi','shared_output','use'];
-  if(plan.directorySource)header.push('record_id','catalog_callsign','last_verified_on');
+  if(plan.directorySource)header.push('record_id','catalog_callsign','last_verified_on','source_ref');
   if(plan.equipment)header.push('channel_name','modeled_uplink_watts');
   for(const [i,c] of plan.used.entries()){
    const s=c.site;
    rows.push([i+1,s.callsign,c.primary&&c.backup?'primary+backup':c.primary?'primary':'backup',mhz(s),displayMHz(s.input_hz),s.local?'unknown':s.mode,
     s.local?'unknown':tone(s.input_tone),s.local?'unknown':tone(s.output_tone),mi(c.first),mi(c.primary),mi(c.backup),mi(c.qualifies),
-    list.some(t=>t!==s&&t.output_hz===s.output_hz)?'yes':'no',s.local||(s.directory&&!s.practice)?'verify site and access':'fictional - do not program',...(plan.directorySource?[s.recordId,s.rawCall,s.last_verified_on]:[])]);
+    list.some(t=>t!==s&&t.output_hz===s.output_hz)?'yes':'no',s.local||(s.directory&&!s.practice)?'verify site and access':'fictional - do not program',...(plan.directorySource?[s.recordId,s.rawCall,s.last_verified_on,/^\s*[=+@-]/.test(s.source_ref)?"'"+s.source_ref:s.source_ref]:[])]);
    if(plan.equipment){
     const alias=plan.equipment.names[i];
     rows.at(-1).push(/^[=+@-]/.test(alias)?"'"+alias:alias,plan.equipment.watts[i]);

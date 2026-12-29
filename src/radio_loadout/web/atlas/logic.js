@@ -1,23 +1,22 @@
 const displayMHz=hz=>(hz/1e6).toFixed(6).replace(/(\.\d{3}\d*?)0+$/,'$1');
 const mhz = site => displayMHz(site.output_hz);
-const nameOf = site => site.local?site.site_name:site.site_name.replace(/^SYNTH DFW /,'DFW ').replace(/\b[A-Z]+\b/g,word=>word==='DFW'?word:word[0]+word.slice(1).toLowerCase());
+const nameOf = site => site.local||site.directory?site.site_name:site.site_name.replace(/^SYNTH DFW /,'DFW ').replace(/\b[A-Z]+\b/g,word=>word==='DFW'?word:word[0]+word.slice(1).toLowerCase());
 function distance([lat, lon],site){
  const r = Math.PI/180;
  const a = Math.sin((site.latitude-lat)*r/2)**2
      + Math.cos(lat*r)*Math.cos(site.latitude*r)*Math.sin((site.longitude-lon)*r/2)**2;
  return 2 * 3958.7613 * Math.asin(Math.sqrt(Math.min(1,a)));
 }
-function results({zip,radius,band,mode,query,savedOnly},saved){
- const origin=origins[zip];
+function results({zip,radius,band,mode,query,savedOnly},saved,records=sites,origin=origins[zip]){
  if(!origin||!Number.isInteger(radius)||radius<1||radius>100)return [];
- return sites.filter(s=>s.review_status==='approved'&&(!savedOnly||saved.has(s.id)))
+ return records.filter(s=>s.review_status==='approved'&&(!savedOnly||saved.has(s.id)))
    .filter(s=> (band==='all'||band===s.band)&&(mode==='all'||mode===s.mode))
-   .filter(s=>[s.site_name,s.callsign,mhz(s)].some(v=>v.includes(query.trim().toUpperCase())))
+   .filter(s=>[s.site_name,s.callsign,mhz(s),s.recordId||s.id].some(v=>v.toUpperCase().includes(query.trim().toUpperCase())))
    .map(s=>({...s,mi:distance(origin,s)})).filter(s=>s.mi<=radius+1e-9)
    .sort((a,b)=>a.mi-b.mi||a.id.localeCompare(b.id));
 }
-function conflict(site,saved){
- return sites.some(other=>other.id!==site.id&&other.output_hz===site.output_hz&&saved.has(other.id));
+function conflict(site,saved,records=sites){
+ return records.some(other=>other.id!==site.id&&other.output_hz===site.output_hz&&saved.has(other.id));
 }
 function tone(t){
  if(!t)return 'None';

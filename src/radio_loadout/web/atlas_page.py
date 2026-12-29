@@ -5,11 +5,13 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from radio_loadout import input_limits
 from radio_loadout.radio_settings import settings_catalog
+from radio_loadout.repeater_directory import SCHEMA_VERSION, validate_catalog
 from radio_loadout.web.repeater_fixture import repeater_pilot_fixture
 
 ROOT = Path(__file__).with_name("atlas")
@@ -41,8 +43,32 @@ def _examples() -> dict:
     }
 
 
-def register_atlas(application: FastAPI, templates: Jinja2Templates) -> None:
+def register_atlas(application: FastAPI, templates: Jinja2Templates, directory: Path | None = None) -> None:
     files = StaticFiles(directory=ROOT)
+
+    @application.get("/atlas/directory", include_in_schema=False)
+    def directory_snapshot(request: Request) -> Response:
+        if directory is None or not atlas_available(request):
+            raise HTTPException(status_code=404)
+        # Only the operator can choose the source. Never send a path, rejected
+        # record, or a validation exception containing catalog data to the page.
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        try:
+            if not directory.is_file():
+                raise ValueError
+            with directory.open("rb") as stream:
+                raw = stream.read(5 * 1024 * 1024 + 1)
+            if len(raw) > 5 * 1024 * 1024:
+                raise ValueError
+            payload = json.loads(raw.decode("utf-8"))
+            if isinstance(payload, dict) and isinstance(payload.get("records"), list) and len(payload["records"]) > 10000:
+                raise ValueError
+            records = validate_catalog(payload)
+        except (OSError, ValueError, TypeError, RecursionError):
+            raise HTTPException(status_code=503, detail="Local directory unavailable or invalid.", headers=headers) from None
+        approved = [row.model_dump(mode="json") for row in records if row.review_status == "approved"]
+        return JSONResponse({"catalog": {"schema_version": SCHEMA_VERSION, "records": approved},
+                             "excluded": len(records) - len(approved)}, headers=headers)
 
     @application.get("/atlas/files/{path:path}", include_in_schema=False)
     async def atlas_file(request: Request, path: str) -> Response:
@@ -67,7 +93,7 @@ def register_atlas(application: FastAPI, templates: Jinja2Templates) -> None:
             context={"atlas": {
                 **_examples(), "sites": fixture["catalog"]["records"],
                 "origins": fixture["zip_origins"], "catalog": catalog,
-                "limits": input_limits.public_limits(),
+                "limits": input_limits.public_limits(), "has_directory": directory is not None,
             }},
             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                      "Content-Security-Policy": POLICY, "X-Content-Type-Options": "nosniff",

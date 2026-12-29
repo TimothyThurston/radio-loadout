@@ -14,7 +14,7 @@ function directoryRead(book,today=new Date().toISOString().slice(0,10)){
  const validTone=t=>t==null||(t.kind==='ctcss'&&only(t,['kind','frequency_hz'])&&Number.isFinite(t.frequency_hz)&&t.frequency_hz>50&&t.frequency_hz<300)||
   (t.kind==='dcs'&&only(t,['kind','code','polarity'])&&typeof t.code==='string'&&/^[0-7]{3}$/.test(t.code)&&['N','R'].includes(t.polarity));
  tripAssert(only(book,['schema_version','records'])&&book.schema_version===1&&Array.isArray(book.records)&&book.records.length<=10000,'Choose a Radio Loadout v1 catalog with at most 10,000 records.');
- const ids=new Set(),approved=[],calls=new Map();
+ const ids=new Set(),approved=[];
  const fields='id callsign site_name source_ref latitude longitude band mode input_hz output_hz input_tone output_tone review_status last_verified_on'.split(' ');
  for(const [i,s] of book.records.entries()){
   const check=(ok,msg)=>tripAssert(ok,'Record '+(i+1)+' · '+msg);
@@ -30,13 +30,36 @@ function directoryRead(book,today=new Date().toISOString().slice(0,10)){
    typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d>='0001-01-01'&&d<=today&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)),'Check review status and verification date.');
   if(s.review_status!=='approved')continue;
   const practice=/synthetic/i.test(s.source_ref)||practiceBook.records.some(p=>p.id===s.id);
-  const n=(calls.get(s.callsign)||0)+1;calls.set(s.callsign,n);
   approved.push({...s,site_name:s.site_name.trim(),source_ref:s.source_ref.trim(),recordId:s.id,id:'dir-'+s.id,
-   rawCall:s.callsign,callsign:s.callsign+(n===1?'':'-'+n),directory:true,regional:true,practice,watts:20,tx:45});
+   rawCall:s.callsign,directory:true,regional:true,practice,watts:20,tx:45});
  }
  tripAssert(approved.length,'No approved records. The current directory is unchanged.');
  tripAssert(approved.every(s=>s.practice===approved[0].practice),'Keep practice and non-practice records in separate files.');
- return {approved,practice:approved[0].practice,skipped:book.records.length-approved.length};
+ const unique=directoryUnique(approved);
+ return {approved:unique,practice:approved[0].practice,skipped:book.records.length-approved.length,
+  duplicates:approved.length-unique.length};
+}
+// Exact radio/site matches retain all source references. A shared output alone
+// is a channel conflict, not evidence that two sites are the same repeater.
+function directoryUnique(records){
+ const groups=new Map(),calls=new Map(),outputs=new Map();
+ const toneKey=t=>!t?null:t.kind==='ctcss'?[t.kind,t.frequency_hz]:[t.kind,t.code,t.polarity];
+ for(const s of records){
+  const key=JSON.stringify([s.rawCall,s.latitude,s.longitude,s.output_hz,s.input_hz,s.mode,
+   toneKey(s.input_tone),toneKey(s.output_tone)]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(s);
+ }
+ const unique=[];
+ for(const group of groups.values()){
+  group.sort((a,b)=>b.last_verified_on.localeCompare(a.last_verified_on)||(a.recordId<b.recordId?-1:1));
+  const s=group[0],n=(calls.get(s.rawCall)||0)+1;
+  calls.set(s.rawCall,n);
+  outputs.set(s.output_hz,(outputs.get(s.output_hz)||0)+1);
+  const references=group.map(({recordId,source_ref,last_verified_on})=>({recordId,source_ref,last_verified_on}));
+  unique.push({...s,references,callsign:s.rawCall+(n===1?'':'-'+n)});
+ }
+ return unique.map(s=>({...s,sharedOutput:outputs.get(s.output_hz)>1}));
 }
 // Reject blocks by triangle inequality. Project onto each remaining finite great-circle arc.
 function discoverRoute(...args){
@@ -155,6 +178,6 @@ function directoryDraft(plan){
  return equipmentDraft(plan,{format:'radio-loadout',version:1,channels:plan.used.map(({site:s})=>({
   name:s.site_name,receive_frequency_mhz:(s.output_hz/1e6).toFixed(6),receive_only:true,
   transmit_frequency_mhz:'',mode:s.mode,tone_mode:'none',
-  comment:(s.practice?'Fictional practice only - do not program':'RX draft - verify site and access')+' | '+s.callsign+' | '+s.recordId
+  comment:(s.practice?'Fictional practice only - do not program':'RX draft - verify site and access')+' | '+(s.rawCall||s.callsign)+' | '+s.recordId
  }))});
 }

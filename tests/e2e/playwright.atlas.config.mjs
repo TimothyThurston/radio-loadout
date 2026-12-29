@@ -18,6 +18,7 @@ export default {
     webServer: {
         ...config.webServer,
         command: `"${python}" -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --port ${env.PORT} --no-proxy-headers`,
-        env: { ...env, RADIO_LOADOUT_REPEATER_PILOT: "0", RADIO_LOADOUT_ATLAS: "1" },
+        env: { ...env, RADIO_LOADOUT_REPEATER_PILOT: "0", RADIO_LOADOUT_ATLAS: "1",
+            RADIO_LOADOUT_ATLAS_CATALOG_PATH: join(cwd, "tests/e2e/fixtures/atlas-directory.json") },
     },
 };

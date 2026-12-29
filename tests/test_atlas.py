@@ -3,6 +3,7 @@
 import gzip
 import json
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -76,3 +77,53 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     for pack in ("dfw-dem", "dfw-cover", "austin-region", "places.json"):
         assert gzip.decompress(client.get(f"/atlas/files/{pack}.gz").content)
     assert client.get("/atlas/files/%2E%2E/app.py").status_code == 404
+
+
+def test_directory_snapshot_is_opt_in_approved_only_and_separate_from_builder(monkeypatch):
+    path = Path(__file__).parent / "e2e" / "fixtures" / "atlas-directory.json"
+    endpoint = "/atlas/directory"
+    monkeypatch.setenv("RADIO_LOADOUT_ATLAS_CATALOG_PATH", str(path))
+    monkeypatch.setenv("RADIO_LOADOUT_ATLAS", "1")
+    monkeypatch.delenv("RADIO_LOADOUT_REPEATER_PILOT", raising=False)
+    dev = create_development_app()
+    client = local(dev)
+    page = client.get("/atlas").text
+    assert 'value="host"' in page and "study-east" not in page and str(path) not in page
+    assert "study-east" not in client.get("/builder").text
+    assert endpoint not in client.get("/openapi.json").text
+    response = client.get(endpoint)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["excluded"] == 2
+    records = response.json()["catalog"]["records"]
+    assert len(records) == 4 and all(row["review_status"] == "approved" for row in records)
+    assert records[0]["source_ref"] == "Test bulletin <u>East</u>"
+    assert records[0]["last_verified_on"] == "2025-04-02"
+    assert "HIDDEN" not in response.text
+    assert local(dev, client="192.0.2.1").get(endpoint).status_code == 404
+    assert local(dev, host="example.org").get(endpoint).status_code == 404
+    assert local(create_app(atlas_enabled=True, repeater_catalog_path=path)).get(endpoint).status_code == 404
+    assert local(create_production_app()).get(endpoint).status_code == 404
+    monkeypatch.delenv("RADIO_LOADOUT_ATLAS")
+    assert local(create_development_app()).get(endpoint).status_code == 404
+
+
+def test_directory_revalidates_every_snapshot_with_no_partial_results(tmp_path):
+    path = tmp_path / "private-path.json"
+    client = local(create_app(atlas_enabled=True, atlas_catalog_path=path))
+    endpoint = "/atlas/directory"
+    assert client.get(endpoint).status_code == 503
+    first = repeater_pilot_fixture()["catalog"]["records"][0]
+    hidden = dict(first, id="second", review_status="pending", last_verified_on=None)
+    for invalid in (dict(hidden, output_hz=0), dict(hidden, id=first["id"]),
+                    dict(hidden, review_status="approved"), dict(hidden, last_verified_on="2999-12-31")):
+        path.write_text(json.dumps({"schema_version": 1, "records": [first, invalid]}), encoding="utf-8")
+        response = client.get(endpoint)
+        assert response.status_code == 503
+        assert response.headers["cache-control"] == "no-store"
+        assert path.name not in response.text and first["callsign"] not in response.text
+    path.write_text(json.dumps({"schema_version": 1, "records": [hidden]}), encoding="utf-8")
+    assert client.get(endpoint).json() == {"catalog": {"schema_version": 1, "records": []}, "excluded": 1}
+    path.write_bytes(b" " * (5 * 1024 * 1024 + 1))
+    assert client.get(endpoint).status_code == 503
+    assert client.get("/atlas").status_code == 200

@@ -1,11 +1,11 @@
 const view={x:0,y:0,z:1,auto:true};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 const place=(node,x,y)=>{node.style.left=x+'px';node.style.top=y+'px'};
-const originPoint=()=>rf.on?rf.rx:position(...origins[$('origin').value]);
+const originPoint=()=>rf.on?rf.rx:position(...explorePoint());
 const baseScale=()=>Math.min(surface.clientWidth/53,surface.clientHeight/43);
 const converted=site=>position(site.latitude,site.longitude);
 let scale=1,expanded=false;
-const minZoom=()=>zScale(trip.active?3:7.8)/baseScale(),maxZoom=()=>zScale(17)/baseScale();
+const minZoom=()=>zScale(trip.active?3:!rf.on?5:7.8)/baseScale(),maxZoom=()=>zScale(17)/baseScale();
 const ringsCache=new Map();
 let lastOverlay=null;
 function paint(){
@@ -41,7 +41,7 @@ function paint(){
    const opts=site?(mode==='both'?['both','call']:[mode]):['zip'];
    for(const style of opts){
      if(site)badge.innerHTML=style==='both'?'<b>'+site.callsign+'</b>'+mhz(site):style==='call'?site.callsign:mhz(site);
-     else badge.textContent=rf.on?(rf.isZip?'ZIP · '+$('origin').value:profileNames[rf.station]):$('origin').selectedOptions[0].textContent.split(' · ')[0]+' · '+$('origin').value;
+     else badge.textContent=rf.on?(rf.isZip?'ZIP · '+$('origin').value:profileNames[rf.station]):exploreArea?exploreLabel():$('origin').selectedOptions[0].textContent.split(' · ')[0]+' · '+$('origin').value;
      const bw=site?(site.directory&&site.callsign.length>7?Math.min(190,site.callsign.length*8+14):site.local?(narrow?93:106):narrow?64:78):rf.on?96:142,bh=style==='both'?(narrow?37:44):25;
      const sides=[[offset,-bh/2],[-offset-bw,-bh/2]],vertical=[[-bw/2,-offset-bh],[-bw/2,offset]];
      if(!site&&rf.on)for(const pos of vertical)pos[0]=clamp(x+pos[0],6,w-bw-6)-x;
@@ -70,7 +70,7 @@ function paint(){
    for(let miles=step;miles<=radius;miles+=step){
      if(miles*scale>Math.hypot(w,h)+Math.hypot(ox-view.x,oy-view.y)*scale)continue;
      const edge=miles===radius;
-     const orig=origins[$('origin').value],id=$('origin').value+'-'+miles;
+     const orig=explorePoint(),id=orig.join(',')+'-'+miles;
      if(!ringsCache.has(id))ringsCache.set(id,ring(orig,miles));
      overlay+='<path d="'+ringsCache.get(id)+'" vector-effect="non-scaling-stroke" fill="none" stroke="'+(edge?'#79d9ff':'#96dcffad')+'" stroke-width="'+(edge?2:1.25)+'" stroke-dasharray="'+(edge?'none':'5 5')+'"/>';
      label(...pointAt(orig,180,miles),miles+' mi','ringText');
@@ -78,10 +78,10 @@ function paint(){
  }
  if(rf.on){overlay+=rfPath()}else if(selected){
    const [x,y]=converted(selected);
-   const start=origins[$('origin').value],brg=bearingAngle(start,selected);
+   const start=explorePoint(),brg=bearingAngle(start,selected);
    const arc=Array.from({length:49},(_,i)=>pointAt(start,brg,selected.mi*i/48).join(' ')).join('L');
    overlay+='<path d="M'+arc+'" stroke="#c2e9ff" stroke-dasharray="7 4" stroke-width="2" vector-effect="non-scaling-stroke"/>';
-   label(...pointAt(start,brg,selected.mi/2),mi(selected)+' · '+bearing(origins[$('origin').value],selected),'route');
+   label(...pointAt(start,brg,selected.mi/2),mi(selected)+' · '+bearing(explorePoint(),selected),'route');
  }
  if(lastOverlay!==overlay){$('distances').innerHTML=overlay;lastOverlay=overlay}
  $('peek').hidden=!(expanded&&selected);
@@ -101,7 +101,7 @@ function paint(){
  $('mesh').innerHTML=grid?'<path d="'+grid+'" vector-effect="non-scaling-stroke" fill="none" stroke="#78d5ff96" stroke-width="1"/>':'';
 }
 function move(x,y,z=view.z,auto=false){
- Object.assign(view,{x:trip.active?clamp(x,-1800,2100):clamp(x,-110,110),y:trip.active?clamp(y,-1550,750):clamp(y,-110,110),z:clamp(z,minZoom(),maxZoom()),auto});paint()
+ Object.assign(view,{x:!rf.on?clamp(x,-2000,2200):trip.active?clamp(x,-1800,2100):clamp(x,-110,110),y:!rf.on?clamp(y,-1600,850):trip.active?clamp(y,-1550,750):clamp(y,-110,110),z:clamp(z,minZoom(),maxZoom()),auto});paint()
 }
 function home(){
  if(!baseScale())return;
@@ -116,7 +116,7 @@ function reveal(site){
  const w=surface.clientWidth,h=surface.clientHeight;
  if(dx < 24-w/2||dx > w/2-76||dy < (w<=760?113:78)-h/2||dy > h/2-(expanded?144:90))move(x,y);
 }
-function centerZip(){move(...position(...origins[$('origin').value]))}
+function centerZip(){move(...position(...(rf.on?origins[$('origin').value]:explorePoint())))}
 function zoom(factor,dx=0,dy=0){
  const z=clamp(view.z*factor,minZoom(),maxZoom()),d=(1-view.z/z)/scale;
  move(view.x+dx*d,view.y+dy*d,z);

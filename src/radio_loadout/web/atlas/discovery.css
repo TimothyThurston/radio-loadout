@@ -26,3 +26,19 @@
 #discoverDialog .regionActions button{min-height:35px}
 #discoverDialog label{display:block}
 @media(max-width:490px){#discoverDialog{padding:14px}#discoverDialog .regionActions button{flex:1}}
+#changeDirectory,#areaControls button,#moreResults,#areaForm button { color:var(--mint);font-size:.82rem;font-weight:650;min-height:32px }
+#directorySource { color:#b8d0da;overflow-wrap:anywhere;font-size:.8rem;line-height:1.45 }
+#areaControls,#areaForm { display:flex;align-items:center;justify-content:space-between;gap:10px }
+#areaControls button { text-align:left }
+#areaForm { margin-top:1rem }
+#areaForm label { flex:1;min-width:0 }
+#areaForm button { padding:6px 14px;border-radius:8px;background:#17433d }
+#areaResults { display:grid;margin-top:10px;gap:5px }
+#areaResults button { justify-content:flex-start;text-align:left;border-radius:8px;padding:11px;background:#1c3540 }
+#areaDialog { width:min(460px,92vw) }
+#areaDialog p { font-size:.88rem }
+#closeArea { font-size:1.5rem;height:36px;width:36px }
+#detail .small,#discList small { white-space:pre-line;overflow-wrap:anywhere }
+#detail .detailHead div,#list .rowMain span { min-width:0;overflow-wrap:anywhere }
+#moreResults { margin:10px 20px 16px }
+#directory .shared { color:var(--amber);font-size:.72rem;display:block }

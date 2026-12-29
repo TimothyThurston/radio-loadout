@@ -32,6 +32,7 @@ REQUIRED_ASSETS = {
     "radio_loadout/web/atlas/ATTRIBUTION.md",
     "radio_loadout/web/atlas/bootstrap.js",
     "radio_loadout/web/atlas/transfer.js",
+    "radio_loadout/web/atlas/directory-ui.js",
     "radio_loadout/web/static/atlas-bridge.js",
     "radio_loadout/web/static/atlas-builder.js",
     "radio_loadout/web/static/atlas-review.css",

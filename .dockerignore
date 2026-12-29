@@ -118,6 +118,7 @@
 !src/radio_loadout/web/atlas/credits.json
 !src/radio_loadout/web/atlas/dfw-cover.gz
 !src/radio_loadout/web/atlas/dfw-dem.gz
+!src/radio_loadout/web/atlas/directory-ui.js
 !src/radio_loadout/web/atlas/discovery-ui.js
 !src/radio_loadout/web/atlas/discovery.css
 !src/radio_loadout/web/atlas/discovery.js

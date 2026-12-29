@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-013
+# Radio Loadout Atlas · ATL-014
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,64 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Use the independent repeater directory
+
+In **Explore → Directory**, choose **Import v1 catalog**, select a
+[reviewed JSON file](repeater-directory.md) and choose **Use directory**.
+The file is read in the tab without uploading it. **Download example JSON**
+provides fictional data for testing. Atlas starts with practice sites and
+does not include a live listing service.
+
+To make a reviewed file available from the local development server instead,
+keep it outside the repository. In PowerShell run
+
+```powershell
+$env:RADIO_LOADOUT_ATLAS = "1"
+$env:RADIO_LOADOUT_ATLAS_CATALOG_PATH = "C:\RadioData\repeaters.json"
+python -m radio_loadout.repeater_directory $env:RADIO_LOADOUT_ATLAS_CATALOG_PATH
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
+```
+
+Choose **Local reviewed directory** in the same menu. Only this choice
+requests the snapshot from the read-only loopback endpoint
+`GET /atlas/directory`. It returns approved rows and the number excluded.
+The server operator sets the path. Builder's ZIP lookup has a separate
+`RADIO_LOADOUT_REPEATER_CATALOG_PATH` setting. Set both paths explicitly
+to use the same source. Reload Atlas and reselect the directory to pick up
+changes to the file.
+
+### Search and review sites
+
+- Use **Find city, ZIP or coordinates** to search offline in the contiguous
+  US. Try `Austin, TX`, `78701` or `30.27, -97.74`. Distances are straight
+  lines from the chosen point. Narrow results by radius, band, mode, site
+  name, callsign, record ID or output in MHz. Results appear nearest first,
+  100 at a time. A different search center leaves the station unchanged.
+- Select a site to inspect its sources and verification dates. Matching
+  callsign, coordinates, input and output frequencies, mode and both tones
+  produce one result. The latest verification wins, with the lowest record ID
+  breaking ties. All source references remain visible. Distinct sites with
+  the same output carry a warning and can be compared before sending.
+- **Route → Settings** uses the same directory. Automatic discovery tests
+  up to 24 candidates along the drive for up to eight channels, one per
+  output. Compare sources in the candidate list. The channel CSV includes
+  the chosen source and date. The radio review JSON retains matching sources.
+- Applying a different directory clears stars and turns off online map
+  tiles. Save results before switching or reloading. Coverage, Network and
+  the field notebook keep their separate station data.
+
+### What approval means
+
+Both paths check the full v1 catalog, up to 5 MiB and 10,000 records,
+before excluding pending and rejected rows. Duplicate IDs, future dates
+and missing verification dates on approved rows invalidate the file.
+Keep practice and actual listings in separate files. A failed import or
+a file with no approved sites leaves the current selection intact.
+
+Approval comes from the catalog maintainer. Atlas does not independently
+verify access, expire older dates or monitor live status. Confirm the
+source and operating details before use.
 
 ## Send channels to Builder
 

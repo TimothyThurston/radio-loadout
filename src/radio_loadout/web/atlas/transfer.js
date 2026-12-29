@@ -64,11 +64,15 @@
         const channels = chosen.map(site => ({
             name: site.site_name, receive_frequency_mhz: (site.output_hz / 1e6).toFixed(6),
             mode: site.mode, receive_only: true, transmit_frequency_mhz: "", tone_mode: "none",
-            comment: "Fictional practice only - do not program | " + site.callsign + " | " + site.id,
+            comment: (site.directory && !site.practice ? "RX draft - verify site and access" : "Fictional practice only - do not program")
+                + " | " + (site.rawCall || site.callsign) + " | " + (site.recordId || site.id),
         }));
         send("Explore", { format: "radio-loadout", version: 1, channels });
     }
-    $("sendSaved").onclick = () => sendSites([...stars].map(id => sites.find(s => s.id === id)));
+    $("sendSaved").onclick = () => {
+        const byId = new Map(exploreSites().map(site => [site.id, site]));
+        sendSites([...stars].map(id => byId.get(id)));
+    };
     $("detail").addEventListener("click", event => {
         if (event.target.closest("#sendSite") && selected) sendSites([selected]);
     });

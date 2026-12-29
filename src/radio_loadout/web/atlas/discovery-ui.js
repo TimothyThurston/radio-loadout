@@ -11,7 +11,7 @@ async function discStart(g,token){
  $('discManualRow').hidden=disc.on;
  for(const button of [$('discSave'),$('sendRoute')]){button.disabled=true;button.hidden=!disc.on}
  $('discDetails').hidden=true;$('discList').replaceChildren();
- $('discSource').textContent=disc.on?(disc.book.practice?'Fictional practice':'Imported catalog')+' · '+disc.radius+' mi · '+(disc.band==='all'?'Both bands':disc.band)+' · '+(disc.mode==='all'?'FM + NFM':disc.mode):'Use Settings to scan a directory along the route.';
+ $('discSource').textContent=disc.on?(disc.book.practice?'Fictional practice':disc.book===disc.host?'Local directory':'Imported catalog')+' · '+disc.radius+' mi · '+(disc.band==='all'?'Both bands':disc.band)+' · '+(disc.mode==='all'?'FM + NFM':disc.mode):'Use Settings to scan a directory along the route.';
  $('discStatus').textContent=disc.on?'Checking route…':'';
  if(!disc.on)return null;
  const run=directoryScan(g,disc.book.approved,disc);
@@ -32,7 +32,7 @@ async function discStart(g,token){
 function discRender(plan){
  if(!disc.on||!disc.result)return;
  const {stats,pool,total,eligible,budget,exact}=disc.result,n=plan.used.length;
- plan.directorySource=disc.book.practice?'fictional-practice':'directory-unverified';plan.radius=disc.radius;plan.budget=budget;plan.method=exact?'exact':'greedy';
+ plan.directorySource=disc.book.practice?'fictional-practice':disc.book===disc.host?'local-directory':'directory-unverified';plan.radius=disc.radius;plan.budget=budget;plan.method=exact?'exact':'greedy';
  eqRender(plan);
  $('sendRoute').disabled=$('discSave').disabled=!n;
  $('discStatus').textContent=!total?'No matching sites. Widen the radius, change filters or import a catalog.':
@@ -41,7 +41,7 @@ function discRender(plan){
   (!n?' · No confirmed two-way links. Check terrain and minimum.':' · '+tripDistance(plan.covered)+' mi covered');
  $('discDetails').hidden=!pool.length;
  $('discSummary').textContent='Compare '+pool.length+' candidate'+(pool.length===1?'':'s');
- $('discMethod').textContent=disc.book.name+' · '+disc.book.approved.length+' approved · '+disc.book.skipped+' excluded by review. '+
+ $('discMethod').textContent=directorySummary(disc.book)+'. '+
   (eligible>pool.length?'Only the closest sites in successive route sectors were tested. Narrow filters to refine. ':'')+
   (n?(exact?'Exact search':'Greedy search')+' within tested sites. One channel per output.':'Showing up to eight sites for diagnosis only.')+
   ' Site assumptions · 20 W, 45 m, −110 dBm. Distances use the current two-way minimum.';
@@ -54,28 +54,49 @@ function discRender(plan){
   b.textContent=s.callsign+' · '+mhz(s)+' '+s.mode+' · '+why;
   f.textContent=tripDistance(s.near)+' mi away at mile '+tripDistance(s.mile);
   info.textContent=tripDistance(pass)+' mi qualify'+(missing?' · '+tripDistance(missing)+' mi unknown':'');
-  ref.textContent=s.site_name+' · '+s.recordId+' · '+s.source_ref+' · '+s.last_verified_on;
+  ref.textContent=s.site_name+' · '+siteSources(s);
   row.append(b,f,info,ref);box.append(row);
  }
 }
 function discError(message=''){
  $('discError').textContent=message;$('discError').hidden=!message;
 }
+function selectedDirectory(){
+ return {file:disc.pending,host:disc.host,demo:discPractice}[$('discBook').value];
+}
 function discMeta(){
- const f=disc.pending,s=$('discBook').value==='file'&&f?f:discPractice;
- $('discBook').querySelector('[value="file"]').disabled=!f;
- $('discMeta').textContent=s.name+' · '+s.approved.length+' approved · '+s.skipped+' excluded by review'+(s.practice?' · Fictional records':' · Unverified import');
+ const book=selectedDirectory();
+ $('discBook').querySelector('[value="file"]').disabled=!disc.pending;
+ $('discApply').disabled=!book||!$('discError').hidden;
+ $('discMeta').textContent=book?directorySummary(book)+(book.practice?' · Fictional records':' · Confirm current status independently'):'';
 }
 function discOpen(){
  disc.job++;disc.pending=disc.file;discError();
- $('discApply').disabled=false;
- $('discBook').value=disc.book===discPractice?'demo':'file';
+ $('discBook').value=disc.book===discPractice?'demo':disc.book===disc.host?'host':'file';
  for(const key of ['Radius','Budget','Band','Mode'])$('disc'+key).value=disc[key.toLowerCase()];
+ $('discApply').textContent=trip.active?'Find repeaters':'Use directory';
+ for(const key of ['routeFilters','routeAssumptions','discManual'])$(key).hidden=!trip.active;
  discMeta();$('discoverDialog').showModal();
 }
 $('discEdit').onclick=discOpen;
 $('discClose').onclick=()=>$('discoverDialog').close();
-$('discBook').onchange=()=>{discError();discMeta()};
+$('discoverDialog').onclose=()=>{disc.job++};
+$('discBook').onchange=async()=>{
+ const token=++disc.job;
+ discError();
+ if($('discBook').value!=='host'||disc.host)return discMeta();
+ $('discApply').disabled=true;$('discMeta').textContent='Loading reviewed records…';
+ try{
+  const res=await fetch('/atlas/directory',{mode:'same-origin',cache:'no-store',redirect:'error'});
+  if(!res.ok)throw Error('Local directory unavailable. Check the server catalog and try again.');
+  const {catalog,excluded}=await res.json();
+  if(token!==disc.job||!$('discoverDialog').open)return;
+  const book=directoryRead(catalog);
+  disc.host={...book,name:'Local directory',skipped:book.skipped+excluded};
+ }catch(error){
+  if(token===disc.job)discError(error.message);
+ }finally{if(token===disc.job)discMeta()}
+};
 $('discTemplate').onclick=()=>discDownload(practiceBook,'Atlas-Fictional-Catalog-v1');
 $('discLoad').onclick=()=>$('discFile').click();
 $('discFile').onchange=async e=>{
@@ -90,15 +111,19 @@ $('discFile').onchange=async e=>{
   $('discBook').value='file';discMeta();
  }catch(err){
   if(token===disc.job)discError(err instanceof SyntaxError?'Invalid JSON. Select a v1 repeater catalog.':err.message);
- }finally{if(token===disc.job)$('discApply').disabled=false}
+ }finally{if(token===disc.job)discMeta()}
 };
 $('discApply').onclick=()=>{
  const radius=+$('discRadius').value,budget=+$('discBudget').value;
  if(!Number.isInteger(radius)||!bounded(radius,1,100)||!Number.isInteger(budget)||!bounded(budget,1,8))
   return discError('Use whole numbers from 1 to 100 miles and 1 to 8 channels.');
- Object.assign(disc,{on:true,radius,budget,band:$('discBand').value,mode:$('discMode').value,
-  book:$('discBook').value==='file'?disc.pending:discPractice,file:disc.pending});
- $('discoverDialog').close();updateTrip();
+ const book=selectedDirectory();
+ if(!book)return discError('Select a valid directory.');
+ applyDirectory(book);
+ Object.assign(disc,{on:true,radius,budget,band:$('discBand').value,mode:$('discMode').value,file:disc.pending});
+ $('discoverDialog').close();
+ if(trip.active)updateTrip();
+ else{render();home()}
 };
 $('discManual').onclick=()=>{disc.on=false;$('discoverDialog').close();updateTrip()};
 $('discSave').onclick=()=>{

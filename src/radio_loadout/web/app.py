@@ -691,6 +691,7 @@ def create_app(
     *,
     docs_enabled: bool = True,
     atlas_enabled: bool = False,
+    atlas_catalog_path: Path | None = None,
     repeater_pilot_enabled: bool = False,
     repeater_catalog_path: Path | None = None,
 ) -> FastAPI:
@@ -703,7 +704,7 @@ def create_app(
     )
     application.state.atlas_enabled = atlas_enabled
     if atlas_enabled:
-        register_atlas(application, templates)
+        register_atlas(application, templates, atlas_catalog_path)
     application.state.repeater_pilot_enabled = repeater_pilot_enabled
     application.state.repeater_catalog_path = repeater_catalog_path
     application.mount(
@@ -767,8 +768,10 @@ def _register_serial_lab(application: FastAPI) -> None:
 def create_development_app() -> FastAPI:
     enabled = os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1"
     override = os.environ.get("RADIO_LOADOUT_REPEATER_CATALOG_PATH") if enabled else None
+    atlas_path = os.environ.get("RADIO_LOADOUT_ATLAS_CATALOG_PATH")
     application = create_app(
         atlas_enabled=os.environ.get("RADIO_LOADOUT_ATLAS") == "1",
+        atlas_catalog_path=Path(atlas_path) if atlas_path else None,
         repeater_pilot_enabled=enabled,
         repeater_catalog_path=Path(override) if override is not None else None,
     )

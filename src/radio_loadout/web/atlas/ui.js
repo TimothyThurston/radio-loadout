@@ -9,6 +9,7 @@ const selectBand=value=>{
  for(const b of $('bands').children)b.setAttribute('aria-pressed',b.dataset.band===value);
 };
 function reset(){
+ exploreLimit=100;
  selectBand('all');$('mode').value='all';$('query').value='';$('radius').value='50';
 }
 function highlight(id){
@@ -38,14 +39,20 @@ function drawDetail(){
  if(!s)return;
  const saved=stars.has(s.id);
  detail.innerHTML='<button class="back">Back to '+(savedOnly?'saved':'results')+'</button>'+
- '<div class="detailHead band'+s.band+'"><div class="medal">'+icon('mast')+'</div><div><h2>'+nameOf(s)+'</h2><div class="sub">'+tiny(s)+' · '+mi(s)+' from '+$('origin').value+'</div></div></div>'+
+ '<div class="detailHead band'+s.band+'"><div class="medal">'+icon('mast')+'</div><div><h2></h2><div class="sub">'+tiny(s)+' · '+mi(s)+' from <span class="centerName"></span></div></div></div>'+
  '<button class="saveAction" aria-pressed="'+saved+'">'+icon('star')+(saved?'Remove from saved':'Save repeater')+'</button>'+
- (conflict(s,stars)?'<p class="warning">Another saved site shares '+mhz(s)+' MHz. Compare both before choosing a channel.</p>':'')+
- '<dl>'+[['Output · listen',mhz(s)+' MHz'],['Input',(s.input_hz/1e6).toFixed(3)+' MHz'],['Offset',((s.input_hz>s.output_hz)?'+':'')+((s.input_hz-s.output_hz)/1e6).toFixed(3)+' MHz'],['Bearing from '+$('origin').value,bearing(origins[$('origin').value],s)],['Band',s.band==='2m'?'2 m':'70 cm'],['Input tone',tone(s.input_tone)],['Output tone',tone(s.output_tone)],['Site',s.latitude.toFixed(4)+'°, '+s.longitude.toFixed(4)+'°']].map(([key,val])=>'<dt>'+key+'</dt><dd>'+val+'</dd>').join('')+'</dl><p class="small"></p>';
- detail.querySelector('p.small').textContent=s.source_ref+' · Fixture date '+s.last_verified_on;
+ (s.sharedOutput||conflict(s,stars,exploreSites())?'<p class="warning">Another site shares '+mhz(s)+' MHz. Compare both before choosing a channel.</p>':'')+
+ '<dl>'+[['Output · listen',mhz(s)+' MHz'],['Input',displayMHz(s.input_hz)+' MHz'],['Offset',((s.input_hz>s.output_hz)?'+':'')+displayMHz(s.input_hz-s.output_hz)+' MHz'],['Bearing from center',bearing(explorePoint(),s)],['Band',s.band==='2m'?'2 m':'70 cm'],['Input tone',tone(s.input_tone)],['Output tone',tone(s.output_tone)],['Site',s.latitude.toFixed(4)+'°, '+s.longitude.toFixed(4)+'°']].map(([key,val])=>'<dt>'+key+'</dt><dd>'+val+'</dd>').join('')+'</dl><p class="small"></p>';
+ detail.querySelector('h2').textContent=nameOf(s);
+ detail.querySelector('.centerName').textContent=exploreLabel();
+ detail.querySelector('p.small').textContent=siteSources(s);
  const zoomBtn=document.createElement('button');zoomBtn.className='demo';zoomBtn.textContent='Zoom to site';
  zoomBtn.onclick=()=>{$('streetZoom').click();if(media.matches)$('map').scrollIntoView({block:'start'})};
  const coverage=document.createElement('button');coverage.className='demo';coverage.textContent='Model RF coverage';coverage.onclick=()=>startRF(s.id);
+ if(s.directory){
+  coverage.textContent='Plan a route with this directory';
+  coverage.onclick=()=>startNetwork(true);
+ }
  const send=document.createElement('button');send.id='sendSite';send.className='sendAtlas';send.textContent='Send repeater to Builder';
  detail.querySelector('.saveAction').after(send,coverage,zoomBtn);
  detail.querySelector('.back').onclick=back;detail.querySelector('.saveAction').onclick=()=>toggle(s.id);
@@ -56,20 +63,37 @@ function render(){
  $('sendSaved').textContent='Send all saved to Builder ('+stars.size+')';
  $('total').textContent=stars.size;$('saved').setAttribute('aria-pressed',savedOnly);
  $('directory').querySelector('h1').textContent=savedOnly?'Saved repeaters':'Explore repeaters';
- shown=results({zip:$('origin').value,radius:Number($('radius').value),query:$('query').value,mode:$('mode').value,band,savedOnly},stars);
+ directoryHeading();
+ const records=exploreSites();
+ const matches=results({zip:$('origin').value,radius:Number($('radius').value),query:$('query').value,mode:$('mode').value,band,savedOnly},stars,records,explorePoint());
+ shown=matches.slice(0,exploreLimit);
+ $('moreResults').hidden=matches.length<=shown.length;
  if(selected)selected=shown.find(s=>s.id===selected.id)||null;
- $('count').textContent=shown.length+(shown.length===1?' repeater':' repeaters')+' · Nearest first';
+ $('count').textContent=(shown.length<matches.length?shown.length+' of ':'')+matches.length+(matches.length===1?' repeater':' repeaters')+' · Nearest first';
  const list=$('list'),pins=$('pins');
- pins.innerHTML='<div class="origin" id="dot"><span class="originText">'+$('origin').value+'</span></div>';
+ pins.innerHTML='<div class="origin" id="dot"><span class="originText"></span></div>';
  list.replaceChildren();
  if(!shown.length)list.innerHTML='<p class="empty">'+(savedOnly&&!stars.size?'No saved sites yet. Turn off Saved and select a star to keep a site here.':'No matches. Try a wider radius or reset your filters.')+'</p>';
- const shared=sites.find(s=>stars.has(s.id)&&conflict(s,stars));
+ const savedOutputs=new Set();
+ const shared=savedOnly&&records.find(s=>{
+  if(!stars.has(s.id))return false;
+  if(savedOutputs.has(s.output_hz))return true;
+  savedOutputs.add(s.output_hz);
+  return false;
+ });
  if(savedOnly&&shared)list.innerHTML+='<p class="warning">Two saved sites share '+mhz(shared)+' MHz. Compare their modes and tones.</p>';
  for(const s of shown){
    const row=document.createElement('div'),saved=stars.has(s.id);
    const title=nameOf(s),label=title+', '+s.callsign+', '+mhz(s)+' MHz, '+s.mode+', '+mi(s);
    row.className='row band'+s.band;row.dataset.site=s.id;
-   row.innerHTML='<button id="row-'+s.id+'" class="rowMain" aria-label="'+label+'"><span class="medal">'+icon('mast')+'</span><span><strong>'+title+'</strong><small>'+tiny(s)+'</small></span><span class="freq"><b>'+mhz(s)+'</b><small>'+mi(s)+'</small></span></button><button class="star" id="star-'+s.id+'" aria-label="Save '+title+'" aria-pressed="'+saved+'">'+icon('star')+'</button>';
+   row.innerHTML='<button id="row-'+s.id+'" class="rowMain"><span class="medal">'+icon('mast')+'</span><span><strong></strong><small>'+tiny(s)+'</small></span><span class="freq"><b>'+mhz(s)+'</b><small>'+mi(s)+'</small></span></button><button class="star" id="star-'+s.id+'" aria-pressed="'+saved+'">'+icon('star')+'</button>';
+   row.firstElementChild.setAttribute('aria-label',label);
+   row.querySelector('strong').textContent=title;
+   row.lastElementChild.setAttribute('aria-label','Save '+title);
+   if(s.sharedOutput){
+    const badge=document.createElement('span');badge.className='shared';badge.textContent='Shared output';
+    row.querySelector('strong').parentElement.append(badge);
+   }
    row.firstElementChild.onclick=()=>inspect(s);row.lastElementChild.onclick=()=>toggle(s.id);list.append(row);
    const pin=document.createElement('button');
    pin.className='pin band'+s.band+(saved?' saved':'');pin.dataset.site=s.id;pin.coords=[s.latitude,s.longitude];
@@ -86,11 +110,11 @@ function render(){
 }
 $('saved').onclick=()=>{if(rf.on)leaveRF();selected=null;savedOnly=!savedOnly;reset();render();home();if(media.matches)$('directory').scrollIntoView({block:'nearest'})};
 $('reset').onclick=()=>{reset();render();home()};
-$('query').oninput=()=>{render();if(view.auto)home()};
-for(const key of ['origin','radius','mode'])$(key).onchange=()=>{render();home()};
-for(const b of $('bands').children)b.onclick=()=>{selectBand(b.dataset.band);render();if(view.auto)home()};
+$('query').oninput=()=>{exploreLimit=100;render();if(view.auto)home()};
+for(const key of ['origin','radius','mode'])$(key).onchange=()=>{exploreLimit=100;render();home()};
+for(const b of $('bands').children)b.onclick=()=>{selectBand(b.dataset.band);exploreLimit=100;render();if(view.auto)home()};
 $('about').onclick=()=>$('info').showModal();$('closeInfo').onclick=()=>$('info').close();
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('info').open||$('equipmentDialog').open||$('discoverDialog').open||$('regionDialog').open||$('roadDialog').open||$('tripGuide').open||$('tripEditor').open||$('netDialog').open||$('netMethod').open||$('fieldDialog').open||$('envDialog').open||$('gearDialog').open||$('method').open)return;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('areaDialog').open||$('info').open||$('equipmentDialog').open||$('discoverDialog').open||$('regionDialog').open||$('roadDialog').open||$('tripGuide').open||$('tripEditor').open||$('netDialog').open||$('netMethod').open||$('fieldDialog').open||$('envDialog').open||$('gearDialog').open||$('method').open)return;
  if(!$('layerPanel').hidden)layers(false,true);
  else if(expanded)expandMap(false);
  else if(trip.active&&trip.drawing)$('tripDiscard').click();else if(rf.on)leaveRF();else if(selected)back()});

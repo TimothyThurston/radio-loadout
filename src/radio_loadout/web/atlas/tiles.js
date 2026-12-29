@@ -53,13 +53,13 @@ function tileStatus(){
  }
  const busy=good+bad<active.size;
  const offline=!$('network').checked,partial=bad>0;
- const key=style+'|'+(zoomAt(scale)<12)+'|'+(zoomAt(scale)>=13)+'|'+[...backdrop.keys()].some(k=>k.startsWith('a-'))+'|'+partial+'|'+busy+'|'+offline+'|'+(good>0)+'|'+(packCount>0);
+ const key=style+'|'+(zoomAt(scale)<12)+'|'+(zoomAt(scale)>=13)+'|'+[...backdrop.keys()].some(k=>k.startsWith('a-'))+'|'+partial+'|'+busy+'|'+offline+'|'+(good>0)+'|'+(packCount>0)+'|'+(backdrop.size>0);
  if(key===layerKey)return;
  layerKey=key;
  let msg='';
  if(partial){
   const failure=offline?'Offline':(good?'Partial map':'Tiles unavailable');
-  if(style==='streets')msg=failure+' · DFW overview';
+  if(style==='streets')msg=failure+(backdrop.size?' · DFW overview':' · No local map tiles');
   else if(style==='aerial')msg=failure+' · Streets outside aerial tiles';
   else msg=failure+(good?' · Gaps show streets':' · Showing streets');
  }else if(busy&&style!=='streets')msg='Loading '+source[style].name.toLowerCase()+'…';
@@ -110,7 +110,7 @@ function resetTiles(){
  active.clear();layerKey='';
 }
 function paintTiles(w,h){
- const level=zoomAt(scale),src=source[style],z=clamp(Math.round(level),trip.active?3:7,src.max);
+ const level=zoomAt(scale),src=source[style],z=clamp(Math.round(level),trip.active?3:!rf.on?5:7,src.max);
  const online=$('network').checked;
  $('map').dataset.style=style;
  $('map').classList.toggle('overview',level<12);
