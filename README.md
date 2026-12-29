@@ -315,9 +315,10 @@ python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
 
 Open [Atlas](http://127.0.0.1:8000/atlas) or use the Atlas link from Builder.
 Use **Explore → Directory** to [load a reviewed v1 catalog](docs/atlas.md#use-the-independent-repeater-directory)
-for geographic search and route planning. Choose **Send all saved to Builder**
-or **Send route to Builder** to preview
-receive-only additions. Check the skipped frequencies and compatibility notes
+for geographic search and route planning. Use [Projects](docs/atlas.md#save-and-reopen-projects)
+to save a workspace in this browser or download a JSON backup. Both can
+contain precise locations and field notes. Choose **Send all saved to Builder**
+or **Send route to Builder** to preview receive-only additions. Check the skipped frequencies and compatibility notes
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 

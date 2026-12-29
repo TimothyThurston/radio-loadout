@@ -1,8 +1,8 @@
 const discPractice={...directoryRead(practiceBook,'2026-12-28'),name:'Texas practice'};
 const disc={on:true,device:null,book:discPractice,file:null,radius:35,budget:6,band:'all',mode:'all',result:null,job:0};
-function discDownload(obj,name){
+function discDownload(obj,name,indent=2){
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,indent)],{type:'application/json'}));
  a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 async function discStart(g,token){

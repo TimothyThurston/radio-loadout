@@ -1,4 +1,4 @@
-// The notebook stays in memory. Only an explicit download writes any records.
+// Notebook changes stay in memory until the user saves a project or exports a backup.
 const notebook={local:[],rows:[],enabled:new Map(),page:'measure',dirty:false};
 const catalogRF=()=>[...sites,...notebook.local];
 const fieldDialog=$('fieldDialog');

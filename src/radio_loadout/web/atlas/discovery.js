@@ -36,7 +36,7 @@ function directoryRead(book,today=new Date().toISOString().slice(0,10)){
  tripAssert(approved.length,'No approved records. The current directory is unchanged.');
  tripAssert(approved.every(s=>s.practice===approved[0].practice),'Keep practice and non-practice records in separate files.');
  const unique=directoryUnique(approved);
- return {approved:unique,practice:approved[0].practice,skipped:book.records.length-approved.length,
+ return {records:book.records.filter(s=>s.review_status==='approved'),approved:unique,practice:approved[0].practice,skipped:book.records.length-approved.length,
   duplicates:approved.length-unique.length};
 }
 // Exact radio/site matches retain all source references. A shared output alone

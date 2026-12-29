@@ -27,12 +27,15 @@ function applyDirectory(book){
  }
  disc.book=book;
 }
-function setArea(place){
+function showArea(place){
  exploreArea=place;exploreLimit=100;
  $('origin').closest('label').hidden=!!place;
  $('clearArea').hidden=!place;
  $('findArea').textContent=place?'Center · '+place.label:'Find city, ZIP or coordinates';
- $('areaDialog').close();ringsCache.clear();selected=null;render();home();
+ ringsCache.clear();
+}
+function setArea(place){
+ showArea(place);$('areaDialog').close();selected=null;render();home();
 }
 $('findArea').onclick=()=>{
  $('areaResults').replaceChildren();$('areaMessage').textContent='';

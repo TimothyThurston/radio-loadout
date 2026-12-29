@@ -73,15 +73,15 @@ function inspectNetworkSite(site){
  const [xy,isZip]=trip.active&&!tripInside(rf.rx)?trip.prior:[rf.rx,rf.isZip];
  endNetwork();startRF(site.id,xy,isZip);fitLink();
 }
-function startNetwork(routeMode=false){
+function startNetwork(routeMode=false,restoring=false){
  if(netState.active&&trip.active===routeMode){fitRF();return}
  if(expanded)expandMap(false);
  const fromRF=rf.on;
- if(!fromRF){rf.rx=position(...origins[$('origin').value]);rf.isZip=true}
- if(!netState.active&&fromRF&&rf.site.local){
+ if(!restoring&&!fromRF){rf.rx=position(...origins[$('origin').value]);rf.isZip=true}
+ if(!restoring&&!netState.active&&fromRF&&rf.site.local){
   netState.local=true;
   if(!netState.own.includes(rf.site.id))netState.own=[rf.site.id,...netState.own].slice(0,8);
- }else if(!netState.active&&(fromRF||!netState.own.length))netState.local=false;
+ }else if(!restoring&&!netState.active&&(fromRF||!netState.own.length))netState.local=false;
  setTrip(routeMode);netState.active=true;rf.on=true;selected=null;savedOnly=false;
  $('saved').setAttribute('aria-pressed','false');$('total').textContent=stars.size;
  document.body.classList.add('modeling','netOn');

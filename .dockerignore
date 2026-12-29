@@ -139,6 +139,9 @@
 !src/radio_loadout/web/atlas/network.css
 !src/radio_loadout/web/atlas/network.js
 !src/radio_loadout/web/atlas/places.json.gz
+!src/radio_loadout/web/atlas/projects.js
+!src/radio_loadout/web/atlas/project-store.js
+!src/radio_loadout/web/atlas/projects.css
 !src/radio_loadout/web/atlas/radio.js
 !src/radio_loadout/web/atlas/region-ui.js
 !src/radio_loadout/web/atlas/region.css

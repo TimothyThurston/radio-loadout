@@ -70,6 +70,8 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/static/loadout-format.js" in paths
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
+    assert "/atlas/files/projects.css" in paths
+    assert paths.index("/atlas/files/ui.js") < paths.index("/atlas/files/project-store.js") < paths.index("/atlas/files/projects.js")
     for path in paths:
         assert client.get(path).status_code == 200
     for tile in payload["tiles"]:

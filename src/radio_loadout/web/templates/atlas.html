@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/atlas/files/region.css">
 <link rel="stylesheet" href="/atlas/files/discovery.css">
 <link rel="stylesheet" href="/atlas/files/equipment.css">
+<link rel="stylesheet" href="/atlas/files/projects.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -34,6 +35,7 @@
  <a class="brand" href="/" aria-label="Radio Loadout home"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="m2 8 12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#69edbb" stroke="none"/><path d="m14 3 12 5v29l-12-5z" fill="#36c794" stroke="none"/><use href="#mast" x="7" y="7" width="26" height="26" color="#071e1b"/></svg>Radio Loadout <span>Atlas</span></a>
  <nav id="modes"><button id="explore">Explore</button><button id="coverage">Coverage</button><button id="netTab">Network</button><button id="tripTab">Route</button></nav>
  <div class="tools"><a class="atlasBuilder" href="/builder" target="_blank" rel="noopener noreferrer" aria-label="Open a fresh Builder in a new tab" title="Open a fresh Builder in a new tab">Builder</a><button id="saved" title="Saved repeaters" aria-pressed="false"><svg><use href="#star"/></svg>Saved <b id="total">0</b></button>
+ <button id="projects" aria-haspopup="dialog" aria-label="Projects" title="Save or open Atlas projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18"/></svg><span>Projects</span></button>
  <button id="about" aria-label="About Atlas"><svg><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7v.6"/></svg></button></div>
 </header>
 <div id="transferStatus" hidden>
@@ -74,7 +76,7 @@
     <label>Repeater RX limit (dBm)<input type="number" name="siteThreshold" min="-145" max="-50" step="0.1" required></label>
    </div>
    <p>Heights are above ground. Set peak gain and feedline losses separately in Antennas &amp; feedlines. The RX limit is the weakest signal each receiver accepts in this model.</p>
-   <p>Apply to keep edits for this profile and repeater until reload. Switching profiles or repeaters drops unapplied edits.</p>
+   <p>Apply edits before saving a project. Switching profiles or repeaters drops unapplied edits.</p>
    <div class="rfFlex"><button type="button" id="resetRF">Reset radios</button><button id="applyRF" type="submit">Apply settings</button></div>
   </form>
  </details>
@@ -367,12 +369,12 @@
   <label>Mode<select id="discMode"><option value="all">FM + NFM</option><option value="FM">FM</option><option value="NFM">NFM</option></select></label>
  </div>
  <p id="routeAssumptions">The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm sensitivity and default antenna settings.</p>
- <p>Imports stay in this tab until reload. Loading terrain online can reveal approximate site locations. Builder drafts are receive-only. Verify site data and access independently.</p>
+ <p>Saving a project includes the approved directory records. Loading terrain online can reveal approximate site locations. Builder drafts are receive-only. Verify site data and access independently.</p>
  <div class="regionActions"><button id="discManual">Use manual selection</button><button id="discApply">Find repeaters</button></div>
 </dialog>
 <dialog id="regionDialog" aria-labelledby="regionHeading">
  <div class="rfHead"><h2 id="regionHeading">Route sites</h2><button id="regionClose" aria-label="Close route site editor">×</button></div>
- <p>Compare up to eight repeaters anywhere in the contiguous US map region. Enter one per line. This list is separate from Network and lasts until reload. The same station profile applies throughout the drive.</p>
+ <p>Compare up to eight repeaters anywhere in the contiguous US map region. Enter one per line. Projects save this list separately from Network. The same station profile applies throughout the drive.</p>
  <label>ID, latitude, longitude, output MHz, input MHz, watts, antenna height in metres above ground
   <textarea id="regionRows" spellcheck="false" rows="6" placeholder="SITE1,32.8,-97.0,146.92,146.32,25,45"></textarea>
  </label>
@@ -491,7 +493,7 @@
     <details id="fitNotes"><summary>How calibration works</summary>
      <p>Positive error means Atlas predicted too little signal. The raw readings line includes every observation for the current setup and direction. Table values use averages by location. The offset is the average error of calibration locations. Each location has equal weight. Readings within 100 m of a group’s first point share one location.</p>
      <p>Reserve different places for validation before looking at errors. Atlas excludes validation readings within 100 m of any calibration point. Bias is the mean signed error, MAE the mean absolute error and RMSE the root mean square error. Smaller MAE and RMSE are better.</p>
-     <p>Compare like equipment and conditions. The correction affects this direction and exact setup across the map. Export a backup to keep the log after reload.</p>
+     <p>Compare like equipment and conditions. The correction affects this direction and exact setup across the map. Save a project or export a backup to keep the log.</p>
     </details>
    </section>
   </div>
@@ -520,7 +522,7 @@
  </section>
  <div id="fieldFooter">
   <div><button id="fieldBackup">Save backup</button><button id="fieldImport">Import backup</button><input id="fieldFile" hidden type="file" accept=".json,application/json"><button id="fieldCSV">Export CSV ↓</button></div>
-  <p>Tab only · Save before reloading. Files include precise locations, times and notes.</p>
+  <p>Save a project or backup before reloading. Files include precise locations, times and notes.</p>
  </div>
 </dialog>
 <dialog id="envDialog" aria-labelledby="envTitle">
@@ -634,12 +636,29 @@
  <p>Mapzen Terrain Tiles via AWS Open Data, courtesy of USGS. Heights are rounded to metres, with roughly 64 m spacing. Profiles sample at up to 100 m intervals. Elevation data is bundled locally. No station coordinates are sent for the calculation.</p>
  <p><a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noreferrer">Diffraction reference</a> · <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noreferrer">Free-space loss</a></p>
 </dialog>
+<dialog id="projectDialog" aria-labelledby="projectTitle">
+ <div class="projectHead"><h2 id="projectTitle">Atlas projects</h2><button id="projectClose" aria-label="Close projects">×</button></div>
+ <div id="projectHome">
+  <label for="projectName">Current workspace</label>
+  <div class="projectLine"><input id="projectName" maxlength="64" placeholder="Project name" autocomplete="off"><button id="projectSave" class="projectPrimary">Save</button></div>
+  <p id="projectScope"></p>
+  <p>Includes the active directory, precise locations and field notes. Saves stay in this browser until deleted or site data is cleared. Keep a JSON backup for other devices.</p>
+  <div class="projectLine"><button id="projectExport">Download JSON</button><button id="projectImport">Open JSON</button><input type="file" id="projectFile" accept=".json,application/json" hidden></div>
+  <h3>Saved in this browser</h3>
+  <div id="projectList"></div>
+ </div>
+ <div id="projectReview" hidden>
+  <h3 id="projectAction"></h3><p id="projectDetails"></p><p id="projectWarning"></p>
+  <div class="projectLine"><button id="projectCancel">Cancel</button><button class="projectPrimary" id="projectConfirm"></button></div>
+ </div>
+ <p id="projectStatus" role="status" aria-live="polite"></p>
+</dialog>
 <dialog id="info"><button id="closeInfo" aria-label="Close">×</button><h2>About Atlas</h2>
 <p>Atlas includes five fictional DFW sites and seven additional fictional route examples. Keep these examples off the air. Explore and Route can also use approved entries from a local v1 directory. Check access and current status with the listed sources.</p>
 <p>Route compares repeaters along a drive, a sketch or an imported GPX or GeoJSON track. Gray sections have unknown coverage. Save the route before reloading. Route can load elevation and land cover beyond DFW.</p>
 <p>Network compares two-way margins for a selection of repeaters. Explore measures distances from the selected coordinates or a 2025 Census representative point for a city or ZIP area. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
 <p><a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Map and data credits</a></p>
-<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Stars keep a shortlist until you reload or change directories. Builder requires confirmation before adding channels. Atlas does not request GPS or connect to a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
+<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Atlas does not request GPS or connect to a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
 <script type="application/json" id="atlas-data">{{ atlas | tojson }}</script>
@@ -675,4 +694,6 @@
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>
+<script defer src="/atlas/files/project-store.js"></script>
+<script defer src="/atlas/files/projects.js"></script>
 </body></html>

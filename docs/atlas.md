@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-014
+# Radio Loadout Atlas · ATL-015
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,64 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Save and reopen projects
+
+Choose **Projects** in the top bar. On a narrow screen, use the folder icon
+beside the star counter. **Saved** shows starred repeaters in the current
+workspace. **Projects** manages whole planning sessions.
+
+1. Apply any radio or coverage changes and finish or cancel a route sketch.
+   Enter a project name, for example `Austin weekend`, and choose **Save**.
+   Wait for the saved message. Use a different name for a separate copy.
+2. To resume later, visit Atlas at the same address and port in the same
+   browser profile. Choose **Projects → Open**, review the summary, then
+   **Open project**. Opening replaces the current workspace, including the
+   field notebook. Save any work you want to keep first.
+3. Save again to record later changes. Reusing a name prompts before
+   overwriting it. **Delete** asks for confirmation and removes only the
+   browser copy. If another tab changes a listed save during review, Atlas
+   refreshes the list and asks you to try again.
+
+### Portable copies and privacy
+
+**Download JSON** exports the current named workspace, including changes
+since the last save. **Open JSON** validates an Atlas v1 project up to
+16 MiB and shows a preview before opening it. Choose **Save** afterward
+to keep the imported project in this browser. A project is separate from
+a Builder backup, field notebook export or repeater catalog.
+
+Saving is manual. Atlas opens with the included drive on each visit.
+Browser saves use IndexedDB for the current origin. Different ports, or
+switching between `localhost` and `127.0.0.1`, give separate lists. Private
+browsing, clearing site data or browser storage limits can remove saves.
+Keep a downloaded backup, especially before changing browsers. JSON works
+when browser storage is disabled.
+
+Treat both copies as private. They can contain exact locations, travel
+routes, timestamps, notes and every approved record in the active
+directory. Anyone with access to that browser profile or the file may be
+able to read them. Check source redistribution rights before sharing.
+Project operations run locally and do not send changes to Builder.
+
+### What reopens
+
+| Area | Saved inputs |
+| --- | --- |
+| Explore and map | Search center and filters, ordered stars, selected site, active directory snapshot, map style, labels and view |
+| Route | Geometry, drive endpoints and estimates, cursor, report, manual sites, discovery filters and channel budget |
+| Radio | Target profile, memory reservations, custom limits and naming preferences |
+| Coverage and Network | Station and repeater settings, antennas, feedlines, environment, marker, selected sites, thresholds and overlays |
+| Field notebook | Local sites, raw readings, notes, validation groups and applied corrections |
+
+Atlas recomputes calibration from the saved readings and recalculates
+predictions from available terrain. Downloads of terrain and map tiles
+are excluded. Reload missing terrain explicitly if a route shows unknown
+coverage. Online tiles start off after opening. A saved directory represents
+the records at save time. Reselect the current source in Directory to
+check for updates. Changing directories clears the current stars.
+Unapplied forms, unfinished sketches, Builder drafts, tab links and live
+device state are excluded.
 
 ## Use the independent repeater directory
 
@@ -156,9 +214,9 @@ reopen Atlas from the intended Builder before retrying.
   Builder's current backup, settings-plan and loadout scripts. It never writes
   to a device, assigns memory slots or automatically saves to Builder.
 - The five bundled DFW sites and seven synthetic corridor sites are practice
-  data. The optional Builder catalog override stays separate. Imports,
-  terrain caching and drive planning are local to the page. Export needed
-  results before reloading. Exported files can reveal locations.
+  data. The optional Builder catalog override stays separate. Save a project
+  before reloading to preserve applied inputs. Terrain caches last for the
+  page session. Both projects and exported files can reveal locations.
 - Atlas serves its scripts, styles, 55 images and compressed packs under
   `/atlas/files/`. The home page and Builder do not fetch these assets.
   The initial map has partial offline imagery. Outside that footprint the
@@ -199,6 +257,8 @@ The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
 controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
 duplicate frequencies, storage failure rollback and concurrent edits.
+Project tests cover reloads, directory snapshots, calibration, malformed
+files, radio limits, disabled storage, network settings and stale writes.
 Narrow desktop viewports do not establish physical phone compatibility.
 
 Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),

@@ -1,0 +1,27 @@
+#projects{color:var(--mint);gap:6px;min-height:36px}
+#projectDialog{width:min(510px,calc(100% - 24px));max-width:none;padding:22px;overflow-wrap:anywhere}
+#projectDialog h2{font-size:1.24rem;letter-spacing:-.03em}
+#projectDialog h3,#projectDialog label{display:block;font-size:.93rem;font-weight:650;margin:20px 0 7px}
+#projectDialog p,#projectList{font-size:.83rem;color:#b2c6cf;margin:10px 0;line-height:1.5}
+#projectDialog #projectScope{color:var(--mint)}
+.projectLine,.projectHead,#projectList article{display:flex;align-items:center;gap:8px}
+.projectHead{justify-content:space-between}
+#projectDialog button{border-radius:8px;font-size:.84rem;padding:9px 12px;background:#213640;flex-shrink:0}
+#projectDialog #projectClose{width:32px;height:32px;font-size:1.4rem}
+#projectDialog .projectPrimary{background:var(--mint);color:#09261f;font-weight:650;min-width:74px}
+#projectDialog button:hover{filter:brightness(1.15)}
+#projectDialog #projectName{flex:1;border-radius:8px;padding:9px 12px;background:#14262f;border:1px solid #36505d}
+#projectList article{border-top:1px solid var(--line);padding:11px 0}
+#projectList div{flex:1;min-width:0}
+#projectList strong,#projectList time{display:block}
+#projectList strong{color:white;font-size:.93rem}
+#projectList time{font-size:.76rem;margin-top:2px}
+#projectDialog .projectRemove,#projectDialog #projectWarning,#projectDialog #projectStatus[data-error=true]{color:var(--amber)}
+#projectDialog #projectStatus{color:var(--mint);margin-bottom:0}
+#projectDialog #projectStatus:empty{display:none}
+#projectReview .projectLine{justify-content:flex-end;margin-top:18px}
+@media(max-width:1070px){#projects span{display:none}#projects{width:32px}.tools{gap:5px}}
+@media(min-width:781px) and (max-width:905px){.brand svg:first-child{display:none}#saved{font-size:0;padding:5px;gap:3px}#modes button{padding-inline:6px}}
+@media(max-width:520px){.tools{gap:1px}#projectDialog{padding:16px}#projectDialog button{padding:9px}#projectName{font-size:16px}}
+@media(max-width:440px){.brand svg:first-child{display:none}.brand{font-size:.88rem;gap:3px}#about,#projects{width:29px}}
+@media(max-width:360px){.brand{font-size:0;gap:0}.brand span{font-size:1rem}}
