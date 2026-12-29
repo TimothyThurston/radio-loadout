@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-012
+# Radio Loadout Atlas · ATL-013
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -41,13 +41,58 @@ Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
 
+## Send channels to Builder
+
+Start from **Builder → Atlas** to review against the channels and radio
+settings in that specific Builder tab. Keep both tabs open. When starting
+from Atlas directly, the first send opens a new Builder tab. It restores the
+usual locally saved channel draft. Profile and settings choices in another
+Builder tab stay in that tab.
+
+1. In **Explore**, select a site and click **Send repeater to Builder**.
+   Alternatively, star sites and click **Send all saved to Builder**. This
+   includes starred sites hidden by search filters, in the order saved.
+   In **Route**, wait for automatic discovery and use **Send route to Builder**
+   to keep the planned primary and backup order and the generated aliases.
+2. Switch to the linked Builder tab. Check the counts, names, frequencies,
+   modes and any compatibility notes. The preview shows a snapshot. If you
+   change your selections in Atlas, cancel and send the new list.
+3. Choose **Add channels** to append and save, or **Cancel** or Escape to
+   leave the draft untouched. Builder never replaces an edited card. The
+   single untouched starter card is reused for the first addition.
+
+Builder compares receive frequencies in integer Hz. Existing channels win
+even when names, modes, tones or transmit settings differ. For two incoming
+sites on the same output, the first wins. Remove a star or change the
+selection in Atlas and resend to choose the other one. A repeated transfer
+with no new frequencies cannot be applied.
+
+The preview checks the combined loadout with the local compatibility service.
+Fix unfinished channels or blocking errors and resend. The selected Builder
+profile takes precedence. With Generic selected, the documented Atlas profile
+can be used for this check alone. Custom Atlas profiles are local planning
+constraints. Their memory limits are checked, but they are not installed in
+Builder. Reserved memories limit new additions and the combined list must
+fit total capacity. No frequency, tone or power from an existing channel
+is changed. New channels have transmit disabled and no access tones.
+
+### If the preview does not open
+
+Use two tabs in the same browser and origin. Allow a new tab for the first
+send, or open Atlas from the intended Builder. The tabs use BroadcastChannel
+and a random pairing ID in a URL fragment. Transfers use browser memory.
+Channel data stays out of URLs. Builder sends the combined channel fields
+and review target to the local server for validation. Route geometry and
+field records stay in Atlas. A reload or closed tab can break the pairing.
+Check other tabs if the saved draft has changed, back up important work and
+reopen Atlas from the intended Builder before retrying.
+
 ## Builder and data boundaries
 
-- Opening Atlas from Builder keeps the original tab intact. The return link
-  opens Builder in another tab. Builder's own draft recovery rules still apply.
-  Back up existing work before importing. **Download RX loadout** writes a
-  receive-only JSON file. Use **Import Backup** in Builder and confirm the
-  replacement explicitly. **Save radio review** is a separate analysis report.
+- **Download RX loadout** still produces a receive-only JSON file. **Import
+  Backup** replaces the Builder loadout after confirmation. Back up existing
+  work before using that alternative. **Save radio review** is a separate
+  report and cannot be imported as a loadout.
 - The documented pilot exports v2 with the host profile and an empty settings
   plan. Generic and custom radio limits export v1. Atlas validates drafts with
   Builder's current backup, settings-plan and loadout scripts. It never writes
@@ -73,8 +118,8 @@ The ATL-011 profile, compatibility, input-limit and three document-validator
 files matched the host versions at integration base `6bc1fe3`. The template
 preserves classic script execution order. JSON data is supplied by Jinja.
 The Atlas page applies its own content security policy with same-origin
-scripts. Pack failures allow an explicit retry. Existing Builder JavaScript
-and production security headers are unchanged.
+scripts. Pack failures allow an explicit retry. The direct review uses the existing Builder compatibility request and
+transactional append functions. Production leaves the transfer UI disabled.
 
 Run from a development install with Node 24. The dedicated Playwright config
 starts its own loopback development server. The regular browser suite continues
@@ -94,7 +139,8 @@ npm run test:e2e
 
 The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
-controls, downloads, confirmed restore, profile limits and terrain retry.
+controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
+duplicate frequencies, storage failure rollback and concurrent edits.
 Narrow desktop viewports do not establish physical phone compatibility.
 
 Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),
@@ -102,4 +148,4 @@ Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),
 [corridor sources](../src/radio_loadout/web/atlas/austin-sources.json)
 before any release. Verify redistribution terms and public provider capacity,
 test live services separately, and validate model predictions against field
-measurements. Direct Builder transfer is deferred to ATL-013.
+measurements.

@@ -314,8 +314,10 @@ python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
 ```
 
 Open [Atlas](http://127.0.0.1:8000/atlas) or use the Atlas link from Builder.
-The included repeaters are fictional. Keep practice data off the air. The
-production server leaves Atlas disabled.
+Use **Send all saved to Builder** or **Send route to Builder** to preview
+receive-only additions. Check the skipped frequencies and compatibility notes
+before confirming in Builder. The included repeaters are fictional. Keep
+practice data off the air. The production server leaves Atlas disabled.
 
 ### Local synthetic ZIP-code repeater pilot
 

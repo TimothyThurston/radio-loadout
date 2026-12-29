@@ -36,6 +36,10 @@
  <div class="tools"><a class="atlasBuilder" href="/builder" target="_blank" rel="noopener noreferrer" aria-label="Open a fresh Builder in a new tab" title="Open a fresh Builder in a new tab">Builder</a><button id="saved" title="Saved repeaters" aria-pressed="false"><svg><use href="#star"/></svg>Saved <b id="total">0</b></button>
  <button id="about" aria-label="About Atlas"><svg><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7v.6"/></svg></button></div>
 </header>
+<div id="transferStatus" hidden>
+ <span role="status" id="transferText"></span>
+ <button id="transferDismiss" aria-label="Dismiss transfer status">×</button>
+</div>
 <main>
  <aside aria-label="Repeater directory">
 <section id="rfPanel" hidden aria-label="Coverage model">
@@ -139,6 +143,7 @@
   <details id="discDetails" hidden><summary id="discSummary">Compare candidates</summary>
    <div id="discList"></div><div id="discMethod"></div>
   </details>
+  <button id="sendRoute" class="sendAtlas" disabled>Send route to Builder</button>
   <button id="discSave" disabled>Download RX loadout · JSON</button>
  </div>
  <div id="regionCard">
@@ -241,6 +246,7 @@
    </div>
   </div>
   <div class="summary"><strong id="count" aria-live="polite"></strong><button id="reset">Reset filters</button></div>
+  <button class="sendAtlas" id="sendSaved" hidden></button>
   <div id="list"></div>
  </div>
  <section id="detail" hidden></section>
@@ -657,4 +663,6 @@
 <script defer src="/atlas/files/discovery-ui.js"></script>
 <script defer src="/atlas/files/equipment-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
+<script defer src="/static/atlas-bridge.js"></script>
+<script defer src="/atlas/files/transfer.js"></script>
 </body></html>

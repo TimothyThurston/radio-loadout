@@ -265,3 +265,36 @@ dialog{max-height:85dvh;overflow:auto}
 .atlasBuilder:hover,.brand:hover {text-decoration:underline}
 @media(max-width:620px){.tools .atlasBuilder{margin-right:6px;font-size:.74rem}}
 @media(max-width:400px){.brand svg:first-child{display:none}}
+
+.sendAtlas {
+    width: 100%;
+    min-height: 39px;
+    padding: 9px 12px;
+    background: var(--mint);
+    border-radius: 8px;
+    color: #06241e;
+    font-weight: 700;
+    margin-top: 7px;
+}
+.sendAtlas:hover:not(:disabled) { background: #a4ffda; color: #06241e; }
+#sendSaved { width: calc(100% - 32px); margin: 4px 16px 8px; }
+#transferStatus {
+    position: fixed;
+    z-index: 300;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 24px));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #4f9684;
+    background: #102c30;
+    border-radius: 12px;
+    padding: 12px 12px 12px 17px;
+    box-shadow: 0 10px 34px #0008;
+    font-size: .9rem;
+    line-height: 1.4;
+}
+#transferText { flex: 1; }
+#transferDismiss { color: var(--mint); font-size: 1.4rem; width: 34px; height: 34px; }

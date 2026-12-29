@@ -22,6 +22,7 @@ def assert_hidden(client):
         response = client.get(path)
         assert response.status_code == 200
         assert "/atlas" not in response.text
+        assert "atlas-review" not in response.text
     for path in ("/atlas", "/atlas/files/atlas.css", "/atlas/files/dfw-dem.gz", "/static/atlas/dfw-dem.gz"):
         assert client.get(path).status_code == 404
 
@@ -38,6 +39,11 @@ def test_atlas_requires_explicit_development_opt_in(monkeypatch):
         assert 'href="/atlas"' in page
         assert "/atlas/files/" not in page
         assert "repeater-pilot-fixture" not in page
+    builder = dev.get("/builder").text
+    assert 'id="atlas-review"' in builder
+    for filename in ("atlas-bridge.js", "atlas-builder.js", "atlas-review.css"):
+        assert f"/static/{filename}" in builder
+        assert dev.get(f"/static/{filename}").status_code == 200
     assert "/atlas" not in dev.get("/openapi.json").text
 
 

@@ -46,11 +46,14 @@ function drawDetail(){
  const zoomBtn=document.createElement('button');zoomBtn.className='demo';zoomBtn.textContent='Zoom to site';
  zoomBtn.onclick=()=>{$('streetZoom').click();if(media.matches)$('map').scrollIntoView({block:'start'})};
  const coverage=document.createElement('button');coverage.className='demo';coverage.textContent='Model RF coverage';coverage.onclick=()=>startRF(s.id);
- detail.querySelector('.saveAction').after(coverage,zoomBtn);
+ const send=document.createElement('button');send.id='sendSite';send.className='sendAtlas';send.textContent='Send repeater to Builder';
+ detail.querySelector('.saveAction').after(send,coverage,zoomBtn);
  detail.querySelector('.back').onclick=back;detail.querySelector('.saveAction').onclick=()=>toggle(s.id);
  detail.scrollTop=0;
 }
 function render(){
+ $('sendSaved').hidden=!stars.size;
+ $('sendSaved').textContent='Send all saved to Builder ('+stars.size+')';
  $('total').textContent=stars.size;$('saved').setAttribute('aria-pressed',savedOnly);
  $('directory').querySelector('h1').textContent=savedOnly?'Saved repeaters':'Explore repeaters';
  shown=results({zip:$('origin').value,radius:Number($('radius').value),query:$('query').value,mode:$('mode').value,band,savedOnly},stars);

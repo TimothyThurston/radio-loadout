@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./browser.fixture.mjs";
-import { restoreBackup } from "./builder.fixture.mjs";
+import { openSettingsPlan } from "./settings-disclosure.mjs";
+import { restoreBackup, snapshot, savedDraft, expectSaved, draftKey } from "./builder.fixture.mjs";
 
 async function download(page, selector) {
     const pending = page.waitForEvent("download");
@@ -84,6 +85,7 @@ test("Austin route respects the radio budget and exports an explicit RX-only Bui
     await find("#eqApply").click();
     await expect(find("#discStatus")).toContainText("No memory", { timeout: 20_000 });
     await expect(find("#discSave")).toBeDisabled();
+    await expect(find("#sendRoute")).toBeDisabled();
     expect(errors).toEqual([]);
 });
 
@@ -102,4 +104,124 @@ test("failed local pack can be retried and manual mode cancels discovery", async
     await expect(page.locator("#discTitle")).toHaveText("Manual selection");
     await expect(page.locator("#tripResults")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("#discSave")).toBeHidden();
+    await expect(page.locator("#sendRoute")).toBeHidden();
+});
+
+test("direct route transfer reviews a named target in a new Builder without changing profile", async ({ page, context }) => {
+    await page.goto("/atlas");
+    await ready(page);
+    await page.locator("#eqEdit").click();
+    await page.locator("#eqKind").selectOption("bf");
+    await page.locator("#eqApply").click();
+    await expect(page.locator("#sendRoute")).toBeEnabled();
+    const next = context.waitForEvent("page");
+    await page.locator("#sendRoute").click();
+    const builder = await next;
+    await expect(builder.locator("#atlas-confirm")).toBeEnabled({ timeout: 20_000 });
+    await expect(builder.locator("#atlas-target")).toContainText("BF-F8HP PRO");
+    await expect(builder.locator("#atlas-summary")).toContainText("0 kept");
+    expect(await savedDraft(builder)).toBeNull();
+    const count = await builder.locator("#atlas-rows li").count();
+    expect(count).toBeGreaterThan(0);
+    await builder.locator("#atlas-confirm").click();
+    await expect(builder.locator("#atlas-review")).toBeHidden();
+    await expect(builder.locator("#radio-profile")).toHaveValue("");
+    const channels = await snapshot(builder);
+    expect(channels).toHaveLength(count);
+    expect(channels.every(row => row.receive_only && !row.transmit_frequency_mhz && row.tone_mode === "none")).toBe(true);
+    await expectSaved(builder, channels);
+    await expect(page.locator("#transferText")).toContainText("Builder added");
+    await page.locator("#transferDismiss").click();
+    await page.locator("#sendRoute").click();
+    await expect(builder.locator("#atlas-confirm")).toHaveText("Nothing to add");
+    await expect(builder.locator("#atlas-confirm")).toBeDisabled();
+    await builder.keyboard.press("Escape");
+    await expectSaved(builder, channels);
+});
+
+test("direct saved transfer preserves the linked Builder and skips overlapping outputs", async ({ page, context }) => {
+    await page.goto("/builder");
+    await page.locator('[data-field="name"]').fill("LOCAL");
+    await page.locator('[data-field="receive_frequency_mhz"]').fill("146.123");
+    await page.locator('[data-field="transmit_frequency_mhz"]').fill("145.523");
+    const target = "baofeng-bf-f8hp-pro-v053-us";
+    await page.locator("#radio-profile").selectOption(target);
+    await openSettingsPlan(page);
+    const squelch = page.getByRole("combobox", { name: "Your plan: Squelch", exact: true });
+    await squelch.selectOption("3");
+    const original = await snapshot(page);
+    await expectSaved(page, original);
+    const next = context.waitForEvent("page");
+    await page.locator(".atlas-launch").click();
+    const atlas = await next;
+    await ready(atlas);
+    await atlas.locator("#explore").click();
+    for (const id of ["dfw-east", "dfw-west", "dfw-west-other"]) {
+        await atlas.locator("#star-" + id).click();
+    }
+    await atlas.locator("#sendSaved").click();
+    await expect(page.locator("#atlas-confirm")).toBeEnabled({ timeout: 20_000 });
+    await expect(page.locator("#atlas-summary")).toHaveText("1 kept · 1 to add · 2 skipped · 2 total");
+    await expect(page.locator("#atlas-rows")).toContainText("channel 1 · LOCAL");
+    expect(await page.locator("#atlas-review").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.locator("#atlas-cancel").click();
+    await expect(atlas.locator("#transferText")).toContainText("No channels");
+    await expectSaved(page, original);
+    await atlas.locator("#transferDismiss").click();
+    await atlas.locator("#sendSaved").click();
+    await page.locator("#atlas-confirm").click();
+    await expect(page.locator("#atlas-review")).toBeHidden();
+    const merged = await snapshot(page);
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toEqual(original[0]);
+    expect(merged[1]).toMatchObject({ name: "SYNTH DFW WEST", receive_only: true });
+    await expect(page.locator("#radio-profile")).toHaveValue(target);
+    await expect(squelch).toHaveValue("3");
+    await expectSaved(page, merged);
+});
+
+test("direct single transfer blocks invalid loadouts, rolls back write failures and detects stale drafts", async ({ page, context }) => {
+    await page.goto("/builder");
+    await page.locator('[data-field="name"]').fill("UNFINISHED");
+    await expectSaved(page, await snapshot(page));
+    const next = context.waitForEvent("page");
+    await page.locator(".atlas-launch").click();
+    const atlas = await next;
+    await ready(atlas);
+    await atlas.locator("#explore").click();
+    await atlas.locator("#row-dfw-east").click();
+    await atlas.locator("#sendSite").click();
+    await expect(page.locator("#atlas-status")).toContainText("Compatibility errors");
+    await expect(page.locator("#atlas-confirm")).toBeDisabled();
+    await page.locator("#atlas-cancel").click();
+    await expect(atlas.locator("#transferText")).toContainText("No channels");
+    await page.locator('[data-field="receive_frequency_mhz"]').fill("146.52");
+    const before = await snapshot(page);
+    await expectSaved(page, before);
+    await atlas.locator("#transferDismiss").click();
+    await atlas.locator("#sendSite").click();
+    await expect(page.locator("#atlas-confirm")).toBeEnabled();
+    await page.evaluate(() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function () {
+            Storage.prototype.setItem = original;
+            throw new Error("Storage full");
+        };
+    });
+    await page.locator("#atlas-confirm").click();
+    await expect(page.locator("#atlas-status")).toContainText("Storage full");
+    expect(await snapshot(page)).toEqual(before);
+    await expectSaved(page, before);
+    await page.locator("#atlas-cancel").click();
+    await expect(atlas.locator("#transferText")).toContainText("No channels");
+    await atlas.locator("#transferDismiss").click();
+    await atlas.locator("#sendSite").click();
+    await expect(page.locator("#atlas-confirm")).toBeEnabled();
+    const other = JSON.stringify([{ ...before[0], name: "OTHER TAB" }]);
+    await atlas.evaluate(([key, value]) => localStorage.setItem(key, value), [draftKey, other]);
+    await expect(page.locator("#atlas-confirm")).toBeDisabled();
+    await expect(page.locator("#atlas-status")).toContainText("another tab");
+    await page.keyboard.press("Escape");
+    expect(await savedDraft(page)).toBe(other);
+    expect(await snapshot(page)).toEqual(before);
 });

@@ -17,7 +17,12 @@
     <script src="/static/radio-settings.js?v=3" defer></script>
     <script id="satellite-catalog" type="application/json">{{ satellites | tojson }}</script>
     <script src="/static/satellite-presets.js?v=1" defer></script>
-    <script src="/static/builder.js?v=12" defer></script>
+    <script src="/static/builder.js?v={{ 13 if show_atlas else 12 }}" defer></script>
+    {% if show_atlas %}
+    <link rel="stylesheet" href="/static/atlas-review.css">
+    <script src="/static/atlas-bridge.js" defer></script>
+    <script src="/static/atlas-builder.js" defer></script>
+    {% endif %}
     {% if repeater_fixture %}
     <script id="repeater-pilot-fixture" type="application/json">{{ repeater_fixture | tojson }}</script>
     <script src="/static/repeater-pilot.js?v=8" defer></script>
@@ -39,6 +44,28 @@
         {% endif %}
     </header>
 
+    {% if show_atlas %}
+    <dialog id="atlas-review" aria-labelledby="atlas-heading" aria-describedby="atlas-explain">
+        <div class="atlas-body">
+            <p id="atlas-source" class="eyebrow"></p>
+            <h2 id="atlas-heading">Review Atlas channels</h2>
+            <p id="atlas-explain">Add receive-only channels at the end of your list. Existing frequencies,
+                profile and settings stay unchanged. Keep practice channels off the air.</p>
+            <p id="atlas-summary"></p>
+            <ul id="atlas-rows"></ul>
+            <p id="atlas-target"></p>
+            <p id="atlas-status" role="status"></p>
+            <details id="atlas-notes" hidden>
+                <summary id="atlas-notes-count">Compatibility notes</summary>
+                <ul id="atlas-issues"></ul>
+            </details>
+        </div>
+        <div class="atlas-actions">
+            <button type="button" class="button button-secondary" id="atlas-cancel" autofocus>Cancel</button>
+            <button type="button" class="button button-primary" id="atlas-confirm" disabled>Add channels</button>
+        </div>
+    </dialog>
+    {% endif %}
     <main>
         <section class="builder-heading">
             <p class="eyebrow">Multi-channel builder</p>

@@ -1,0 +1,47 @@
+#atlas-review {
+    width: min(39rem, calc(100% - 1.5rem));
+    max-height: 88dvh;
+    padding: 0;
+    color: var(--text);
+    background: var(--background-soft);
+    border: 1px solid var(--panel-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow);
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+}
+#atlas-review::backdrop { background: rgba(2, 9, 9, .78); }
+.atlas-body { padding: clamp(1rem, 4vw, 1.6rem); }
+#atlas-review h2 { margin: .5rem 0; font-size: 1.55rem; }
+#atlas-review p { margin: .4rem 0; line-height: 1.45; }
+#atlas-explain, #atlas-target, #atlas-rows small, #atlas-issues { color: #b3cbc3; font-size: .88rem; }
+#atlas-review #atlas-summary { font-weight: 650; margin-top: 1.25rem; }
+#atlas-rows { list-style: none; margin: .75rem 0 1rem; padding: 0; }
+#atlas-rows li {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: .5rem;
+    padding: .8rem 0;
+    border-top: 1px solid var(--panel-border);
+    font-size: .93rem;
+}
+#atlas-rows small { display: block; margin-top: .2rem; }
+#atlas-rows strong, #atlas-status { color: var(--accent-bright); }
+#atlas-rows [data-action="skip"] strong, #atlas-status[data-state="error"],
+#atlas-issues [data-severity="error"] { color: var(--warning); }
+#atlas-notes summary { cursor: pointer; margin-top: .8rem; font-size: .92rem; }
+#atlas-issues { padding-left: 1.1rem; line-height: 1.45; }
+#atlas-issues li + li { margin-top: .55rem; }
+.atlas-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .6rem;
+    padding: .85rem 1rem;
+    background: var(--background-soft);
+    border-top: 1px solid var(--panel-border);
+}
+.atlas-actions .button { width: auto; padding: .75rem 1rem; }
+#atlas-confirm:disabled { opacity: .45; cursor: not-allowed; }

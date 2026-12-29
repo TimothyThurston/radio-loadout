@@ -29,6 +29,9 @@
 !src/radio_loadout/web/static/
 !src/radio_loadout/web/static/backup-format.js
 !src/radio_loadout/web/static/builder.js
+!src/radio_loadout/web/static/atlas-bridge.js
+!src/radio_loadout/web/static/atlas-builder.js
+!src/radio_loadout/web/static/atlas-review.css
 !src/radio_loadout/web/static/settings-plan.js
 !src/radio_loadout/web/static/radio-settings.js
 !src/radio_loadout/web/static/loadout-format.js
@@ -146,4 +149,5 @@
 !src/radio_loadout/web/atlas/route.css
 !src/radio_loadout/web/atlas/route.js
 !src/radio_loadout/web/atlas/tiles.js
+!src/radio_loadout/web/atlas/transfer.js
 !src/radio_loadout/web/atlas/ui.js

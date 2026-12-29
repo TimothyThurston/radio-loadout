@@ -9,7 +9,7 @@ async function discStart(g,token){
  disc.result=null;eqStart();
  $('discTitle').textContent=disc.on?'Repeater discovery':'Manual selection';
  $('discManualRow').hidden=disc.on;
- $('discSave').disabled=true;$('discSave').hidden=!disc.on;
+ for(const button of [$('discSave'),$('sendRoute')]){button.disabled=true;button.hidden=!disc.on}
  $('discDetails').hidden=true;$('discList').replaceChildren();
  $('discSource').textContent=disc.on?(disc.book.practice?'Fictional practice':'Imported catalog')+' · '+disc.radius+' mi · '+(disc.band==='all'?'Both bands':disc.band)+' · '+(disc.mode==='all'?'FM + NFM':disc.mode):'Use Settings to scan a directory along the route.';
  $('discStatus').textContent=disc.on?'Checking route…':'';
@@ -34,7 +34,7 @@ function discRender(plan){
  const {stats,pool,total,eligible,budget,exact}=disc.result,n=plan.used.length;
  plan.directorySource=disc.book.practice?'fictional-practice':'directory-unverified';plan.radius=disc.radius;plan.budget=budget;plan.method=exact?'exact':'greedy';
  eqRender(plan);
- $('discSave').disabled=!n;
+ $('sendRoute').disabled=$('discSave').disabled=!n;
  $('discStatus').textContent=!total?'No matching sites. Widen the radius, change filters or import a catalog.':
   !budget?'No memory available for route analysis.':!eligible?total+' nearby · All excluded by the radio profile.':
   total+' nearby · '+(total>pool.length?pool.length+' tested · ':'')+n+' of '+budget+' channels used'+
