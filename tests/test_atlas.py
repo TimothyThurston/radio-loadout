@@ -71,6 +71,12 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
     assert "/atlas/files/projects.css" in paths
+    orbit_scripts = ["satellite.min.js", "orbit.js", "orbit-map.js", "orbit-ui.js", "ui.js"]
+    positions = [paths.index("/atlas/files/" + name) for name in orbit_scripts]
+    assert positions == sorted(positions)
+    assert "/atlas/files/orbit.css" in paths
+    rings = json.loads(gzip.decompress(client.get("/atlas/files/world-land.gz").content))
+    assert len(rings) > 100
     assert "/atlas/files/terrain.js" in paths
     assert "/atlas/files/terrain-render.js" in paths
     assert "/atlas/files/terrain-ui.js" in paths

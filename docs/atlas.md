@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-021
+# Radio Loadout Atlas · ATL-022
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,68 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Predict satellite passes
+
+1. Open **Satellites**. The first view is ATLAS-1, a fictional practice orbit
+   on December 30, 2026 UTC. Atlas uses your current Explore location or
+   Coverage station and starts at an assumed 200 m above sea level. With the
+   default Southlake location and 10° minimum elevation, look for four
+   passes. Atlas opens the highest pass near 12:42 UTC.
+2. Choose a pass to jump to its highest elevation. Drag the slider toward
+   rise and set. As the satellite approaches, the predicted downlink moves
+   higher and the ground transmit correction moves lower. **Play** replays
+   a selected pass at 10×. **24 hours** switches to a full-day timeline
+   with 120× replay. The pass list marks clipped windows as Start or End.
+   A set on the following date is marked +1 d.
+3. Choose **Plan & import**. Paste a two-line element set (TLE), with
+   or without its name, or load a text file or a CelesTrak GP JSON object
+   or array. Select one object at a time. Imports accept up to 512 objects
+   and 512 KiB. For catalog numbers beyond five digits use GP JSON.
+   [CelesTrak orbital data](https://celestrak.org/NORAD/elements/) is an
+   optional external link. Atlas never fetches current elements automatically.
+4. Enter the observer latitude, longitude (west is negative), height above
+   sea level and minimum elevation. **Use Atlas location** copies coordinates
+   again. Check the observer height separately. Replace the practice downlink
+   and uplink with independently verified nominal frequencies in MHz. The
+   elements do not specify the radio service, operating mode or frequencies.
+5. Choose **Epoch** to start near the reference time of the elements, or
+   **Now** for a current window. All dates and times are UTC. Select
+   **Predict passes**. For imported elements, **Track now** follows the
+   computer clock once per second, recalculating the 24-hour window if
+   necessary. It stops when the window ends, you select another time, edit
+   the plan or close the dialog. It predicts motion locally from the elements.
+   There is no spacecraft telemetry feed.
+
+The world map shows half an orbital period behind and ahead of the cursor.
+The green footprint marks sea-level locations where the satellite meets the
+selected minimum elevation on the WGS84 ellipsoid. Observer height can shift
+visibility slightly. The station sky plot looks up with north at the top,
+east on the left, the horizon at the edge and zenith at the centre. The
+blue and amber ends mark the start and end of the selected arc. A satellite
+below the horizon has no sky marker.
+
+**Prediction limits.** Atlas uses satellite.js SGP4, UTC as an approximation
+to UT1, Earth rotation and a fixed ground station. It samples at 30-second
+intervals and refines pass peaks and mask crossings. It warns when any
+part of the window is more than three days from epoch and rejects windows
+extending over 14 days from epoch. These are planning limits. Orbit changes
+and stale elements can cause errors earlier. TLEs require matching numeric
+IDs and valid checksums. GP JSON expects Earth, UTC, TEME and SGP4 data
+with motion derivatives and BSTAR, for epochs from 1957 through 2056.
+
+Range rate is positive when receding. For a radial rate v and light speed c
+in km/s, the estimated RX frequency is the nominal downlink times (1 − v/c).
+The ground TX estimate is the nominal uplink divided by that same factor.
+The display rounds to hertz. These independent first-order estimates omit
+radio tuning steps, oscillator errors, transponder translation, atmospheric
+effects and signal travel time. The footprint predicts geometric visibility.
+It excludes terrain, link budget and satellite operating status.
+
+The session stays in tab memory and clears on reload. Satellite planning
+makes no changes to Atlas projects, saved repeaters, the [Builder ISS
+preset](satellite-presets.md) or any radio. See [the data and software
+credits](../src/radio_loadout/web/atlas/ATTRIBUTION.md#satellite-passes).
 
 ## Inspect a link in 3D
 
@@ -635,6 +697,8 @@ The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
 controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
 duplicate frequencies, storage failure rollback and concurrent edits.
+Satellite tests check the SGP4 reference vector, Skyfield pass times, mask
+geometry, Doppler signs, invalid elements, imports and clock tracking.
 Terrain tests compare the mesh to the link profile, verify both Fresnel
 radii and missing data, and exercise camera controls and overlays.
 DMR tests cover access filters, both thresholds, the site overlay, CSV

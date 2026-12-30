@@ -322,6 +322,10 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Open **Satellites** to [predict passes and inspect Doppler shifts](docs/atlas.md#predict-satellite-passes).
+Try the fictional practice orbit or import current TLE or GP JSON data.
+All calculations run locally. The Builder ISS preset remains receive-only.
+
 In **Coverage**, place the station on the map and select **View 3D terrain**
 to [inspect the link](docs/atlas.md#inspect-a-link-in-3d). Rotate the terrain,
 cut through a ridge and compare the uplink and downlink Fresnel zones.
