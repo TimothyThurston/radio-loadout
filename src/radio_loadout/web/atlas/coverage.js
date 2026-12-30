@@ -100,10 +100,15 @@ function rfPath(){
  }
  return path;
 }
+function coverageLegend(mode){
+ const two=mode==='two',env=mode==='environment',palette=env?envColors:two?twoColors:marginColors;
+ const names=env?['<5','5–<15','15–<25','25–<35','≥35']:two?twoWayNames:mode==='zone'?['60% clear','Intrusion','Blocked']:['≥10 dB','0 to <10 dB','<0 dB'];
+ return {two,env,palette,names};
+}
 function recolor(){
+ terrainView.gridReady();
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===rf.mode);
- const two=rf.mode==='two',env=rf.mode==='environment',palette=env?envColors:two?twoColors:marginColors;
- const names=env?['<5','5–<15','15–<25','25–<35','≥35']:two?twoWayNames:rf.mode==='zone'?['60% clear','Intrusion','Blocked']:['≥10 dB','0 to <10 dB','<0 dB'];
+ const {two,env,palette,names}=coverageLegend(rf.mode);
  $('heatKey').classList.toggle('duplex',two);
  const caption=env?'↓ Env. loss · dB':rf.mode==='down'?'↓ Downlink':rf.mode==='up'?'↑ Uplink':'';
  $('heatKey').innerHTML=(caption?'<b>'+caption+'</b>':'')+names.map((n,i)=>'<span><i style="background:'+palette[i]+'"></i>'+n+'</span>').join('');
@@ -129,6 +134,7 @@ async function updateModel(){
  $('envBtn').disabled=$('fieldBtn').disabled=true;showEnvironment();fieldBadge();
  const key=[site.id,radius,p.tx,p.rx,envKey(p.env),JSON.stringify(p.itm)].join('/');
  rf.boundary=ring([site.latitude,site.longitude],radius);rf.point=null;rf.tx=null;
+ $('terrainOpen').disabled=true;
  $('rfReading').hidden=true;$('rfBubble').hidden=true;
  $('rfMeta').textContent=site.callsign+' · '+site.mode+' · ↓ '+mhz(site)+' / ↑ '+fmtHz(site.input_hz)+' MHz';
  rf.grid=rf.cache.get(key)||null;
@@ -191,6 +197,7 @@ function pathUnavailable(){
 }
 function readPath(){
  const r=rf.point=pathModel(rf.tx,...rf.rx,true);
+ $('terrainOpen').disabled=!r;
  $('rfReading').hidden=!r;$('rfBubble').hidden=true;
  if(!r){report(pathUnavailable());return}
  if(rf.grid)report('');

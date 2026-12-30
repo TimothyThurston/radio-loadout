@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/atlas/files/switching.css">
 <link rel="stylesheet" href="/atlas/files/dmr.css">
 <link rel="stylesheet" href="/atlas/files/itm.css">
+<link rel="stylesheet" href="/atlas/files/terrain.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
@@ -57,6 +58,7 @@
   <label>Radius<select id="rfRadius"><option value="10">10 mi</option><option value="15">15 mi</option><option value="20">20 mi</option><option value="25" selected>25 mi</option><option value="30">30 mi</option></select></label>
  </div>
  <div class="rfMeta" id="rfMeta"></div>
+ <button id="terrainOpen" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 18 7-13 5 9 3-6 5 10H2Zm4-7 3 1 3-1"/></svg> View 3D terrain <span aria-hidden="true">↗</span></button>
  <div id="stations" role="group" aria-label="Station profile">
   <button data-profile="handheld" aria-label="Handheld"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V1M16 8V5M6 8h12v14H6zM9 12h6M9 16h6M9 19h3"/></svg>Handheld<small></small></button>
   <button data-profile="mobile" aria-label="Mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-5l3-6h12l3 6v5H3ZM3 12h18M6 14.5h2M16 14.5h2M5 17v2M19 17v2M16 6l2-5"/></svg>Mobile<small></small></button>
@@ -786,6 +788,54 @@
 <p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Route requests browser location only when you choose Start GPS. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
+<dialog id="terrainDialog" aria-labelledby="terrainTitle">
+ <div class="terrainHead">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 18 7-13 5 9 3-6 5 10H2Zm4-7 3 1 3-1"/></svg><div><h2 id="terrainTitle">3D terrain</h2><div id="terrainMeta"></div></div>
+  <button id="terrainClose" aria-label="Close 3D terrain" autofocus>×</button>
+ </div>
+ <div class="terrainLayout">
+  <div class="terrainStage">
+   <div class="terrainTools">
+    <div role="group" aria-label="Camera presets">
+     <button id="terrainOrbit">Orbit</button><button id="terrainSide">Profile</button><button id="terrainTop">Top</button>
+    </div>
+    <label><input id="terrainCut" type="checkbox"> Cutaway</label>
+    <div role="group" aria-label="Zoom">
+     <button id="terrainOut" aria-label="Zoom out">−</button><button id="terrainIn" aria-label="Zoom in">+</button>
+     <button id="terrainReset" aria-label="Reset camera" title="Reset camera">↺</button>
+    </div>
+   </div>
+   <div class="terrainScene">
+    <canvas id="terrainCanvas" tabindex="0" role="img" aria-label="3D radio link. Arrow keys rotate, plus and minus zoom, 0 resets the camera." aria-describedby="terrainMeta terrainSummary terrainHint"></canvas>
+    <div id="terrainPose"></div>
+   </div>
+   <div class="terrainLegend"><span>Direct path</span><span id="terrainZoneKey">First Fresnel zone</span><span>Blocked</span></div>
+   <div id="terrainHint">Drag to orbit · Scroll or pinch to zoom · Shift-drag to pan</div>
+  </div>
+  <div class="terrainSettings">
+   <div class="terrainInspect">
+    <div class="terrainPair"><h3>Path inspector</h3><strong id="terrainState"></strong></div>
+    <p id="terrainSummary" aria-live="polite"></p>
+    <div class="terrainPair"><label for="terrainIndex" id="terrainDistance"></label><button id="terrainCritical" title="Lowest clearance as a fraction of the first Fresnel radius">Tightest point</button></div>
+    <input id="terrainIndex" type="range" min="0" value="0" aria-label="Sample distance from repeater">
+    <div class="terrainStats">
+     <div>Ground ASL<b id="terrainGround"></b></div><div>Direct clearance<b id="terrainGap"></b></div>
+     <div>Fresnel radius<b id="terrainRadius"></b></div><div>60% clearance<b id="terrainClear"></b></div>
+    </div>
+   </div>
+   <div>
+    <div class="terrainPair"><label for="terrainScale">Vertical exaggeration</label><b id="terrainFactor"></b></div>
+    <input id="terrainScale" type="range" min="1" max="80" value="1">
+    <label class="terrainPair">Signal path<select id="terrainBand"></select></label>
+    <label class="terrainPair">Fresnel zone<select id="terrainZone"><option value="1">Full first zone</option><option value="0.6">60% radius</option><option value="0">Hidden</option></select></label>
+    <label class="terrainPair">RF overlay<select id="terrainLayer"><option value="">Elevation only</option><option value="two">Two-way</option><option value="down">Downlink margin</option><option value="up">Uplink margin</option><option value="zone">Both zones</option><option value="environment">↓ Env. loss (dB)</option></select></label>
+    <div id="terrainKey"></div>
+    <p id="terrainNote"></p>
+   </div>
+  </div>
+ </div>
+</dialog>
+
 <dialog id="itmDialog" aria-labelledby="itmHeading">
  <form id="itmForm">
   <div class="rfHead"><h2 id="itmHeading">Propagation model</h2><button id="itmClose" type="button" aria-label="Close propagation settings">Close</button></div>
@@ -849,6 +899,9 @@
 <script defer src="/atlas/files/dmr-ui.js"></script>
 <script defer src="/atlas/files/tracking-ui.js"></script>
 <script defer src="/atlas/files/itm-ui.js"></script>
+<script defer src="/atlas/files/terrain.js"></script>
+<script defer src="/atlas/files/terrain-render.js"></script>
+<script defer src="/atlas/files/terrain-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

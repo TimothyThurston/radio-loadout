@@ -62,6 +62,11 @@ test("ITM drives both coverage directions and network comparisons and can return
     await expect(el("itmTerrain")).toContainText("N-units");
     await expect(el("fieldBtn")).toBeDisabled();
     await expect(el("pathBudget")).toBeHidden();
+    await el("terrainOpen").click();
+    await expect(el("terrainMeta")).toContainText("Longley–Rice");
+    await expect(el("terrainNote")).toContainText("4/3-Earth");
+    await expect(el("terrainPose")).toContainText("Orbit");
+    await el("terrainClose").click();
     const profile = await csv(page, el("profileExport"));
     expect(profile).toContain("itm_down_db,itm_up_db");
     expect(profile).toContain("atlas_down_db,atlas_up_db");

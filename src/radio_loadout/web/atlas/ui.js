@@ -125,7 +125,7 @@ $('query').oninput=()=>{exploreLimit=100;render();if(view.auto)home()};
 for(const key of ['origin','radius','mode'])$(key).onchange=()=>{exploreLimit=100;render();home()};
 for(const b of $('bands').children)b.onclick=()=>{selectBand(b.dataset.band);exploreLimit=100;render();if(view.auto)home()};
 $('about').onclick=()=>$('info').showModal();$('closeInfo').onclick=()=>$('info').close();
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('itmDialog').open||$('offlineDialog').open||$('projectDialog').open||$('areaDialog').open||$('info').open||$('equipmentDialog').open||$('discoverDialog').open||$('regionDialog').open||$('roadDialog').open||$('tripGuide').open||$('tripEditor').open||$('netDialog').open||$('netMethod').open||$('fieldDialog').open||$('envDialog').open||$('gearDialog').open||$('method').open)return;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('terrainDialog').open||$('itmDialog').open||$('offlineDialog').open||$('projectDialog').open||$('areaDialog').open||$('info').open||$('equipmentDialog').open||$('discoverDialog').open||$('regionDialog').open||$('roadDialog').open||$('tripGuide').open||$('tripEditor').open||$('netDialog').open||$('netMethod').open||$('fieldDialog').open||$('envDialog').open||$('gearDialog').open||$('method').open)return;
  if(!$('layerPanel').hidden)layers(false,true);
  else if(expanded)expandMap(false);
  else if(trip.active&&trip.drawing)$('tripDiscard').click();else if(rf.on)leaveRF();else if(selected)back()});

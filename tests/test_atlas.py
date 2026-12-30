@@ -71,6 +71,10 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
     assert "/atlas/files/projects.css" in paths
+    assert "/atlas/files/terrain.js" in paths
+    assert "/atlas/files/terrain-render.js" in paths
+    assert "/atlas/files/terrain-ui.js" in paths
+    assert "/atlas/files/terrain.css" in paths
     assert "/atlas/files/itm.css" in paths
     assert paths.index("/atlas/files/itm.js") < paths.index("/atlas/files/radio.js")
     assert paths.index("/atlas/files/itm-ui.js") < paths.index("/atlas/files/ui.js")

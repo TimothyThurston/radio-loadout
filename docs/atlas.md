@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-020
+# Radio Loadout Atlas · ATL-021
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,51 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Inspect a link in 3D
+
+1. Open **Coverage**, choose a repeater and station profile, then click the
+   map to place the station. **View 3D terrain** becomes available when the
+   selected link has a valid terrain profile. The RF layer can finish loading
+   while you inspect the path.
+2. Drag to rotate, scroll or pinch to zoom, and Shift-drag or use two fingers
+   to pan. With the canvas focused, use the arrow keys to rotate, plus and
+   minus to zoom, and 0 to reset. **Profile** opens a side cutaway. **Top**
+   looks straight down with the repeater on the left. **Orbit** restores
+   the initial camera. **Cutaway** removes the near half of the terrain.
+3. Choose the downlink or uplink frequency in **Signal path**. The white
+   line connects the antenna tips. The gold envelope shows the first Fresnel
+   zone at that frequency. Switch to the inner 60% or hide the envelope.
+   The ground trace turns gold where terrain enters the inner zone and red
+   where it reaches the direct ray. The guides remain visible through terrain.
+4. Move the **Path inspector** slider to read a sample. **Tightest point**
+   selects the lowest ratio of direct clearance to first-zone radius among
+   interior samples, the dominant edge in the Atlas model. On the default
+   TEST1N handheld example, terrain rises about 8.3 m above the ray roughly
+   19.28 mi from the site. Try **Cutaway** and **Elevation only** here.
+5. Choose a two-way class, directional margin, both-zone clearance or
+   downlink environmental loss under **RF overlay**. Each layer uses the
+   Coverage grid and its existing legend. Close with Escape or the × button
+   to change the station, antennas or propagation settings.
+
+Ground elevations are metres above sea level. Antenna labels are metres
+above local ground. Direct clearance is antenna-to-antenna ray height minus
+ground and the Atlas 4/3-Earth bulge. The 60% clearance additionally subtracts
+0.6 times the local first Fresnel radius. Negative values mean intrusion.
+The inspector measures one point. A clear sample does not guarantee a clear
+link or a positive link margin. With Longley–Rice selected, RF predictions
+use ITM while the geometric guides retain the same Atlas reference as the
+2D profile.
+
+The viewer renders a corridor around the current single Coverage link in
+the browser using the existing DFW elevation pack. It makes no new network
+requests. The mesh uses the original profile samples along its centre and
+samples the surrounding slopes separately. Overlay colours follow nearby
+mesh vertices and are approximate at cell boundaries. Areas without RF
+samples keep their elevation colours. Missing terrain leaves gaps. Vertical
+exaggeration scales heights visually from 1× to 80×. It leaves calculations,
+saved settings and exports unchanged. Camera and layer changes last until
+the dialog closes.
 
 ## Compare propagation models
 
@@ -590,6 +635,8 @@ The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
 controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
 duplicate frequencies, storage failure rollback and concurrent edits.
+Terrain tests compare the mesh to the link profile, verify both Fresnel
+radii and missing data, and exercise camera controls and overlays.
 DMR tests cover access filters, both thresholds, the site overlay, CSV
 exports, profile exclusions, switching and project restore.
 Project tests cover reloads, directory snapshots, calibration, malformed

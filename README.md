@@ -322,6 +322,10 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+In **Coverage**, place the station on the map and select **View 3D terrain**
+to [inspect the link](docs/atlas.md#inspect-a-link-in-3d). Rotate the terrain,
+cut through a ridge and compare the uplink and downlink Fresnel zones.
+
 Open **Propagation** in Route, Coverage or Network to [compare Longley–Rice
 with the original Atlas model](docs/atlas.md#compare-propagation-models).
 The optional NTIA ITM calculation runs in the browser with the local

@@ -150,6 +150,10 @@
 !src/radio_loadout/web/atlas/switching.js
 !src/radio_loadout/web/atlas/switching-ui.js
 !src/radio_loadout/web/atlas/switching.css
+!src/radio_loadout/web/atlas/terrain.js
+!src/radio_loadout/web/atlas/terrain-render.js
+!src/radio_loadout/web/atlas/terrain-ui.js
+!src/radio_loadout/web/atlas/terrain.css
 !src/radio_loadout/web/atlas/itm.js
 !src/radio_loadout/web/atlas/itm-ui.js
 !src/radio_loadout/web/atlas/itm.css
