@@ -1,5 +1,5 @@
-// All remote requests use ordinary browser image loading, with four concurrent
-// requests, no prefetch, and only the tiles intersecting the current viewport.
+// Interactive map requests are limited to the visible viewport. Explicit
+// offline downloads run separately and use only approved USGS sources.
 const $=id=>document.getElementById(id);
 const land=$('land'),surface=$('surface');
 let style='streets',timer,layerKey='',epoch=0,pending=0;
@@ -53,16 +53,18 @@ function tileStatus(){
  }
  const busy=good+bad<active.size;
  const offline=!$('network').checked,partial=bad>0;
- const key=style+'|'+(zoomAt(scale)<12)+'|'+(zoomAt(scale)>=13)+'|'+[...backdrop.keys()].some(k=>k.startsWith('a-'))+'|'+partial+'|'+busy+'|'+offline+'|'+(good>0)+'|'+(packCount>0)+'|'+(backdrop.size>0);
+ const enlarged=[...active.values()].some(o=>o.objectURL&&+o.img.style.zIndex<Math.round(zoomAt(scale)));
+ const key=style+'|'+(zoomAt(scale)<12)+'|'+(zoomAt(scale)>=13)+'|'+[...backdrop.keys()].some(k=>k.startsWith('a-'))+'|'+partial+'|'+busy+'|'+offline+'|'+(good>0)+'|'+(packCount>0)+'|'+(backdrop.size>0)+'|'+enlarged;
  if(key===layerKey)return;
  layerKey=key;
  let msg='';
  if(partial){
   const failure=offline?'Offline':(good?'Partial map':'Tiles unavailable');
-  if(style==='streets')msg=failure+(backdrop.size?' · DFW overview':' · No local map tiles');
-  else if(style==='aerial')msg=failure+' · Streets outside aerial tiles';
-  else msg=failure+(good?' · Gaps show streets':' · Showing streets');
+  if(good)msg=(offline?'Offline · ':'')+'Partial '+source[style].name.toLowerCase();
+  else if(style==='streets')msg=failure+(backdrop.size?' · DFW overview':' · No local map tiles');
+  else msg=failure+(backdrop.size?' · Showing streets':' · No local map tiles');
  }else if(busy&&style!=='streets')msg='Loading '+source[style].name.toLowerCase()+'…';
+ if(!partial&&offline&&enlarged)msg='Offline · Enlarged saved tiles';
  const showSample=style==='aerial'&&partial;
  if(showSample&&backdrop.size&&[...backdrop.keys()].some(k=>k.startsWith('a-'))&&zoomAt(scale)>=13){
   msg=(offline?'Offline':'Limited detail')+' · Southlake aerial sample';
@@ -77,6 +79,7 @@ function tileStatus(){
 }
 function forget(obj){
  if(obj.state==='loading'){obj.img.onload=obj.img.onerror=null;clearTimeout(obj.timeout);obj.img.removeAttribute('src');pending--}
+ if(obj.objectURL)URL.revokeObjectURL(obj.objectURL);
  obj.img.remove();
 }
 function drain(){
@@ -109,6 +112,26 @@ function resetTiles(){
  epoch++;clearTimeout(timer);for(const obj of active.values())forget(obj);
  active.clear();layerKey='';
 }
+async function showStoredTile(obj){
+ const valid=()=>active.get(obj.key)===obj;
+ try{
+  const rows=await offlineStore.read([obj.key]);
+  if(!valid())return;
+  const bytes=rows.get(obj.key);
+  if(!(bytes instanceof ArrayBuffer)||!bytes.byteLength)throw Error('Missing tile');
+  const type=new Uint8Array(bytes)[0]===137?'image/png':'image/jpeg';
+  const blob=new Blob([bytes],{type});
+  obj.img.src=obj.objectURL=URL.createObjectURL(blob);
+  await obj.img.decode();
+  if(!valid())return;
+  obj.img.hidden=false;obj.state='ready';
+ }catch{
+  if(!valid())return;
+  obj.state=$('network').checked?'waiting':'failed';
+  if(obj.state==='waiting')drain();
+ }
+ tileStatus();
+}
 function paintTiles(w,h){
  const level=zoomAt(scale),src=source[style],z=clamp(Math.round(level),trip.active?3:!rf.on?5:7,src.max);
  const online=$('network').checked;
@@ -119,17 +142,21 @@ function paintTiles(w,h){
  packFrame(w,h,level);
  const keep=new Set();
  for(const t of extent(view.x,view.y,scale,w,h,z)){
-  const key=[style,z,t.x,t.y].join('-');
+  const local=embedded[[src.pack,z,t.x,t.y].join('-')];
+  const saved=!local&&offlineAncestor(t,style,offline.keys,online);
+  const key=saved?saved.key:[style,z,t.x,t.y].join('-');
+  if(keep.has(key))continue;
   keep.add(key);
   if(!active.has(key)){
-   const local=embedded[[src.pack,z,t.x,t.y].join('-')];
    const url=tileURL(style,z,t.x,t.y);
    const img=tileImage(local);img.className=style==='streets'?'t':style;
-   img.hidden=!local;
+   img.hidden=!local;img.style.zIndex=saved?saved.z:z;
    $('imagery').append(img);
-   active.set(key,{key,img,url,local:!!local,state:local?'ready':online?'waiting':'failed'});
+   const obj={key,img,url,local:!!(local||saved),state:local?'ready':saved?'reading':online?'waiting':'failed'};
+   active.set(key,obj);
+   if(saved)showStoredTile(obj);
   }
-  const obj=active.get(key);obj.priority=t.priority;placeTile(obj.img,t);
+  const obj=active.get(key);obj.priority=t.priority;placeTile(obj.img,saved||t);
  }
  for(const [key,obj] of active)if(!keep.has(key)){forget(obj);active.delete(key)}
  clearTimeout(timer);timer=setTimeout(drain,170);tileStatus();

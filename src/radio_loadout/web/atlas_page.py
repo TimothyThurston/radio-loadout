@@ -18,9 +18,12 @@ ROOT = Path(__file__).with_name("atlas")
 PROFILE = "baofeng-bf-f8hp-pro-v053-us"
 POLICY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
-    "img-src 'self' data: https://basemap.nationalmap.gov https://tiles.maps.eox.at; "
+    "img-src 'self' data: blob: https://basemap.nationalmap.gov https://tiles.maps.eox.at; "
     "connect-src 'self' https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/ "
     "https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/11/ "
+    "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/ "
+    "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/ "
+    "https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/ "
     "https://photon.komoot.io/api/ https://router.project-osrm.org/route/v1/driving/; "
     "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )

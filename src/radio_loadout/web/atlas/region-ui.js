@@ -9,7 +9,6 @@ async function regionPrepare(){
   })().catch(error=>{region.unpack=null;throw error});
   await region.unpack;
  }
- return regionGrid(rf.dem,rf.cover,region.cache);
 }
 function regionStop(){
  if(region.active){region.active.abort();region.active=null}
@@ -27,7 +26,7 @@ function regionPoint(r){
  $('regionRead').textContent='Mi '+tripDistance(r.mile)+' · '+height+' · '+label;
 }
 function regionStatus(){
- const {plan,cache}=region;if(!plan)return;
+ const {plan,current:cache}=region;if(!plan)return;
  const tasks=plan.tooLarge?[]:regionRequests(plan,cache);
  const h=tasks.filter(j=>j.type==='h').length;
  const remote=disc.on&&disc.device?.free===0?'No free radio memories. ':plan.remote?'No candidate within '+(disc.on?disc.radius:regionRange)+' mi at '+plan.remote+' samples. Add route sites. ':'';
@@ -39,6 +38,7 @@ function regionStatus(){
  $('regionLoad').textContent=bulk?'Load next '+region.batch+' files online':'Load missing data online';
  $('regionLoad').hidden=!tasks.length;$('regionStop').hidden=true;
  $('regionClear').hidden=!region.downloaded;
+ window.dispatchEvent(new Event('atlas-region-ready'));
 }
 async function regionFetch(request,signal){
  const ctrl=new AbortController(),stop=()=>ctrl.abort();
@@ -54,7 +54,7 @@ async function regionFetch(request,signal){
 async function regionLoad(){
  const {plan,cache}=region;
  if(!plan||plan.tooLarge||region.active||!trip.active)return;
- const tasks=regionRequests(plan,cache).slice(0,region.batch);if(!tasks.length)return;
+ const tasks=regionRequests(plan,region.current).slice(0,region.batch);if(!tasks.length)return;
  // Protect the bundled tiles and all tiles required by this analysis.
  for(const id of cache.keys()){
   if(cache.size+tasks.length<=regionLimit+region.base.size)break;
@@ -90,7 +90,7 @@ async function regionLoad(){
 $('regionLoad').onclick=regionLoad;
 $('regionStop').onclick=()=>region.active?.abort();
 $('regionClear').onclick=()=>{
- regionStop();region.cache=regionOriginal();region.downloaded=false;updateTrip(false,'Cleared downloaded data.');
+ regionStop();region.cache=regionOriginal();region.downloaded=false;updateTrip(false,'Cleared temporary data. Offline downloads are unchanged.');
 };
 function regionEdit(){
  $('regionError').hidden=true;$('regionDialog').showModal();

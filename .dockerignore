@@ -140,6 +140,10 @@
 !src/radio_loadout/web/atlas/network.js
 !src/radio_loadout/web/atlas/places.json.gz
 !src/radio_loadout/web/atlas/projects.js
+!src/radio_loadout/web/atlas/offline.js
+!src/radio_loadout/web/atlas/offline-store.js
+!src/radio_loadout/web/atlas/offline-ui.js
+!src/radio_loadout/web/atlas/offline.css
 !src/radio_loadout/web/atlas/project-store.js
 !src/radio_loadout/web/atlas/projects.css
 !src/radio_loadout/web/atlas/radio.js

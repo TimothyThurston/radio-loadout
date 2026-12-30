@@ -23,6 +23,17 @@ are recorded in austin-sources.json. The terrain was decoded from Mapzen
 Terrarium data and rounded to metres. The land cover was reduced to quantized
 tree and built shares on the same grid.
 
+## Offline downloads
+
+Map services and data available from U.S. Geological Survey, National Geospatial Program.
+See [The National Map terms of use](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map)
+and [basemap descriptions](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map).
+Atlas stores user-selected USGSTopo, USGSShadedReliefOnly and USGSImageryOnly
+tiles in the local browser. Display adjustments and overlays are applied on
+the device. EOX satellite imagery is excluded from downloads. Regional
+elevation and land-cover downloads use the sources and transformations
+described above.
+
 ## Visible maps
 
 - Streets uses USGS The National Map, USGSTopo, with optional dark styling. Terrain uses USGS 3DEP shaded relief with contrast enhancement and a faint topographic reference at overview scale. Aerial uses USDA and USGS The National Map orthoimagery. See https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map and https://basemap.nationalmap.gov/arcgis/rest/services . Individual bundled map tile source URLs are listed in credits.json. Images were retrieved on 2026-12-27. Publication dates vary.

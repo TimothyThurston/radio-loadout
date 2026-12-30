@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/atlas/files/discovery.css">
 <link rel="stylesheet" href="/atlas/files/equipment.css">
 <link rel="stylesheet" href="/atlas/files/projects.css">
+<link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -160,7 +161,8 @@
   <div id="regionHint"></div>
   <button id="regionLoad" hidden>Load missing data online</button>
   <button id="regionStop" hidden>Stop loading</button>
-  <button id="regionClear" hidden>Clear downloaded tiles</button>
+  <button id="regionClear" hidden>Clear temporary tiles</button>
+  <button id="offlineRoute" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
  </div>
  <div id="tripError" role="alert" hidden></div>
  <button id="retryAtlas" hidden>Retry analysis</button>
@@ -281,7 +283,8 @@
    <label>Dark streets<input id="night" type="checkbox" checked></label>
    <label>Online tiles · shares view<input id="network" type="checkbox"></label>
    <label>Coordinate grid<input id="gridToggle" type="checkbox"></label>
-   <p class="small">Online maps request the visible area from USGS or EOX. No GPS access.</p>
+   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. No GPS access.</p>
+   <button class="demo" id="offlineMap" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
    <button class="demo" id="sample">Southlake close-up ↗</button>
   </section>
   <div class="zoom">
@@ -421,7 +424,7 @@
  <div class="rfHead"><h2 id="tripGuideTitle">Reading a route</h2><button id="tripGuideClose" aria-label="Close route guide">×</button></div>
  <p><b>Plan a drive</b> uses an offline US place and ZIP index. Select Search online for addresses or landmarks. The online route button sends coordinates to OSRM. Included drives work offline. Return trip swaps endpoints and plans a fresh path for one-way streets. Editing road points converts the drive to a manual track.</p>
  <p><b>Draw new</b> starts a fresh sketch. Tap the map to append points, drag to pan, then finish. Edit the coordinate list to refine a bend. Drawn and example routes use direct segments. For road geometry, use Import track.</p>
- <p><b>Route terrain</b> includes DFW and the Southlake–Austin example corridor. Load missing data online requests elevation from Mapzen through AWS and ESA WorldCover 2021 from Microsoft Planetary Computer. Tile coordinates reveal approximate trip and repeater areas. This control is separate from online basemaps. Only Route uses the extra data. Stop, retry, or clear the in-memory downloads at any time.</p>
+ <p><b>Route terrain</b> includes DFW and the Southlake–Austin example corridor. Load missing data online requests elevation from Mapzen through AWS and ESA WorldCover 2021 from Microsoft Planetary Computer. Tile coordinates reveal approximate trip and repeater areas. This control is separate from online basemaps. Only Route uses the extra data. Use Offline maps &amp; terrain to keep a corridor across reloads. Clear temporary tiles leaves saved areas intact.</p>
  <p><b>Readout</b> gives ground elevation and estimated built and tree shares near the current sample. Open Ground profile and drag the marker to follow elevation and inferred land cover along the drive. The model checks terrain across each radio path and uses land cover near both ends. Unknown sections can result from missing tiles, missing samples, sites closer than 64 m or no selected site in range. Up to 320 additional tile locations are supported per study. Split longer trips when necessary.</p>
  <p><b>Route sites</b> lets you enter your own sites outside DFW. Tap a route-only site pin to edit the list. The Coverage and Network maps keep their DFW data.</p>
  <p><b>Repeater discovery</b> checks every road segment against a fictional practice directory or an imported Radio Loadout v1 catalog. Only records marked approved by the file are eligible. No public directory is queried. Use Settings to change the radius and channel budget or return to a manual Network or route list.</p>
@@ -636,6 +639,36 @@
  <p>Mapzen Terrain Tiles via AWS Open Data, courtesy of USGS. Heights are rounded to metres, with roughly 64 m spacing. Profiles sample at up to 100 m intervals. Elevation data is bundled locally. No station coordinates are sent for the calculation.</p>
  <p><a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noreferrer">Diffraction reference</a> · <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noreferrer">Free-space loss</a></p>
 </dialog>
+<dialog id="offlineDialog" aria-labelledby="offlineHeading">
+ <div class="offlineLine"><h2 id="offlineHeading">Offline maps &amp; terrain</h2><button id="offlineClose" aria-label="Close offline maps">×</button></div>
+ <div id="offlineForm">
+  <fieldset id="offlineInputs">
+   <label>Download name<input id="offlineName" autocomplete="off" maxlength="64" placeholder="Name this area"></label>
+   <div class="offlineGrid">
+    <label>Area<select id="offlineScope"><option value="view">Visible map</option><option value="route">Route corridor</option></select></label>
+    <label>Each side of route<select id="offlineWidth"><option value="1">1 mi</option><option value="3" selected>3 mi</option><option value="5">5 mi</option><option value="10">10 mi</option></select></label>
+    <label>USGS basemap<select id="offlineLayer"><option value="streets">Streets</option><option value="terrain">Shaded relief</option><option value="aerial">Aerial</option><option value="none">None</option></select></label>
+    <label>Maximum zoom<select id="offlineZoom"><option value="10">10 · Overview</option><option value="11" selected>11 · Regional</option><option value="12">12 · Local</option><option value="13">13 · Detailed</option><option value="14">14 · Close-up</option></select></label>
+   </div>
+   <label class="offlineCheck"><input id="offlineTerrain" type="checkbox" checked>Elevation and land cover for route analysis</label>
+   <div id="offlinePlan" aria-live="polite"><b id="offlineSummary"></b><div id="offlineCounts"></div></div>
+   <p id="offlinePrivacy"></p>
+   <button class="offlinePrimary" id="offlineSave" disabled>Download area</button>
+  </fieldset>
+  <div id="offlineProgress" hidden><progress id="offlineBar" value="0" max="1"></progress><button id="offlineCancel">Cancel download</button></div>
+ </div>
+ <div id="offlineReview" hidden>
+  <h3 id="offlineQuestion"></h3><p id="offlineRelease"></p>
+  <div class="offlineLine"><button id="offlineKeep">Cancel</button><button class="offlineRemove" id="offlineConfirm">Remove download</button></div>
+ </div>
+ <p role="status" id="offlineStatus"></p>
+ <div id="offlineSaved">
+  <h3>Stored in this browser</h3><p id="offlineUsage"></p>
+  <div id="offlineList"></div>
+  <p>Keep the local Atlas server running. Projects are saved separately. Clearing site data can erase downloads.</p>
+  <p>Map services and data available from U.S. Geological Survey, National Geospatial Program. <a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Data credits</a></p>
+ </div>
+</dialog>
 <dialog id="projectDialog" aria-labelledby="projectTitle">
  <div class="projectHead"><h2 id="projectTitle">Atlas projects</h2><button id="projectClose" aria-label="Close projects">×</button></div>
  <div id="projectHome">
@@ -678,6 +711,8 @@
 <script defer src="/atlas/files/region.js"></script>
 <script defer src="/atlas/files/equipment.js"></script>
 <script defer src="/atlas/files/discovery.js"></script>
+<script defer src="/atlas/files/offline.js"></script>
+<script defer src="/atlas/files/offline-store.js"></script>
 <script defer src="/atlas/files/tiles.js"></script>
 <script defer src="/atlas/files/map.js"></script>
 <script defer src="/atlas/files/coverage.js"></script>
@@ -696,4 +731,5 @@
 <script defer src="/atlas/files/transfer.js"></script>
 <script defer src="/atlas/files/project-store.js"></script>
 <script defer src="/atlas/files/projects.js"></script>
+<script defer src="/atlas/files/offline-ui.js"></script>
 </body></html>

@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-015
+# Radio Loadout Atlas · ATL-016
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,62 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Download offline maps and terrain
+
+Keep the local Atlas server running. The browser can reopen saved maps and
+analyze a saved drive without internet access. New online address searches,
+driving directions and downloads still need a connection.
+
+1. For a trip, finish the route and choose repeaters first. Open **Route →
+   Offline maps & terrain**. Select a corridor extending 1, 3, 5 or 10 miles
+   to each side. To save a region instead, pan and zoom the map and choose
+   **Layers → Offline maps & terrain → Visible map**.
+2. Choose a name and select Streets, Shaded relief or Aerial. Maximum zoom
+   10–14 controls the most detailed saved level. The preview includes
+   overview levels down to zoom 5. Beyond the saved detail, Atlas can enlarge
+   the closest local parent tile. Satellite remains online-only.
+3. Check **Elevation and land cover** for route analysis. Choosing **None**
+   for the basemap saves only propagation data. A route download adds the
+   elevation paths and terminal cover needed for the current repeater
+   candidates, even outside the selected map strip. A visible map download
+   covers the view with a small sampling margin. The DFW grids and bundled
+   Austin data count as available.
+4. Review the file counts, approximate additional size and providers before
+   choosing **Download area**. This action contacts the listed providers
+   even when online map tiles are off. Tile coordinates can reveal the
+   approximate location of a trip or site. Opening the preview is local.
+   **Save area** reuses data without making a new request.
+5. Wait for the saved message. [Save the project](#save-and-reopen-projects)
+   separately for the route and station settings. Before departure, reopen
+   it with internet access disabled, check the map along the drive and look
+   for unknown sections. A download cannot fill missing source pixels or
+   guarantee a usable radio link.
+
+### Manage local copies
+
+Open the same dialog to view downloads, dates, layers and storage use.
+**View** centers the saved basemap in Explore with online tiles off.
+**Remove** previews the amount freed and asks for confirmation. Files used
+by another download stay available. Close and reopen the dialog to pick up
+changes from another tab. To refresh an area, remove the downloads sharing
+its tiles and download it again.
+
+- Atlas stores up to 50 named downloads and 128 MiB of unique tile data in
+  IndexedDB for this browser profile, host and port. Browser limits can be
+  lower. Site data can be evicted or cleared. Projects and downloads have
+  separate storage. Downloaded tiles are excluded from project JSON.
+- Each download allows up to 360 basemap tiles, 320 extra terrain locations,
+  512 stored entries and 512 new requests. Atlas runs at most two download
+  workers per tab. Zoom in, reduce detail or divide a long route if needed.
+  The estimate uses 64 KiB per map image and decoded array sizes for RF data.
+  Actual file sizes vary. Canceling or encountering a missing file or quota
+  error leaves the previous downloads intact.
+- The existing **Load missing data online** action keeps temporary terrain
+  in this tab. Save an area to retain those results. **Clear temporary tiles**
+  leaves named downloads intact. After changing sites, search radius or route,
+  check for missing terrain again. Regional rasters serve Route analysis.
+  Coverage and Network still use their local DFW model.
 
 ## Save and reopen projects
 
@@ -215,8 +271,8 @@ reopen Atlas from the intended Builder before retrying.
   to a device, assigns memory slots or automatically saves to Builder.
 - The five bundled DFW sites and seven synthetic corridor sites are practice
   data. The optional Builder catalog override stays separate. Save a project
-  before reloading to preserve applied inputs. Terrain caches last for the
-  page session. Both projects and exported files can reveal locations.
+  before reloading to preserve applied inputs. Named offline downloads
+  persist separately. Both projects and exported files can reveal locations.
 - Atlas serves its scripts, styles, 55 images and compressed packs under
   `/atlas/files/`. The home page and Builder do not fetch these assets.
   The initial map has partial offline imagery. Outside that footprint the
@@ -259,6 +315,8 @@ controls, downloads, confirmed restore, profile limits, terrain retry, merge can
 duplicate frequencies, storage failure rollback and concurrent edits.
 Project tests cover reloads, directory snapshots, calibration, malformed
 files, radio limits, disabled storage, network settings and stale writes.
+Offline tests use intercepted requests with generated rasters to verify
+reloads, shared data, overzoom, cancellation and invalid images.
 Narrow desktop viewports do not establish physical phone compatibility.
 
 Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),

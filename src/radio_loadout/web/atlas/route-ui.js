@@ -196,7 +196,11 @@ async function updateTrip(reset=false,notice=''){
  netPins();tripError('');tripHelp('Analyzing route…');paint();
  try{
   await unpackTerrain();if(token!==rf.job)return;
-  const grid=await regionPrepare();if(token!==rf.job)return;
+  await regionPrepare();if(token!==rf.job)return;
+  const samples=tripSamples(g,+$('tripStep').value);
+  const plan=regionPlan(samples,pool,radius);
+  const current=await offlineTerrain(plan,region.cache);if(token!==rf.job)return;
+  const grid=regionGrid(rf.dem,rf.cover,current);
   const requested=paramsFor(rf.station).stationWatts;
   const models=pool.map(site=>{
    const p=paramsFor(rf.station,site);p.cover=grid;
@@ -208,8 +212,7 @@ async function updateTrip(reset=false,notice=''){
   const powers=models.map(m=>m.model.p.stationWatts);
   const power=!powers.length?requested:Math.min(...powers)===Math.max(...powers)?powers[0]:Math.min(...powers)+'–'+Math.max(...powers);
   $('tripSetup').textContent=power+' W · '+p.rx+' m · '+antennas[p.system.station.a.type][0]+' · '+(p.env.mode==='fixed'?p.env.fixed+' dB fixed':(p.env.mode==='mapped'?'Mapped terrain':environments[p.env.mode].name)+' · '+entries[p.env.entry])+(models.some(m=>m.model.p.upAdjust||m.model.p.downAdjust)?' · Calibrated':'');
-  const samples=tripSamples(g,+$('tripStep').value);
-  const plan=regionPlan(samples,pool,radius);let tick=performance.now();
+  let tick=performance.now();
   for(let i=0;i<samples.length;i++){
    regionTrace(models,samples[i],grid,radius);
    if(performance.now()-tick>24){
@@ -224,7 +227,7 @@ async function updateTrip(reset=false,notice=''){
    disc.result={...scan,...pick,requested,budget};
    netState.list=pick.indices.map(i=>pool[i]);netState.models=pick.indices.map(i=>models[i]);netPins();
   }else netState.models=models;
-  region.plan=plan;regionStatus();regionProfile(samples);$('regionProfileBox').hidden=false;trip.samples=scan?disc.result.rows:samples;trip.index=Math.round(fraction*(samples.length-1));tripReplan();
+  region.plan=plan;region.current=current;regionStatus();regionProfile(samples);$('regionProfileBox').hidden=false;trip.samples=scan?disc.result.rows:samples;trip.index=Math.round(fraction*(samples.length-1));tripReplan();
  }catch(e){if(token===rf.job){$('regionInfo').textContent='Route data unavailable.';if(disc.on)$('discStatus').textContent='Discovery interrupted.';tripHelp('');$('retryAtlas').hidden=false;tripError('Unable to analyze this route. '+e.message)}}
 }
 function replaceTrip(geo,title,source,drive=null){

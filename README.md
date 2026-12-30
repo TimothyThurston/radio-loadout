@@ -322,6 +322,10 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Use **Layers** or **Route → Offline maps & terrain** to
+[download a map area or route corridor](docs/atlas.md#download-offline-maps-and-terrain).
+Save the project separately and keep the local server running for offline use.
+
 ### Local synthetic ZIP-code repeater pilot
 
 Start the development server on loopback with the pilot enabled. In PowerShell:
