@@ -28,7 +28,7 @@
     repeaters:rf.repeaters,gear,environment:activeEnvironment},
    network:pick(netState,['practice','own','center','mode','local']),
    route:{vertices:trip.geo.vertices,title:trip.title,source:trip.source,tab:trip.tab,
-    cursor:tripPoint()?.mile??trip.cursor??0,
+    switching:switching.settings(),cursor:tripPoint()?.mile??trip.cursor??0,
     drive:d?{...pick(d,['ends','seconds','metres','bundled']),source:'OSRM · © OpenStreetMap contributors (ODbL)',
      attribution:'https://www.openstreetmap.org/copyright'}:null,
     custom:regionText(),using:region.using},
@@ -56,7 +56,7 @@
    check(bounded(seconds,0,1e7)&&bounded(metres,1,8200000)&&Math.abs(geo.length*1609.344-metres)<Math.max(50,.05*metres));
    drive={geo,ends,seconds,metres,bundled,offsets,title:r.title};
   }else check(r.drive===null&&['Example sketch','Waypoint route','Map sketch','Imported track'].includes(r.source));
-  return {geo,drive,custom};
+  return {geo,drive,custom,switching:switchPolicy(r.switching===undefined?switchDefaults:r.switching)};
  }
  function readField(p){
   check(Array.isArray(p.field.sites)&&p.field.sites.length<=100&&Array.isArray(p.corrections));
@@ -148,6 +148,7 @@
    {list:[],point:null,layers:null,combined:null,models:null});
   Object.assign(trip,pick(r,['cursor','title','source','tab']),
    {geo:route.geo,drive:route.drive,index:0,plan:null,samples:null,line:''});
+  switching.restore(route.switching);
   region.using=r.using;region.custom=route.custom;$('regionRows').value=regionText();
   eqSaved.bf=p.radio.profiles.bf;eqSaved.custom=p.radio.profiles.custom;
   Object.assign(disc,pick(p.discovery,['on','band','mode','budget','radius']),

@@ -25,7 +25,7 @@ const gps=(()=>{
  function clear(message){
   if(session)session.fix=null;
   draw();
-  if(message)text('gpsStatus',message);
+  if(message){text('gpsStatus',message);switching.fix(null)}
   for(const id of ['gpsLocation','gpsMotion','gpsProgress','gpsNow','gpsNext','gpsGap','gpsUnknown'])text(id,'');
   $('gpsTick').hidden=true;$('gpsTick').style.left='';
  }
@@ -42,7 +42,7 @@ const gps=(()=>{
   if(old&&trip.active&&view.auto)fitTrip();
   $('gpsToggle').textContent='Start GPS';
   $('gpsToggle').setAttribute('aria-pressed','false');
-  $('gpsToggle').disabled=!trip.active||!trip.plan||!!trip.drawing;
+  switching.reset();
  }
  function report(fix){
   session.fix=fix;
@@ -52,6 +52,7 @@ const gps=(()=>{
   const direction=fix.heading===null?'—':fix.heading+'° '+compass[Math.round(fix.heading/45)%8];
   text('gpsMotion',(fix.mph===null?'—':Math.round(fix.mph))+' mph · '+direction);
   text('gpsLocation',fix.latitude.toFixed(5)+', '+fix.longitude.toFixed(5)+' · ±'+Math.ceil(fix.accuracy)+' m');
+  switching.fix(match.mile);
   if(match.state!=='matched'){
    text('gpsStatus',states[match.state]);
    text('gpsNow','Route guidance paused');
@@ -84,6 +85,7 @@ const gps=(()=>{
    if(!window.isSecureContext||!provider)return stop('Location unavailable · use the route slider');
    const active=session={provider};
    $('gpsToggle').textContent='Stop GPS';$('gpsToggle').setAttribute('aria-pressed','true');
+   switching.startLive();
    $('map').classList.add('tracking');$('gpsLive').hidden=false;
    const practice=disc.on?disc.book.practice:!region.using&&!netState.local;
    text('gpsSource',(practice?'Practice only':'Unverified')+' · Predicted along route · Manual tuning');

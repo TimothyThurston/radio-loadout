@@ -32,8 +32,8 @@ function fitTrip(){
  for(let i=0;i<=40;i++)points.push(trip.geo.at(trip.geo.length*i/40));
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
- const w=surface.clientWidth,h=surface.clientHeight,top=w<=760?128:90,bottom=$('gpsLive').hidden?(w<=610?196:173):248;
- const left=w<=610?28:79,right=w<=610&&$('gpsLive').hidden?72:95;
+ const w=surface.clientWidth,h=surface.clientHeight,top=w<=760?128:90,bottom=!$('switchPanel').hidden?300:$('gpsLive').hidden?(w<=610?196:173):248;
+ const left=w<=610?28:79,right=w<=610&&$('gpsLive').hidden&&$('switchPanel').hidden?72:95;
  const k=Math.max(.01,Math.min(Math.max(80,w-left-right)/Math.max(.04,r-l),Math.max(80,h-top-bottom)/Math.max(.04,b-t),zScale(16)));
  move((l+r)/2+(right-left)/(2*k),(t+b)/2+(bottom-top)/(2*k),k/baseScale(),true);
 }

@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-017
+# Radio Loadout Atlas · ATL-018
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,59 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Try channel switching
+
+In **Route → Channel switching**, choose **Simulate** to try the current
+loadout without granting location access. The orange marker starts at mile
+zero. **Play** advances a virtual drive at 60 mph. At 60× playback, one
+second on screen represents one mile of driving. Changing playback speed
+does not change the modeled drive or dwell time.
+
+- **Step** advances to the next route sample. **Pause** freezes the virtual
+  clock. **Reset** returns to the start. Dragging the strip replays from
+  the beginning with the current settings and selection. **Exit** restores
+  the original distance slider. The strip colors still show the planned route.
+- The panel shows the selected channel, predicted two-way margin and reason
+  for the choice. A white outline marks the selected repeater on the map.
+  The change count includes direct moves between channels. The first choice
+  and reacquisition after a gap do not count.
+- Choose **Hold** on a loadout channel in **Selection** to override automatic
+  selection. If that channel becomes unusable, Atlas displays no selection
+  and waits for it to qualify again. Choose **Automatic** to release the
+  hold and immediately pick the strongest eligible channel.
+
+For live operation, exit simulation, enable **Auto-select with GPS** and
+choose **Start GPS** while parked. The selector replaces the fixed plan's
+channel suggestions. It evaluates each valid position using the RF sample
+at that route distance. A missing, stale, off-route or ambiguous fix clears
+the choice. Stopping GPS or recalculating the route clears the hold and
+turns off automatic selection. With automatic selection off, GPS displays
+the original route plan.
+
+### Adjust switching behavior
+
+Open **Settings** in the switching card or map panel. Atlas considers only
+the channels in the route loadout, including planned backups. Each score
+is the smaller of the predicted downlink and uplink margins. Results can
+differ from the route planner, which can optimize over the whole trip.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Extra margin | 0 dB | Add 0–30 dB to the route minimum for both links. |
+| Switching lead | 3 dB | Require a stronger channel to lead by at least 0–20 dB. This hysteresis reduces repeated changes near a tie. |
+| Minimum dwell | 30 s | Keep a usable choice for 0–600 seconds before switching for a stronger link. |
+
+For example, a move from +14 to +16 dB falls short of the default lead.
+A move to +17 dB qualifies once the dwell time has elapsed. Ties keep the
+current channel. If that channel drops below the minimum, automatic mode
+can switch immediately. A gap, unknown prediction or lack of qualifying
+channels clears the selection.
+
+Projects save the three settings. Older projects use the defaults. Holds,
+playback position, live selections and GPS activation stay out of saved
+files. This feature changes only the Atlas display. It does not edit Builder
+channels, send commands to a radio or transmit.
 
 ## Track a route with GPS
 
@@ -181,7 +234,7 @@ Project operations run locally and do not send changes to Builder.
 | Area | Saved inputs |
 | --- | --- |
 | Explore and map | Search center and filters, ordered stars, selected site, active directory snapshot, map style, labels and view |
-| Route | Geometry, drive endpoints and estimates, cursor, report, manual sites, discovery filters and channel budget |
+| Route | Geometry, drive endpoints and estimates, cursor, report, manual sites, discovery filters, channel budget and switching settings |
 | Radio | Target profile, memory reservations, custom limits and naming preferences |
 | Coverage and Network | Station and repeater settings, antennas, feedlines, environment, marker, selected sites, thresholds and overlays |
 | Field notebook | Local sites, raw readings, notes, validation groups and applied corrections |
@@ -359,7 +412,9 @@ Offline tests use intercepted requests with generated rasters to verify
 reloads, shared data, overzoom, cancellation and invalid images.
 Tracking tests simulate browser positions, exercise permission failures,
 stale fixes, progress, switching and coverage warnings, and compare project
-exports before and during tracking. Narrow desktop viewports do not establish
+exports before and during tracking. Switching tests cover threshold and dwell
+boundaries, manual holds, accelerated replay, GPS loss and project compatibility.
+Narrow desktop viewports do not establish
 physical phone compatibility. Validate positioning on a device in the field.
 
 Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),

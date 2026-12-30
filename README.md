@@ -330,6 +330,11 @@ Choose **Route → Live position → Start GPS** to [track progress](docs/atlas.
 see predicted gaps and review upcoming repeater changes. Atlas discards live
 fixes when tracking stops. Tuning stays manual.
 
+Try **Route → Channel switching → Simulate** for a virtual drive without
+location access. [Adjust switching settings](docs/atlas.md#try-channel-switching)
+to compare automatic selections or hold a loadout channel. Enable **Auto-select
+with GPS** before starting GPS to use the same rules with live positions.
+
 ### Local synthetic ZIP-code repeater pilot
 
 Start the development server on loopback with the pilot enabled. In PowerShell:

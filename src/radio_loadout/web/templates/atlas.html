@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/atlas/files/equipment.css">
 <link rel="stylesheet" href="/atlas/files/projects.css">
 <link rel="stylesheet" href="/atlas/files/tracking.css">
+<link rel="stylesheet" href="/atlas/files/switching.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
@@ -132,6 +133,12 @@
   <div id="gpsStatus" role="status">GPS off</div>
   <div id="gpsLocation"></div>
   <p id="gpsInfo">Uses browser location in this tab only. Atlas keeps no location history. Set up while parked.</p>
+ </section>
+ <section id="switchCard" aria-label="Channel switching">
+  <div class="rfHead"><h2>Channel switching</h2><button id="switchEdit" aria-haspopup="dialog">Settings ›</button></div>
+  <div id="switchSummary"></div>
+  <div class="rfHead"><label><input id="switchGPS" type="checkbox" disabled autocomplete="off">Auto-select with GPS</label><button id="switchSim" disabled>Simulate</button></div>
+  <small>Atlas only · Radio tuning stays manual</small>
  </section>
  <div id="discoverCard">
   <div class="rfHead"><b id="discTitle">Repeater discovery</b><button id="discEdit">Settings ›</button></div>
@@ -271,7 +278,7 @@
    <div id="tiles" aria-hidden="true"><div id="reference"></div><div id="imagery"></div></div>
    <canvas id="heat" hidden width="301" height="301" aria-hidden="true"></canvas>
    <svg id="land" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="mesh"></g><g id="distances"></g></svg>
-   <div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="gpsMarker" hidden aria-hidden="true"></div>
+   <div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="gpsMarker" hidden aria-hidden="true"></div><div id="simDot" hidden aria-hidden="true"></div>
   </div>
   <div id="styleBar" role="group" aria-label="Basemap">
    <button data-style="streets" aria-pressed="true">Streets</button>
@@ -314,8 +321,21 @@
     <div id="gpsUnknown"></div>
     <small id="gpsSource"></small>
    </section>
+   <section id="switchPanel" aria-label="Atlas channel selection" hidden>
+    <div class="switchLine"><b id="switchMode"></b><span id="switchCount"></span><button id="switchTune" aria-haspopup="dialog">Settings</button></div>
+    <strong id="switchChannel" role="status"></strong>
+    <div id="switchReason"></div>
+    <label id="switchOverride">Selection<select id="switchHold"></select></label>
+    <div id="simControls" hidden>
+     <div class="switchLine"><span id="simDistance"></span><small>60 mph · No radio control</small></div>
+     <div class="switchLine"><button id="simPlay">Play</button><button id="simStep" title="Next route sample">Step</button><button id="simReset">Reset</button>
+      <select id="simRate" aria-label="Playback speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option></select>
+      <button id="simStop">Exit</button>
+     </div>
+    </div>
+   </section>
    <div class="rfHead"><button id="tripPrev" aria-label="Previous section">‹</button><div id="tripCurrent" aria-live="polite"></div><button id="tripNextLeg" aria-label="Next section">›</button></div>
-   <div id="tripScrub"><canvas id="tripStrip" width="1400" height="24" aria-hidden="true"></canvas><input type="range" min="0" step="1" value="0" id="tripSlider" aria-label="Route sample"><i id="gpsTick" hidden></i></div>
+   <div id="tripScrub"><canvas id="tripStrip" width="1400" height="24" aria-hidden="true"></canvas><input type="range" min="0" step="1" value="0" id="tripSlider" aria-label="Route sample"><i id="gpsTick" hidden></i><input id="simSeek" hidden type="range" min="0" step="any" aria-label="Replay to distance"></div>
    <div class="rfHead"><span>0 mi</span><div id="tripKey"></div><span id="tripEnd"></span></div>
   </section>
   <div id="tripDrawing" hidden><span id="tripDrawCount"></span><button id="tripUndo">Undo</button><button id="tripDiscard">Cancel</button><button id="tripDone">Finish</button></div>
@@ -436,11 +456,25 @@
   <p id="tripInvalid" role="alert" hidden></p><button id="tripUse">Apply route</button>
  </form>
 </dialog>
+<dialog id="switchDialog" aria-labelledby="switchTitle">
+ <form id="switchForm">
+  <div class="rfHead"><h2 id="switchTitle">Channel switching</h2><button id="switchClose" type="button" aria-label="Close switching settings">×</button></div>
+  <p>Atlas selects from the route loadout using the weaker of the predicted uplink and downlink margins. The radio stays under your control.</p>
+  <label>Extra margin (dB)<input type="number" id="switch-extra" min="0" max="30" required></label>
+  <p>Add to the route minimum of <b id="switchBase"></b>. Below this threshold, Atlas immediately looks for another eligible channel.</p>
+  <label>Switching lead (dB)<input type="number" id="switch-lead" min="0" max="20" required></label>
+  <p>Hysteresis keeps the current channel until a stronger link leads by this much. Ties keep the current channel.</p>
+  <label>Minimum dwell (seconds)<input type="number" id="switch-dwell" min="0" max="600" required></label>
+  <p>Wait this long before moving away from a usable channel. A manual hold blocks other selections until you choose Automatic.</p>
+  <div class="rfHead"><button type="button" id="switchDefault">Use defaults</button><button id="switchApply">Apply settings</button></div>
+ </form>
+</dialog>
 <dialog id="tripGuide" aria-labelledby="tripGuideTitle">
  <div class="rfHead"><h2 id="tripGuideTitle">Reading a route</h2><button id="tripGuideClose" aria-label="Close route guide">×</button></div>
  <p><b>Plan a drive</b> uses an offline US place and ZIP index. Select Search online for addresses or landmarks. The online route button sends coordinates to OSRM. Included drives work offline. Return trip swaps endpoints and plans a fresh path for one-way streets. Editing road points converts the drive to a manual track.</p>
  <p><b>Draw new</b> starts a fresh sketch. Tap the map to append points, drag to pan, then finish. Edit the coordinate list to refine a bend. Drawn and example routes use direct segments. For road geometry, use Import track.</p>
  <p><b>Route terrain</b> includes DFW and the Southlake–Austin example corridor. Load missing data online requests elevation from Mapzen through AWS and ESA WorldCover 2021 from Microsoft Planetary Computer. Tile coordinates reveal approximate trip and repeater areas. This control is separate from online basemaps. Only Route uses the extra data. Use Offline maps &amp; terrain to keep a corridor across reloads. Clear temporary tiles leaves saved areas intact.</p>
+ <p><b>Channel switching</b> compares the loadout at your current route sample. Choose Simulate to play a virtual drive without GPS. Enable Auto-select with GPS before starting live tracking. Select a channel to hold it, or choose Automatic to resume. The strip shows the original plan. No commands go to a radio.</p>
  <p><b>Readout</b> gives ground elevation and estimated built and tree shares near the current sample. Open Ground profile and drag the marker to follow elevation and inferred land cover along the drive. The model checks terrain across each radio path and uses land cover near both ends. Unknown sections can result from missing tiles, missing samples, sites closer than 64 m or no selected site in range. Up to 320 additional tile locations are supported per study. Split longer trips when necessary.</p>
  <p><b>Route sites</b> lets you enter your own sites outside DFW. Tap a route-only site pin to edit the list. The Coverage and Network maps keep their DFW data.</p>
  <p><b>Repeater discovery</b> checks every road segment against a fictional practice directory or an imported Radio Loadout v1 catalog. Only records marked approved by the file are eligible. No public directory is queried. Use Settings to change the radius and channel budget or return to a manual Network or route list.</p>
@@ -724,6 +758,7 @@
 <script defer src="/atlas/files/network.js"></script>
 <script defer src="/atlas/files/route.js"></script>
 <script defer src="/atlas/files/tracking.js"></script>
+<script defer src="/atlas/files/switching.js"></script>
 <script defer src="/atlas/files/road.js"></script>
 <script defer src="/atlas/files/region.js"></script>
 <script defer src="/atlas/files/equipment.js"></script>
@@ -743,6 +778,7 @@
 <script defer src="/atlas/files/discovery-ui.js"></script>
 <script defer src="/atlas/files/equipment-ui.js"></script>
 <script defer src="/atlas/files/directory-ui.js"></script>
+<script defer src="/atlas/files/switching-ui.js"></script>
 <script defer src="/atlas/files/tracking-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
