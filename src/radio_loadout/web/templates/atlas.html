@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/atlas/files/terrain.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 <link rel="stylesheet" href="/atlas/files/orbit.css">
+<link rel="stylesheet" href="/atlas/files/hf.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -40,7 +41,7 @@
 </defs></svg>
 <header>
  <a class="brand" href="/" aria-label="Radio Loadout home"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="m2 8 12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#69edbb" stroke="none"/><path d="m14 3 12 5v29l-12-5z" fill="#36c794" stroke="none"/><use href="#mast" x="7" y="7" width="26" height="26" color="#071e1b"/></svg>Radio Loadout <span>Atlas</span></a>
- <nav id="modes"><button id="explore">Explore</button><button id="coverage">Coverage</button><button id="netTab">Network</button><button id="tripTab">Route</button><button id="satOpen" aria-haspopup="dialog">Satellites</button></nav>
+ <nav id="modes"><button id="explore">Explore</button><button id="coverage">Coverage</button><button id="netTab">Network</button><button id="tripTab">Route</button><button id="satOpen" aria-haspopup="dialog">Satellites</button><button id="hfOpen" aria-haspopup="dialog" aria-label="HF propagation">HF</button></nav>
  <div class="tools"><a class="atlasBuilder" href="/builder" target="_blank" rel="noopener noreferrer" aria-label="Open a fresh Builder in a new tab" title="Open a fresh Builder in a new tab">Builder</a><button id="saved" title="Saved repeaters" aria-pressed="false"><svg><use href="#star"/></svg>Saved <b id="total">0</b></button>
  <button id="projects" aria-haspopup="dialog" aria-label="Projects" title="Save or open Atlas projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18"/></svg><span>Projects</span></button>
  <button id="about" aria-label="About Atlas"><svg><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7v.6"/></svg></button></div>
@@ -789,6 +790,62 @@
 <p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Route requests browser location only when you choose Start GPS. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
+<dialog id="hfDialog" aria-labelledby="hfTitle">
+ <div class="hfHead">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h20M3 15a9 9 0 0 1 18 0M3 15l5-6 4 6 4-6 5 6M12 2v2M2 5l2 2m18-2-2 2"/></svg>
+  <div><h2 id="hfTitle">HF propagation</h2><div id="hfSummary">Short-path skywave · Monthly median</div></div>
+  <button id="hfSave" disabled>Export CSV</button><button id="hfClose" aria-label="Close HF propagation" autofocus>×</button>
+ </div>
+ <div id="hfNotice" role="status">Reading ionospheric data…</div>
+ <button id="hfRetry" hidden>Retry loading</button>
+ <div id="hfWorkspace" hidden>
+  <div class="hfLayout">
+   <div class="hfMapPanel">
+    <div class="hfRow"><h3>Day &amp; night</h3><b id="hfStamp"></b></div>
+    <canvas id="hfMap" role="img" aria-label="Day and night along the shortest great-circle path. Enter coordinates in Path settings or tap the map to move the destination." aria-describedby="hfSummary hfLight"></canvas>
+    <div id="hfLight"></div>
+    <div class="hfLegend"><span>Path</span><span>Hop midpoint</span><span>Limiting hop</span></div>
+   </div>
+   <div class="hfSettings">
+    <h3>Path settings</h3>
+    <div class="hfRow"><b>From</b><button id="hfOrigin">Use Atlas location</button></div>
+    <div class="hfPair">
+     <label>Latitude °<input id="hfALat" type="number" step="any" min="-90" max="90"></label>
+     <label>Longitude °<input id="hfALon" type="number" step="any" min="-180" max="180"></label>
+    </div>
+    <div class="hfRow"><label for="hfPlace">To</label><select id="hfPlace" aria-label="Destination preset"></select></div>
+    <div class="hfPair">
+     <label>Latitude °<input id="hfBLat" type="number" step="any" min="-90" max="90"></label>
+     <label>Longitude °<input id="hfBLon" type="number" step="any" min="-180" max="180"></label>
+    </div>
+    <small>Tap the map to move the destination.</small>
+    <div class="hfRow"><label for="hfDate">UTC date</label><input id="hfDate" type="date" min="1957-01-01" max="2099-12-31"><button id="hfNow">Now</button></div>
+    <div class="hfRow"><label for="hfSolar">Solar activity</label><select id="hfSolar"><option value="r">Sunspots · R12</option><option value="f">F10.7 · sfu</option></select></div>
+    <div class="hfRow"><input id="hfLevel" type="range" aria-label="Solar activity level"><input id="hfInput" type="number" aria-label="Solar activity value"></div>
+    <small id="hfScenario"></small>
+    <div id="hfError" role="alert"></div>
+   </div>
+  </div>
+  <div id="hfResults">
+   <div class="hfStats">
+    <div>Suggested band<b id="hfBest"></b></div><div>Estimated F2 MUF<b id="hfMUF"></b></div>
+    <div>85% target<b id="hfTarget"></b></div><div>F2 hops<b id="hfHops"></b></div>
+   </div>
+   <div class="hfTimeline">
+    <div class="hfRow"><h3>Band outlook · UTC</h3><div class="hfArrows"><button id="hfPrev" aria-label="Previous hour">‹</button><b id="hfHour"></b><button id="hfNext" aria-label="Next hour">›</button></div></div>
+    <div id="hfGrid" role="group" aria-label="Select UTC hour"></div>
+    <div class="hfKey"><span>Suggested</span><span>Below target</span><span>Near MUF</span><span>Above MUF</span></div>
+    <p id="hfAdvice"></p>
+    <details><summary>Hop details and assumptions</summary>
+     <div id="hfTable"></div>
+     <p>Atlas estimates the monthly median F2 maximum usable frequency (MUF) at each hop midpoint using CCIR coefficients and selected ITU-R P.533 equations. The lowest estimate sets the path ceiling. The highest listed band sample at or below 85% of this ceiling is the suggestion.</p>
+     <p>Solar activity is a smoothed scenario. This model omits storms, absorption, noise, antennas and station power. Results describe potential skywave support. They cannot confirm a contact, band opening or permission to transmit.</p>
+    </details>
+   </div>
+  </div>
+ </div>
+</dialog>
+
 <dialog id="satDialog" aria-labelledby="satTitle">
  <div class="satHead">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 8 6 6-4 4-6-6zM14 9l5-5 3 3-5 5M10 17l-4 4-3-3 4-4M9 15l-3 3M3 9a6 6 0 0 1 6-6M4 6a3 3 0 0 1 2-2"/></svg>
@@ -972,6 +1029,8 @@
 <script defer src="/atlas/files/orbit.js"></script>
 <script defer src="/atlas/files/orbit-map.js"></script>
 <script defer src="/atlas/files/orbit-ui.js"></script>
+<script defer src="/atlas/files/hf.js"></script>
+<script defer src="/atlas/files/hf-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

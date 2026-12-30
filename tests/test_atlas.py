@@ -74,6 +74,11 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     orbit_scripts = ["satellite.min.js", "orbit.js", "orbit-map.js", "orbit-ui.js", "ui.js"]
     positions = [paths.index("/atlas/files/" + name) for name in orbit_scripts]
     assert positions == sorted(positions)
+    assert "/atlas/files/hf.css" in paths
+    hf_scripts = ["orbit-map.js", "hf.js", "hf-ui.js", "ui.js"]
+    indices = [paths.index("/atlas/files/" + script) for script in hf_scripts]
+    assert indices == sorted(indices)
+    assert gzip.decompress(client.get("/atlas/files/hf-ccir.gz").content).startswith(b"ATLHF001")
     assert "/atlas/files/orbit.css" in paths
     rings = json.loads(gzip.decompress(client.get("/atlas/files/world-land.gz").content))
     assert len(rings) > 100

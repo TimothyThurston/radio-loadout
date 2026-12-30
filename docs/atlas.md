@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-022
+# Radio Loadout Atlas · ATL-023
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,69 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Forecast HF bands
+
+1. Open **HF**. The planner starts at the current Explore location or
+   Coverage station and uses London as the example destination. **Use Atlas
+   location** copies the current origin again. Enter decimal degrees with
+   west and south negative. Choose a destination, type its coordinates or
+   click the map to move B. The header shows short-path distance and initial
+   bearing from A. Choose points at least 50 km apart. Exact antipodes lack
+   a unique short path.
+2. Select the UTC date. **Now** sets the date and hour from the computer
+   clock. The map shows the sun, day and night, and the amber twilight zone.
+   White dots mark F2 hop midpoints. The amber dot marks the hop with the
+   lowest estimated maximum usable frequency (MUF).
+3. Set a smoothed solar activity scenario. The default R12 of 85 is an
+   example. Choose a smoothed sunspot number between 0 and 160 or the
+   equivalent F10.7 flux in solar flux units (sfu). Switching units uses
+   the PyIRI conversion F10.7 = 63.75 + 0.728 R12 + 0.00089 R12².
+   No daily space weather or observed band reports are downloaded.
+4. Select an hour in the 24-hour outlook or step with the arrows. A check
+   marks the highest sampled band frequency at or below 85% of the estimated
+   path MUF. Dark green marks lower candidates, amber marks samples above
+   the target through the MUF, and slate marks samples above the MUF. A
+   question mark indicates no valid estimate. If no listed band meets the
+   margin, the planner shows no suggestion. Expand **Hop details and
+   assumptions** for vertical E and F2 critical frequencies (foE and foF2),
+   the M(3000) propagation factor, takeoff angle and MUF at each midpoint.
+5. **Export CSV** downloads one row per UTC hour, including both coordinates,
+   solar assumptions, hop count, limiting hop, estimated F2 MUF, target and
+   suggested band. The file contains the entered locations. Settings last
+   until page reload. The planner leaves projects, Builder and radios unchanged.
+
+For a reproducible example, choose Southlake (32.9546, −97.14852) to London
+on December 30, 2026 at 16:00 UTC and R12 85. The three-hop estimate is
+about 25.3 MHz. The 85% target is about 21.5 MHz, so the suggested band is
+15 m. At 00:00 UTC the same scenario suggests 40 m.
+
+### How to read the estimate
+
+The samples for 80, 40, 30, 20, 17, 15, 12 and 10 m are respectively
+3.65, 7.1, 10.125, 14.2, 18.1, 21.2, 24.94 and 28.4 MHz. Each sample
+represents one point in a band. The 85% margin is an Atlas planning rule.
+It has no associated probability of contact. Check the local band plan,
+operating privileges, current conditions and actual signals independently.
+
+The browser evaluates monthly CCIR maps for foF2 and M(3000)F2 with a
+fixed 2025.0 magnetic grid at 300 km. It interpolates or extrapolates the
+two solar epochs at R12 0 and 100. Solar position and foE use the chosen
+date. Atlas applies equations 2–6 of ITU-R P.533-14 at each hop midpoint.
+Starting with a 4,000 km maximum hop, it tests up to 12 equal hops along
+a spherical great circle. It accepts the first count where every hop fits
+its local distance limit and has a nonnegative takeoff angle. The lowest
+hop MUF sets the ceiling. This multi-hop rule is an Atlas approximation.
+It omits the full P.533 mode selection, field strength and reliability
+procedures. E-layer propagation, sporadic E, D-region absorption loss,
+geomagnetic disturbances, local noise, terrain, antenna patterns, power
+and receiver performance are outside this estimate.
+
+The numerical data and coastline are bundled locally. See the
+[model references and licenses](../src/radio_loadout/web/atlas/ATTRIBUTION.md#hf-propagation).
+For maintainers, install PyIRI 0.1.7 in a separate Python environment and
+run `python scripts/build_hf_pack.py` to regenerate the HF pack. The
+installed Atlas app has no additional Python or network dependency for HF.
 
 ## Predict satellite passes
 
@@ -697,6 +760,8 @@ The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
 controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
 duplicate frequencies, storage failure rollback and concurrent edits.
+HF tests compare CCIR samples with PyIRI and exercise solar geometry,
+reversed paths, band cutoffs, corrupt-pack recovery and full-day CSV export.
 Satellite tests check the SGP4 reference vector, Skyfield pass times, mask
 geometry, Doppler signs, invalid elements, imports and clock tracking.
 Terrain tests compare the mesh to the link profile, verify both Fresnel

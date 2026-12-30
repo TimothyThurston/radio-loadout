@@ -322,6 +322,11 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Open **HF** to [compare bands by UTC hour](docs/atlas.md#forecast-hf-bands).
+Choose a destination on the map, set a smoothed solar activity scenario and
+export a full day of estimated F2 maximum usable frequencies. These are
+monthly planning estimates. No live space weather is fetched.
+
 Open **Satellites** to [predict passes and inspect Doppler shifts](docs/atlas.md#predict-satellite-passes).
 Try the fictional practice orbit or import current TLE or GP JSON data.
 All calculations run locally. The Builder ISS preset remains receive-only.

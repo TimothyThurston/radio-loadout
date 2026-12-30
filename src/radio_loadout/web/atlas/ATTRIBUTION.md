@@ -120,3 +120,46 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
+
+## HF propagation
+
+Atlas uses a derived numerical pack from
+[PyIRI 0.1.7](https://pypi.org/project/PyIRI/0.1.7/) by Victoriya Forsythe
+and contributors. It contains the 12 monthly CCIR foF2 and M(3000)F2
+coefficient sets and a sampled [IGRF-13](https://doi.org/10.1186/s40623-020-01288-x)
+magnetic field for 2025.0 at 300 km. Atlas stores inclination in hundredths
+of a degree and total intensity in units of 4 nT on a two-degree grid.
+The compiler is `scripts/build_hf_pack.py`. PyIRI supplies the original
+data, the regeneration functions and the numerical reference for tests.
+The browser implements the expansions and its own multi-hop approximation.
+
+- [PyIRI model and software](https://github.com/victoriyaforsythe/PyIRI)
+- [ITU-R P.533-14](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.533-14-201908-I!!PDF-E.pdf), sections 3.4–3.5, F2 characteristics and basic MUF
+- [ITU-R P.1239-1](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1239-1-200702-S!!PDF-E.pdf), section 4, foE
+- [US Naval Observatory approximate solar coordinates](https://aa.usno.navy.mil/faq/sun_approx)
+
+PyIRI license
+
+```
+MIT License
+
+Copyright (c) 2023 victoriyaforsythe
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

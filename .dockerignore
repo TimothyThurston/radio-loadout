@@ -151,6 +151,10 @@
 !src/radio_loadout/web/atlas/switching-ui.js
 !src/radio_loadout/web/atlas/switching.css
 !src/radio_loadout/web/atlas/satellite.min.js
+!src/radio_loadout/web/atlas/hf.js
+!src/radio_loadout/web/atlas/hf-ui.js
+!src/radio_loadout/web/atlas/hf.css
+!src/radio_loadout/web/atlas/hf-ccir.gz
 !src/radio_loadout/web/atlas/orbit.js
 !src/radio_loadout/web/atlas/orbit-map.js
 !src/radio_loadout/web/atlas/orbit-ui.js

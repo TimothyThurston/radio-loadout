@@ -24,7 +24,7 @@ const orbitDisplay=(()=>{
  function dot(ctx,x,y,r,c){
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
  }
- function world(canvas,land,plan,s){
+ function base(canvas,land){
   const {ctx,w,h}=setup(canvas);
   const x=lon=>w*(lon+180)/360,y=lat=>h*(90-lat)/180;
   const ocean=ctx.createLinearGradient(0,0,0,h);
@@ -47,6 +47,10 @@ const orbitDisplay=(()=>{
    ctx.fillStyle='#90aebf';
    for(const i of [-60,-30,0,30,60])ctx.fillText(i?Math.abs(i)+'°'+(i>0?'N':'S'):'0°',20,y(i)-4);
   }
+  return {ctx,w,h,x,y,line};
+ }
+ function world(canvas,land,plan,s){
+  const {ctx,w,h,x,y,line}=base(canvas,land);
   const ring=atlasOrbit.footprint(s,plan.mask);
   line(orbitCurve(ring,s.lat>=0?90:-90),mint,1.4,'#34e7af38');
   for(const sign of [-1,1]){
@@ -104,5 +108,5 @@ const orbitDisplay=(()=>{
   }
   if(s.el>=0){dot(ctx,...xy(s),6,navy);dot(ctx,...xy(s),4,mint)}
  }
- return {world,polar};
+ return {base,world,polar};
 })();
