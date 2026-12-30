@@ -144,6 +144,9 @@
 !src/radio_loadout/web/atlas/offline-store.js
 !src/radio_loadout/web/atlas/offline-ui.js
 !src/radio_loadout/web/atlas/offline.css
+!src/radio_loadout/web/atlas/tracking.js
+!src/radio_loadout/web/atlas/tracking-ui.js
+!src/radio_loadout/web/atlas/tracking.css
 !src/radio_loadout/web/atlas/project-store.js
 !src/radio_loadout/web/atlas/projects.css
 !src/radio_loadout/web/atlas/radio.js

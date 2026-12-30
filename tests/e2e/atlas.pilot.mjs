@@ -343,6 +343,8 @@ test("projects restore route geometry, radio budget and approved directory after
     await el("eqApply").click();
     await el("tripStep").selectOption("0.5");
     await expect(el("eqStats")).toContainText("2 free", { timeout: 25000 });
+    // Changing spacing hides the previous results while the new RF samples run.
+    await expect(el("tripTotals")).toBeVisible({ timeout: 25000 });
     const totals = await el("tripTotals").textContent();
     await saveProject(page, "Weekend");
     const doc = JSON.parse(await readFile(await download(page, "#projectExport"), "utf8"));

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/atlas/files/discovery.css">
 <link rel="stylesheet" href="/atlas/files/equipment.css">
 <link rel="stylesheet" href="/atlas/files/projects.css">
+<link rel="stylesheet" href="/atlas/files/tracking.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
@@ -126,6 +127,12 @@
   <div class="tripTools"><button id="tripDraw">Draw new</button><button id="tripLoad">Import track</button><button id="tripFlip">Reverse</button><button id="tripFit">Fit route</button></div>
   <input id="tripFile" type="file" accept=".gpx,.geojson,.json" hidden>
  </div>
+ <section id="gpsCard" aria-label="Live route tracking">
+  <div class="rfHead"><h2>Live position</h2><button id="gpsToggle" aria-pressed="false" aria-describedby="gpsInfo" disabled>Start GPS</button></div>
+  <div id="gpsStatus" role="status">GPS off</div>
+  <div id="gpsLocation"></div>
+  <p id="gpsInfo">Uses browser location in this tab only. Atlas keeps no location history. Set up while parked.</p>
+ </section>
  <div id="discoverCard">
   <div class="rfHead"><b id="discTitle">Repeater discovery</b><button id="discEdit">Settings ›</button></div>
   <div id="discSource"></div>
@@ -264,7 +271,7 @@
    <div id="tiles" aria-hidden="true"><div id="reference"></div><div id="imagery"></div></div>
    <canvas id="heat" hidden width="301" height="301" aria-hidden="true"></canvas>
    <svg id="land" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="mesh"></g><g id="distances"></g></svg>
-   <div id="labels" aria-hidden="true"></div><div id="pins"></div>
+   <div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="gpsMarker" hidden aria-hidden="true"></div>
   </div>
   <div id="styleBar" role="group" aria-label="Basemap">
    <button data-style="streets" aria-pressed="true">Streets</button>
@@ -283,7 +290,7 @@
    <label>Dark streets<input id="night" type="checkbox" checked></label>
    <label>Online tiles · shares view<input id="network" type="checkbox"></label>
    <label>Coordinate grid<input id="gridToggle" type="checkbox"></label>
-   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. No GPS access.</p>
+   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. GPS is optional in Route.</p>
    <button class="demo" id="offlineMap" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
    <button class="demo" id="sample">Southlake close-up ↗</button>
   </section>
@@ -298,8 +305,17 @@
   <div id="credit"><span id="sourceText"></span><span id="roadCredit" hidden>OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></span><span id="fixtureTag">Demo sites</span></div>
   <div id="peek" hidden><button id="openSite"></button><button id="closeSite" aria-label="Deselect site"><svg><use href="#cross"/></svg></button></div>
     <section id="tripRail" aria-label="Distance along route" hidden>
+   <section id="gpsLive" aria-label="Live route progress" hidden>
+    <div class="gpsTop"><strong id="gpsSignal"></strong><span id="gpsMotion"></span><button id="gpsStop">Stop GPS</button></div>
+    <div id="gpsProgress"></div>
+    <div id="gpsNow"></div>
+    <div id="gpsNext"></div>
+    <div id="gpsGap"></div>
+    <div id="gpsUnknown"></div>
+    <small id="gpsSource"></small>
+   </section>
    <div class="rfHead"><button id="tripPrev" aria-label="Previous section">‹</button><div id="tripCurrent" aria-live="polite"></div><button id="tripNextLeg" aria-label="Next section">›</button></div>
-   <div id="tripScrub"><canvas id="tripStrip" width="1400" height="24" aria-hidden="true"></canvas><input type="range" min="0" step="1" value="0" id="tripSlider" aria-label="Route sample"></div>
+   <div id="tripScrub"><canvas id="tripStrip" width="1400" height="24" aria-hidden="true"></canvas><input type="range" min="0" step="1" value="0" id="tripSlider" aria-label="Route sample"><i id="gpsTick" hidden></i></div>
    <div class="rfHead"><span>0 mi</span><div id="tripKey"></div><span id="tripEnd"></span></div>
   </section>
   <div id="tripDrawing" hidden><span id="tripDrawCount"></span><button id="tripUndo">Undo</button><button id="tripDiscard">Cancel</button><button id="tripDone">Finish</button></div>
@@ -691,7 +707,7 @@
 <p>Route compares repeaters along a drive, a sketch or an imported GPX or GeoJSON track. Gray sections have unknown coverage. Save the route before reloading. Route can load elevation and land cover beyond DFW.</p>
 <p>Network compares two-way margins for a selection of repeaters. Explore measures distances from the selected coordinates or a 2025 Census representative point for a city or ZIP area. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
 <p><a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Map and data credits</a></p>
-<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Atlas does not request GPS or connect to a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
+<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Route requests browser location only when you choose Start GPS. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
 <script type="application/json" id="atlas-data">{{ atlas | tojson }}</script>
@@ -707,6 +723,7 @@
 <script defer src="/atlas/files/field.js"></script>
 <script defer src="/atlas/files/network.js"></script>
 <script defer src="/atlas/files/route.js"></script>
+<script defer src="/atlas/files/tracking.js"></script>
 <script defer src="/atlas/files/road.js"></script>
 <script defer src="/atlas/files/region.js"></script>
 <script defer src="/atlas/files/equipment.js"></script>
@@ -726,6 +743,7 @@
 <script defer src="/atlas/files/discovery-ui.js"></script>
 <script defer src="/atlas/files/equipment-ui.js"></script>
 <script defer src="/atlas/files/directory-ui.js"></script>
+<script defer src="/atlas/files/tracking-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

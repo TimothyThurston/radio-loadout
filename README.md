@@ -326,6 +326,10 @@ Use **Layers** or **Route → Offline maps & terrain** to
 [download a map area or route corridor](docs/atlas.md#download-offline-maps-and-terrain).
 Save the project separately and keep the local server running for offline use.
 
+Choose **Route → Live position → Start GPS** to [track progress](docs/atlas.md#track-a-route-with-gps),
+see predicted gaps and review upcoming repeater changes. Atlas discards live
+fixes when tracking stops. Tuning stays manual.
+
 ### Local synthetic ZIP-code repeater pilot
 
 Start the development server on loopback with the pilot enabled. In PowerShell:

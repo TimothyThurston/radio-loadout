@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-016
+# Radio Loadout Atlas · ATL-017
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,46 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Track a route with GPS
+
+1. While parked, select a drive or import a track in **Route**. Check the
+   direction, repeater choices and predictions. A sketch connects waypoints
+   directly, so actual roads may leave the planned line.
+2. Once analysis finishes, choose **Live position → Start GPS**. Allow
+   location access when prompted. Until then the distance slider works
+   without location access. Tracking is optional for each session.
+3. The blue dot shows the browser position. The arrow indicates direction
+   of travel. The panel shows speed in mph and heading in degrees from
+   north when supplied. A dash means unavailable. Coordinates and reported
+   accuracy appear under **Live position**. Use **Fit route** to return
+   to the whole trip after zooming.
+4. The white tick on the coverage strip shows progress. Read the distance
+   traveled along the planned line, percent complete and miles remaining.
+   Atlas shows the suggested repeater and output frequency, the distance to
+   the next planned change or resumption, and the next gap and unknown
+   segment when present. These are predictions in the planned direction.
+   Atlas does not measure reception, reroute or change radio channels.
+   The included examples are fictional. Keep practice channels off the air.
+5. **Stop GPS** clears the live display and returns to the manual slider.
+   Hiding or leaving the tab, leaving Route, starting a sketch, reopening
+   a project or recalculating a plan also stops tracking.
+
+Atlas projects each fix onto the nearest part of the route. It uses recent
+progress to resolve crossings when possible. Guidance pauses if a crossing
+is ambiguous, the location is over 150 m from the route, reported uncertainty
+exceeds 100 m, a fix expires after 20 seconds, or location updates fail.
+A fresh usable fix resumes guidance. After permission denial, check the
+browser's location settings and choose **Start GPS** again.
+The position can come from a browser location service with limited accuracy.
+This feature is for radio planning. Use a separate navigation system.
+
+Atlas keeps live coordinates in the open tab and does not send fixes to the
+server, save a track or include live progress in projects or exports. The
+manual cursor and map controls stay independent. Online tiles still share
+the visible map area with their providers. Browser and OS location providers
+may need connectivity. For offline use, prepare the route and downloads in
+advance and verify positioning on the intended device.
 
 ## Download offline maps and terrain
 
@@ -317,7 +357,10 @@ Project tests cover reloads, directory snapshots, calibration, malformed
 files, radio limits, disabled storage, network settings and stale writes.
 Offline tests use intercepted requests with generated rasters to verify
 reloads, shared data, overzoom, cancellation and invalid images.
-Narrow desktop viewports do not establish physical phone compatibility.
+Tracking tests simulate browser positions, exercise permission failures,
+stale fixes, progress, switching and coverage warnings, and compare project
+exports before and during tracking. Narrow desktop viewports do not establish
+physical phone compatibility. Validate positioning on a device in the field.
 
 Review [data attribution](../src/radio_loadout/web/atlas/ATTRIBUTION.md),
 [map tile sources](../src/radio_loadout/web/atlas/credits.json) and

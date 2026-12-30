@@ -16,6 +16,7 @@ function paint(){
  land.setAttribute('viewBox',[view.x-w/scale/2,view.y-h/scale/2,w/scale,h/scale].join(' '));
  paintTiles(w,h);
  paintCoverage(px);
+ gps.draw();
  const [ox,oy]=originPoint();
  const labels=$('labels');labels.replaceChildren();
  const narrow=w<631;

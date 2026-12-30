@@ -71,6 +71,9 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
     assert "/atlas/files/projects.css" in paths
+    assert page.headers["permissions-policy"] == "serial=(), geolocation=(self), usb=()"
+    assert "/atlas/files/tracking.css" in paths
+    assert paths.index("/atlas/files/tracking.js") < paths.index("/atlas/files/tracking-ui.js") < paths.index("/atlas/files/ui.js")
     assert "/atlas/files/offline.css" in paths
     assert paths.index("/atlas/files/offline-store.js") < paths.index("/atlas/files/tiles.js")
     assert paths.index("/atlas/files/ui.js") < paths.index("/atlas/files/offline-ui.js")

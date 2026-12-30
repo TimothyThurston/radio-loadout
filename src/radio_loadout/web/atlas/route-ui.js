@@ -18,7 +18,7 @@ function setTrip(active){
  else{
   regionStop();trip.cursor=tripPoint()?.mile||0;trip.active=false;$('roadCredit').hidden=true;
   if(!tripInside(rf.rx)||trip.drawing)[rf.rx,rf.isZip]=trip.prior;
-  trip.drawing=null;trip.line='';trip.plan=null;
+  trip.drawing=null;trip.line='';trip.plan=null;gps.stop();
   $('tripDraw').textContent='Draw new';$('tripEdit').disabled=$('tripLoad').disabled=$('tripFlip').disabled=false;trip.samples=null;
   $('tripDrawing').hidden=$('tripRail').hidden=true;document.body.classList.remove('drawing');
  }
@@ -32,8 +32,8 @@ function fitTrip(){
  for(let i=0;i<=40;i++)points.push(trip.geo.at(trip.geo.length*i/40));
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
- const w=surface.clientWidth,h=surface.clientHeight,top=w<=760?128:90,bottom=w<=610?196:173;
- const left=w<=610?28:79,right=w<=610?72:95;
+ const w=surface.clientWidth,h=surface.clientHeight,top=w<=760?128:90,bottom=$('gpsLive').hidden?(w<=610?196:173):248;
+ const left=w<=610?28:79,right=w<=610&&$('gpsLive').hidden?72:95;
  const k=Math.max(.01,Math.min(Math.max(80,w-left-right)/Math.max(.04,r-l),Math.max(80,h-top-bottom)/Math.max(.04,b-t),zScale(16)));
  move((l+r)/2+(right-left)/(2*k),(t+b)/2+(bottom-top)/(2*k),k/baseScale(),true);
 }
@@ -169,13 +169,13 @@ function tripReplan(){
  $('tripSlider').max=p.points.length-1;
  $('tripEnd').textContent=tripDistance(p.length)+' mi';
  $('tripPanel').querySelector('[data-tripfile="channels"]').disabled=!p.used.length;
- discRender(p);tripRenderLine();tripListView();
+ gps.stop();discRender(p);tripRenderLine();tripListView();
 }
 async function updateTrip(reset=false,notice=''){
  $('retryAtlas').hidden=true;regionBusy();region.notice=notice;
  const token=++rf.job,g=trip.geo;
  const fraction=reset?0:(tripPoint()?.mile??trip.cursor??0)/g.length;
- trip.plan=trip.samples=null;trip.line='';
+ trip.plan=trip.samples=null;trip.line='';gps.stop();
  rf.tx=rf.point=rf.grid=null;rf.rx=g.at(fraction*g.length);rf.isZip=false;
  $('heat').hidden=$('heatKey').hidden=$('rfBubble').hidden=$('tripResults').hidden=$('tripRail').hidden=true;
  $('tripTag').textContent=trip.source.toUpperCase();$('tripName').textContent=trip.title;
@@ -236,7 +236,7 @@ function replaceTrip(geo,title,source,drive=null){
  updateTrip(true);fitTrip();
 }
 function tripDrawState(){
- const active=!!trip.drawing;$('roadOpen').disabled=active;
+ const active=!!trip.drawing;$('roadOpen').disabled=active;gps.stop();
  document.body.classList.toggle('drawing',active);
  $('tripDrawing').hidden=!active;$('tripRail').hidden=active||!trip.plan;
  $('tripDraw').textContent=active?'Cancel sketch':'Draw new';

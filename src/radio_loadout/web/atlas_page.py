@@ -1,4 +1,4 @@
-"""Local Atlas page. No Builder state, directory override or device access."""
+"""Local Atlas page. No Builder state, directory override or radio access."""
 
 import json
 from functools import lru_cache
@@ -100,5 +100,5 @@ def register_atlas(application: FastAPI, templates: Jinja2Templates, directory: 
             }},
             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                      "Content-Security-Policy": POLICY, "X-Content-Type-Options": "nosniff",
-                     "Permissions-Policy": "serial=(), geolocation=(), usb=()"},
+                     "Permissions-Policy": "serial=(), geolocation=(self), usb=()"},
         )
