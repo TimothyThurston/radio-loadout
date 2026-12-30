@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-023
+# Radio Loadout Atlas · ATL-024
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,60 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Plan an emergency exercise
+
+Open **Network → Emergency plan**. The practice exercise starts with the
+current map point as net control and two fictional DFW field locations.
+For your own repeaters, select local sites in Network first. Local exercises
+start with just the control point. Pick a profile, propagation model and
+minimum per link in Network. These settings apply to **every** operator.
+
+1. Name the exercise and specify the operational period including time zone.
+   Edit a location's role and decimal coordinates, or close the planner,
+   move the Network station on the map and reopen. **Use map point** moves
+   the selected location. **+ Add** creates a location at the map point.
+   You can maintain up to 24 locations. **Make net control** moves a location
+   to the top. Removing control promotes the first remaining location.
+2. Check assignments for each team. On small screens use **View assignments**.
+   A repeater must work in both directions at both control and the field
+   location. Atlas ranks shared repeaters by the weakest of those four
+   margins, breaking ties in catalog order. The control row shows control's
+   own two-way reach. Counts include that row.
+3. Choose preferred primary and backup repeaters if needed. Atlas honors
+   usable preferences and otherwise selects automatically, reserving the
+   backup where possible. Control may need to monitor several channels.
+   **Simulate site loss** excludes the selected coordinates, promotes each
+   affected team's assigned backup first and shows previous assignments.
+   Select **No outage** to restore the baseline.
+4. Add up to two coordinated simplex channels in fallback order, with mode
+   and access details. Add check-in times, switching criteria and instructions
+   for lost contact. Atlas records frequencies to the nearest hertz. It does
+   not verify permissions, channel availability, hardware support or simplex
+   range. Simplex never increases the modeled coverage count.
+5. **Print plan** prints the displayed scenario, including simulated loss,
+   station RX and TX frequencies, access details when known and instructions.
+   **Save JSON** downloads the exercise inputs separately from Atlas projects.
+   Use **Open** to recalculate against the current Network. The file omits
+   the outage, predictions, radio setup and repeater catalog. Restore the
+   matching Atlas project separately. Changed or missing preferred sites
+   trigger a warning. Closing the dialog keeps edits in this tab only.
+   Protect plan files and printouts containing operators and coordinates.
+
+| Result | Meaning |
+| --- | --- |
+| With backup | Two qualifying repeaters with distinct coordinates, inputs and outputs |
+| Primary only | At least one usable repeater, no qualifying alternate for this primary |
+| Coverage gap | Every remaining repeater fails at least one required link, or all sites are down |
+| Unknown | No known shared repeater and at least one unresolved candidate |
+
+An unavailable path (for example outside the DFW terrain grid) cannot
+qualify. A known failure at either end disqualifies that repeater even if
+the other path is missing. Unresolved counts flag incomplete comparisons.
+These point predictions do not model shared power, backhaul, interference,
+access policies or actual equipment status. Confirm assignments and test
+links before relying on a plan. Practice records are fictional. This tool
+does not operate a radio, contact responders or modify Builder.
 
 ## Forecast HF bands
 

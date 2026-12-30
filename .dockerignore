@@ -154,6 +154,9 @@
 !src/radio_loadout/web/atlas/hf.js
 !src/radio_loadout/web/atlas/hf-ui.js
 !src/radio_loadout/web/atlas/hf.css
+!src/radio_loadout/web/atlas/emergency.js
+!src/radio_loadout/web/atlas/emergency-ui.js
+!src/radio_loadout/web/atlas/emergency.css
 !src/radio_loadout/web/atlas/hf-ccir.gz
 !src/radio_loadout/web/atlas/orbit.js
 !src/radio_loadout/web/atlas/orbit-map.js

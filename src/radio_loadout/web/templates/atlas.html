@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/atlas/files/offline.css">
 <link rel="stylesheet" href="/atlas/files/orbit.css">
 <link rel="stylesheet" href="/atlas/files/hf.css">
+<link rel="stylesheet" href="/atlas/files/emergency.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -241,6 +242,7 @@
  <div class="rfHead"><h1>Network coverage</h1><button id="netHelp">How it works</button></div>
  <button id="netPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
  <button id="netSelect"><svg aria-hidden="true"><use href="#mast"/></svg><span><b id="netSelected"></b><small id="netSource"></small></span><strong>Edit ›</strong></button>
+ <button id="emOpen" aria-haspopup="dialog">Emergency plan <span>Open ›</span></button>
  <div id="netProfiles" class="rfTabs" role="group" aria-label="Network station profile">
   <button data-netprofile="handheld">Handheld</button><button data-netprofile="mobile">Mobile</button><button data-netprofile="base">Base station</button>
  </div>
@@ -532,6 +534,51 @@
  <p><b>Backups</b> favor a different output frequency, then greater margin. A shared output can be subject to interference. A backup that changes within a section is marked “varies”. Scrub the strip for individual options. A discovery pin opens settings. A Network pin opens Coverage. If it lies outside DFW, Coverage returns to the previous station location.</p>
  <p><b>Distances</b> use samples at intervals up to the chosen spacing. Changes fall halfway between neighboring samples. Short gaps can be missed. These predictions do not establish real-world access, reliability or permission to transmit. The CSV files are planning references. Built-in channels are fictional.</p>
 </dialog>
+<dialog id="emDialog" aria-labelledby="emTitle">
+ <div class="emHead">
+  <div><small>NETWORK / EXERCISE</small><h2 id="emTitle">Emergency communications</h2></div>
+  <div class="emActions">
+   <input type="file" hidden accept=".json,application/json" id="emFile">
+   <button id="emLoad">Open</button><button id="emSave">Save JSON</button>
+   <button id="emPrint">Print plan</button><button aria-label="Close emergency plan" id="emClose">×</button>
+  </div>
+ </div>
+ <div id="emContext"></div>
+ <div id="emError" role="alert" hidden></div>
+ <div class="emLayout">
+  <div class="emEditor">
+   <button id="emView">View assignments ↓</button>
+   <label>Exercise name<input id="emName" maxlength="64"></label>
+   <label>Operational period &amp; time zone<input id="emPeriod" maxlength="80" placeholder="Date, start and end time"></label>
+   <h3>Operating locations</h3>
+   <div class="emLine"><select aria-label="Edit location" id="emWhich"></select><button id="emAdd">+ Add</button></div>
+   <label>Location name<input id="emPlace" maxlength="48"></label>
+   <label>Role or operator<input id="emRole" maxlength="48" placeholder="Team or callsign"></label>
+   <div class="emPair">
+    <label>Latitude<input type="number" step="any" id="emLat"></label>
+    <label>Longitude<input type="number" step="any" id="emLon"></label>
+   </div>
+   <div class="emLine"><button id="emPoint">Use map point</button><button id="emRemove">Remove</button></div>
+   <button id="emControl">Make net control</button>
+   <h3>Repeater preferences</h3>
+   <label>Primary<select id="emPrimary"></select></label>
+   <label>Backup<select id="emBackup"></select></label>
+   <h3>Simplex fallback</h3>
+   <small>Shared by all teams. Enter coordinated channels only. Leave unused rows empty.</small>
+   <div id="emSimplex"></div>
+   <label>Check-in, switching &amp; lost contact instructions<textarea rows="4" maxlength="800" id="emNotes"></textarea></label>
+   <small>Save before leaving Atlas. Files include location and operator details. Keep them private.</small>
+  </div>
+  <div class="emReport">
+   <div class="emLine"><h3>Net readiness</h3><label>Simulate site loss<select id="emOutage"></select></label></div>
+   <div id="emResults"></div>
+   <div role="status" id="emStatus"></div>
+   <button id="emEdit">Edit plan ↑</button>
+  </div>
+ </div>
+</dialog>
+<div id="emPaper"></div>
+
 <dialog id="netDialog" aria-labelledby="netDialogTitle">
  <div class="rfHead"><h2 id="netDialogTitle">Compare repeaters</h2><button aria-label="Close repeater selection" id="netCancel">×</button></div>
  <div class="rfTabs" id="netCatalog"><button id="netPractice">Practice sites</button><button id="netLocal">My local sites</button></div>
@@ -1031,6 +1078,8 @@
 <script defer src="/atlas/files/orbit-ui.js"></script>
 <script defer src="/atlas/files/hf.js"></script>
 <script defer src="/atlas/files/hf-ui.js"></script>
+<script defer src="/atlas/files/emergency.js"></script>
+<script defer src="/atlas/files/emergency-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

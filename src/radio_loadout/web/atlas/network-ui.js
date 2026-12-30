@@ -196,6 +196,7 @@ async function updateNetwork(){
  $('fixtureTag').textContent=n.local?'Local sites':'Demo sites';
  $('netStation').hidden=$('netStats').hidden=$('heat').hidden=$('heatKey').hidden=$('rfBubble').hidden=true;
  $('netExportPoint').disabled=$('netExportGrid').disabled=true;
+ $('emOpen').disabled=true;
  $('netSetup').textContent='Loading radio settings…';
  $('netCenter').textContent=n.center.map(v=>v.toFixed(4)).join(', ')+' · ~'+Math.round(radius*2*metrePerMile/f.size)+' m per cell';
  netProgress('Reading terrain and land cover…');
@@ -210,6 +211,7 @@ async function updateNetwork(){
   });
   const p=n.models[0].model.p;
   $('netSetup').textContent=p.stationWatts+' W · '+p.rx+' m · '+antennas[p.system.station.a.type][0]+' · '+(p.env.mode==='fixed'?p.env.fixed+' dB fixed':environments[p.env.mode].name+' · '+entries[p.env.entry])+(n.models.some(m=>m.model.p.downAdjust||m.model.p.upAdjust)?' · * Field offset applied':'');
+  $('emOpen').disabled=false;
   netRead();paint();
   const layers=[];let tick=performance.now();
   for(const {model,key} of n.models){
@@ -234,6 +236,7 @@ async function updateNetwork(){
   n.layers=layers;netResults();
  }catch(e){
   if(token!==rf.job)return;
+  $('emOpen').disabled=false;
   $('heatKey').hidden=true;$('netStatus').hidden=false;$('netStatus').textContent='Network unavailable. Check the selected sites and open the file in a browser with gzip support.';console.error(e);
  }
 }

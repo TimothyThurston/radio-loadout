@@ -322,6 +322,11 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Open **Network → Emergency plan** to [plan an emergency exercise](docs/atlas.md#plan-an-emergency-exercise).
+Assign net control and field locations, simulate a repeater outage, record
+simplex fallbacks and print the team's assignments. Save the exercise as
+a separate JSON file. These predictions need field verification.
+
 Open **HF** to [compare bands by UTC hour](docs/atlas.md#forecast-hf-bands).
 Choose a destination on the map, set a smoothed solar activity scenario and
 export a full day of estimated F2 maximum usable frequencies. These are
