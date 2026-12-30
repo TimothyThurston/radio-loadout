@@ -26,12 +26,12 @@ function equipmentProfile(input){
  if(pilot)return {...shared,label:'BF-F8HP PRO · US V0.53',id:bfPilot.profile_id,revision:bfPilot.revision,
   rx:bfPilot.receive_bands,tx:bfPilot.transmit_bands,tones:bfPilot.tone_modes};
  const modes=input.mode==='both'?['FM','NFM']:[input.mode];
- tripAssert(modes.every(m=>['FM','NFM'].includes(m)),'Choose FM, NFM or both.');
+ tripAssert(modes.every(m=>['FM','NFM','DMR'].includes(m)),'Choose a supported radio mode.');
  tripAssert(['both','CTCSS','DCS','none'].includes(input.tones),'Choose the supported access tones.');
  tripAssert(bounded(input.watts,.1,500),'Use a power ceiling between 0.1 and 500 W.');
- return {...shared,label:'Custom analog',id:'custom-analog',revision:null,
+ return {...shared,label:input.mode==='DMR'?'Custom DMR':'Custom analog',id:input.mode==='DMR'?'custom-dmr':'custom-analog',revision:null,
   rx:equipmentRanges(input.rx,modes),tx:equipmentRanges(input.tx,modes,input.watts),
-  tones:input.tones==='both'?['CTCSS','DCS']:input.tones==='none'?[]:[input.tones]};
+  tones:input.mode==='DMR'?[]:input.tones==='both'?['CTCSS','DCS']:input.tones==='none'?[]:[input.tones]};
 }
 function equipmentCheck(site,device){
  if(!device)return {reasons:[],ceiling:null};
@@ -99,10 +99,12 @@ function equipmentDraft(plan,base){
 function equipmentReport(plan,scan,station){
  const {device,names,watts,requested,budget}=plan.equipment;
  return {format:'atlas-radio-review',version:1,source:plan.directorySource,station,requested_watts:requested,
-  target:device,hardware_verified:false,unassigned_memories:device.free-plan.used.length,export_receive_only:true,requested_channels:budget,effective_channels:plan.budget,
+  target:device,hardware_verified:false,unassigned_memories:device.free-plan.used.length,
+  ...(plan.dmr?{planning_only:true,dmr:plan.dmr}:{export_receive_only:true}),
+  requested_channels:budget,effective_channels:plan.budget,
   radius_mi:plan.radius,minimum_db:plan.minimum,method:plan.method,nearby:scan.total,tested:scan.pool.length,
   miles:{route:plan.length,covered:plan.covered,backup:plan.redundant,gap:plan.gap,unknown:plan.unknown},
   channels:plan.used.map(({site:s,first,primary,backup},i)=>({order:i+1,name:names[i],id:s.recordId,callsign:s.rawCall,references:s.references,
-   rx_hz:s.output_hz,mode:s.mode,modeled_uplink_watts:watts[i],first_mile:first,primary_mi:primary,backup_mi:backup})),
+   rx_hz:s.output_hz,mode:s.mode,...(s.dmr?{dmr:s.dmr}:{}),modeled_uplink_watts:watts[i],first_mile:first,primary_mi:primary,backup_mi:backup})),
   excluded:scan.rejected.map(({site,reasons})=>({id:site.recordId,callsign:site.rawCall,reasons}))};
 }

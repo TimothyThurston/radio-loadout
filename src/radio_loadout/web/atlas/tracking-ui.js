@@ -67,7 +67,7 @@ const gps=(()=>{
   const site=leg=>{
    const plan=trip.plan,call=tripCall(leg.primary);
    const alias=plan.equipment?.names[plan.used.findIndex(c=>c.index===leg.primary)];
-   return (alias&&alias!==call?alias+' / ':'')+call+' · '+mhz(tripSites()[leg.primary])+' MHz';
+   return (alias&&alias!==call?alias+' / ':'')+call+' · '+mhz(tripSites()[leg.primary])+' MHz'+(plan.dmr?' · '+dmrLabel(tripSites()[leg.primary]):'');
   };
   const ahead=leg=>' in '+tripDistance(leg.start-mile)+' mi';
   const span=leg=>ahead(leg)+' for '+tripDistance(leg.mi)+' mi';

@@ -15,7 +15,7 @@ function paint(){
  const px=(x,y)=>[w/2+(x-view.x)*scale,h/2+(y-view.y)*scale];
  land.setAttribute('viewBox',[view.x-w/scale/2,view.y-h/scale/2,w/scale,h/scale].join(' '));
  paintTiles(w,h);
- paintCoverage(px);
+ paintCoverage(px);dmrPaint(px);
  gps.draw();switching.draw();
  const [ox,oy]=originPoint();
  const labels=$('labels');labels.replaceChildren();

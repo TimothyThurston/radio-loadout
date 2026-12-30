@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/atlas/files/projects.css">
 <link rel="stylesheet" href="/atlas/files/tracking.css">
 <link rel="stylesheet" href="/atlas/files/switching.css">
+<link rel="stylesheet" href="/atlas/files/dmr.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
@@ -143,6 +144,7 @@
  <div id="discoverCard">
   <div class="rfHead"><b id="discTitle">Repeater discovery</b><button id="discEdit">Settings ›</button></div>
   <div id="discSource"></div>
+  <button id="dmrOpen" aria-haspopup="dialog">Plan DMR coverage ›</button>
   <div id="discStatus" role="status"></div>
   <div id="equipmentCard">
    <button id="eqEdit" aria-haspopup="dialog">
@@ -161,6 +163,16 @@
    <div id="discList"></div><div id="discMethod"></div>
   </details>
   <button id="sendRoute" class="sendAtlas" disabled>Send route to Builder</button>
+  <section id="dmrReport" hidden aria-label="Digital voice coverage">
+   <b>DMR voice · Planning only</b>
+   <div id="dmrStats"></div>
+   <div id="dmrCutoffs"></div>
+   <div id="dmrReading"></div>
+   <label>10 mi voice coverage<select id="dmrLayer"></select></label>
+   <div id="dmrKey"></div>
+   <div id="dmrStatus" role="status"></div>
+   <p>Use Channel CSV for access details. Builder and radio programming are unavailable for DMR.</p>
+  </section>
   <button id="discSave" disabled>Download RX loadout · JSON</button>
  </div>
  <div id="regionCard">
@@ -200,7 +212,7 @@
   <p id="tripListNote"></p>
   <div class="tripConfig">
    <label>Sample spacing<select id="tripStep"><option value="0.1">0.10 mi</option><option value="0.25" selected>0.25 mi</option><option value="0.5">0.50 mi</option><option value="1">1.00 mi</option></select></label>
-   <label>Map colors<select id="tripStyle"><option value="site">Planned site</option><option value="status">Availability</option></select></label>
+   <label>Map colors<select id="tripStyle"><option value="site">Planned site</option><option value="status">Availability</option><option id="voiceStyle" value="voice" disabled>DMR voice</option></select></label>
   </div>
   <div class="tripFiles"><button data-tripfile="legs">Itinerary CSV</button><button data-tripfile="channels">Channel CSV</button><button data-tripfile="samples">Samples CSV</button><button data-tripfile="geo">Save GeoJSON</button></div>
   <p>Save your route before reloading. Files can contain precise locations. Online map tiles reveal the viewed area to the provider.</p>
@@ -262,7 +274,7 @@
    <label class="control"><svg><use href="#glass"/></svg><input type="search" id="query" aria-label="Search repeaters" placeholder="Name, callsign or frequency"></label>
    <div class="fields">
     <div id="bands" role="group" aria-label="Frequency band"><button data-band="all" aria-pressed="true">All</button><button data-band="2m"><i></i>2 m</button><button data-band="70cm"><i></i>70 cm</button></div>
-    <label class="control"><select id="mode" aria-label="Mode"><option value="all">All modes</option><option>FM</option><option>NFM</option></select><svg><use href="#chevron"/></svg></label>
+    <label class="control"><select id="mode" aria-label="Mode"><option value="all">All modes</option><option>FM</option><option>NFM</option><option>DMR</option></select><svg><use href="#chevron"/></svg></label>
    </div>
   </div>
   <div class="summary"><strong id="count" aria-live="polite"></strong><button id="reset">Reset filters</button></div>
@@ -276,6 +288,7 @@
  <section id="map" aria-label="Atlas repeater map">
   <div id="surface" role="group" tabindex="0" aria-label="Pan with arrow keys. Zoom with plus and minus. Home fits the results. Press C to center the ZIP.">
    <div id="tiles" aria-hidden="true"><div id="reference"></div><div id="imagery"></div></div>
+   <canvas id="dmrHeat" width="81" height="81" hidden aria-hidden="true"></canvas>
    <canvas id="heat" hidden width="301" height="301" aria-hidden="true"></canvas>
    <svg id="land" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="mesh"></g><g id="distances"></g></svg>
    <div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="gpsMarker" hidden aria-hidden="true"></div><div id="simDot" hidden aria-hidden="true"></div>
@@ -347,11 +360,11 @@
 </main>
 <dialog id="equipmentDialog" aria-labelledby="eqHeading">
  <div class="rfHead"><h2 id="eqHeading">Target radio</h2><button id="eqClose" aria-label="Close radio settings">×</button></div>
- <p>Choose a radio for automatic repeater discovery. The station profile still sets antenna, height, sensitivity and requested power.</p>
+ <p>Choose a radio for automatic repeater discovery. The station profile sets antenna, height, analog sensitivity and requested power. Set digital thresholds in DMR discovery.</p>
  <label>Capability profile<select id="eqKind">
   <option value="generic">Generic · no hardware checks</option>
   <option value="bf">BaoFeng BF-F8HP PRO · US V0.53</option>
-  <option value="custom">Custom analog radio</option>
+  <option value="custom">Custom radio</option>
  </select></label>
  <p id="eqGeneric">Use the discovery channel limit and original site names. Choose a documented profile or enter the limits of your own radio for a two-way compatibility check.</p>
  <section id="eqLimits" hidden>
@@ -361,12 +374,12 @@
    <p>10 zones of up to 100 memories. Atlas does not read the device or assign slots. <a href="https://baofengtech.com/product/bf-f8hp-pro/" target="_blank" rel="noreferrer">Manufacturer specifications ↗</a></p>
   </div>
   <div id="eqCustom" hidden>
-   <div class="eqTitle">Analog capabilities</div>
+   <div class="eqTitle">Radio capabilities</div>
    <p>Use your radio manual. Enter comma-separated MHz ranges. The example values are editable assumptions.</p>
    <label>Receive ranges · repeater outputs<input id="eqRx" maxlength="190" autocomplete="off"></label>
    <label>Transmit ranges · repeater inputs<input id="eqTx" maxlength="190" autocomplete="off"></label>
    <div class="eqGrid">
-    <label>Supported modes<select id="eqMode"><option value="both">FM + NFM</option><option value="FM">FM only</option><option value="NFM">NFM only</option></select></label>
+    <label>Supported modes<select id="eqMode"><option value="both">FM + NFM</option><option value="FM">FM only</option><option value="NFM">NFM only</option><option value="DMR">DMR only</option></select></label>
     <label>Access tones<select id="eqTones"><option value="both">CTCSS + DCS</option><option value="CTCSS">CTCSS only</option><option value="DCS">DCS only</option><option value="none">None</option></select></label>
     <label>Max uplink power (W)<input id="eqWatts" type="number" min="0.1" max="500" step="any"></label>
    </div>
@@ -397,17 +410,29 @@
 <dialog id="discoverDialog" aria-labelledby="discHeading">
  <div class="rfHead"><h2 id="discHeading">Repeater discovery</h2><button id="discClose" aria-label="Close discovery settings">×</button></div>
  <p>Explore and Route use the same directory. Changing it clears saved stars and turns off online tiles.</p>
- <label>Directory<select id="discBook"><option value="demo">Fictional practice · Texas</option>{% if atlas.has_directory %}<option value="host">Local reviewed directory</option>{% endif %}<option value="file" disabled>Imported catalog</option></select></label>
- <div class="regionActions"><button id="discLoad">Import v1 catalog</button><button id="discTemplate">Download example JSON</button></div>
+ <label>Directory<select id="discBook"><option value="demo">Fictional practice · Texas</option><option value="digital">DMR practice · Texas</option>{% if atlas.has_directory %}<option value="host">Local reviewed directory</option>{% endif %}<option value="file" disabled>Imported catalog</option></select></label>
+ <div class="regionActions"><button id="discLoad">Import catalog</button><button id="discTemplate">Download example JSON</button></div>
  <input id="discFile" type="file" accept=".json,application/json" hidden>
  <p id="discMeta"></p><p id="discError" role="alert" hidden></p>
  <div id="routeFilters" class="tripConfig">
   <label>Radius per side (mi)<input type="number" min="1" max="100" step="1" id="discRadius"></label>
   <label>Channel limit<input type="number" id="discBudget" min="1" max="8" step="1"></label>
   <label>Band<select id="discBand"><option value="all">Both bands</option><option value="2m">2 m</option><option value="70cm">70 cm</option></select></label>
-  <label>Mode<select id="discMode"><option value="all">FM + NFM</option><option value="FM">FM</option><option value="NFM">NFM</option></select></label>
+  <label>Mode<select id="discMode"><option value="all">FM + NFM</option><option value="FM">FM</option><option value="NFM">NFM</option><option value="DMR">DMR</option></select></label>
  </div>
- <p id="routeAssumptions">The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm sensitivity and default antenna settings.</p>
+ <fieldset id="dmrFilters" hidden>
+  <legend>DMR voice</legend>
+  <label>Network and talkgroup<select id="dmrGroup"></select></label>
+  <div class="tripConfig">
+   <label>Color code<select id="dmrCC"><option value="-1">Any code</option></select></label>
+   <label>Time slot<select id="dmrSlot"><option value="0">Either slot</option><option value="1">TS 1</option><option value="2">TS 2</option></select></label>
+   <label>Radio RX (dBm)<input id="dmrRX" type="number" min="-140" max="-60" required></label>
+   <label>Repeater RX (dBm)<input id="dmrSite" type="number" min="-140" max="-60" required></label>
+  </div>
+  <label>Fade range above threshold (dB)<input id="dmrFade" type="number" min="2" max="20" required></label>
+  <p>Use receiver sensitivities from your manuals. Defaults are illustrative. Atlas models breakup risk from signal margins. Confirm talkgroup access independently.</p>
+ </fieldset>
+ <p id="routeAssumptions">The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm analog sensitivity and default antenna settings. DMR uses the thresholds above.</p>
  <p>Saving a project includes the approved directory records. Loading terrain online can reveal approximate site locations. Builder drafts are receive-only. Verify site data and access independently.</p>
  <div class="regionActions"><button id="discManual">Use manual selection</button><button id="discApply">Find repeaters</button></div>
 </dialog>
@@ -477,11 +502,12 @@
  <p><b>Channel switching</b> compares the loadout at your current route sample. Choose Simulate to play a virtual drive without GPS. Enable Auto-select with GPS before starting live tracking. Select a channel to hold it, or choose Automatic to resume. The strip shows the original plan. No commands go to a radio.</p>
  <p><b>Readout</b> gives ground elevation and estimated built and tree shares near the current sample. Open Ground profile and drag the marker to follow elevation and inferred land cover along the drive. The model checks terrain across each radio path and uses land cover near both ends. Unknown sections can result from missing tiles, missing samples, sites closer than 64 m or no selected site in range. Up to 320 additional tile locations are supported per study. Split longer trips when necessary.</p>
  <p><b>Route sites</b> lets you enter your own sites outside DFW. Tap a route-only site pin to edit the list. The Coverage and Network maps keep their DFW data.</p>
- <p><b>Repeater discovery</b> checks every road segment against a fictional practice directory or an imported Radio Loadout v1 catalog. Only records marked approved by the file are eligible. No public directory is queried. Use Settings to change the radius and channel budget or return to a manual Network or route list.</p>
+ <p><b>Repeater discovery</b> checks every road segment against a fictional practice directory or a Radio Loadout v1 or Atlas v2 catalog. Only records marked approved by the file are eligible. No public directory is queried. Use Settings to change the radius and channel budget or return to a manual Network or route list.</p>
  <p><b>Target radio</b> limits the automatic discovery plan. It checks both frequency directions, mode and required repeater access tone type before the 24-site limit. Uplink power uses the lower of the station request and the radio ceiling. Choose a station setup that represents your actual antenna and receiver. Saved or reserved memories reduce the trip budget. Free slots, existing names, firmware and individual tone values are unverified.</p>
  <p><b>Review loadout</b> shows the names in Builder order. The documented BF-F8HP PRO uses a v2 receive-only draft with its profile reference. Generic and custom radios use v1. The separate radio review is a planning report. Back up Builder before restoring a draft. Manual route selections bypass the target profile.</p>
  <p><b>Selection</b> favors miles that meet both link margins, then miles with a second frequency, then fewer channels and higher aggregate qualifying margins. Shared outputs compete for one slot. Candidate mileage is measured individually. Missing paths among selected sites make the sample unknown. In manual mode, Network retains its site-specific hardware and field corrections.</p>
- <p><b>Colored line</b> shows the planned primary. Red means no selected repeater meets the minimum on both links. Gray means at least one path is unavailable. The study radius is configurable in discovery and 250 miles in manual mode. With no nearer sites, Atlas reports unknown distance. Switch Map colors to Availability for single-site and overlapping coverage.</p>
+ <p><b>DMR voice</b> uses the weaker of the two margins. Below 0 dB is below threshold. The lower half of the fade range indicates breakup risk, the upper half is marginal and the rest is clear. This estimate can differ from the route minimum. Gray means unknown. Confirm network and talkgroup availability separately.</p>
+ <p><b>Colored line</b> in repeater view shows the planned primary. Red means no selected repeater meets the minimum on both links. Gray means at least one path is unavailable. The study radius is configurable in discovery and 250 miles in manual mode. With no nearer sites, Atlas reports unknown distance. Switch Map colors to Availability for single-site and overlapping coverage.</p>
  <p><b>Strongest</b> picks the best two-way margin at every sample. <b>Balanced</b> and <b>Fewer switches</b> weigh the margin over distance against a cost of 3 and 12 dB·mi per channel change. Both require a qualifying site wherever available. Plans restart after gaps and unknowns. A restart does not count as a switch.</p>
  <p><b>Backups</b> favor a different output frequency, then greater margin. A shared output can be subject to interference. A backup that changes within a section is marked “varies”. Scrub the strip for individual options. A discovery pin opens settings. A Network pin opens Coverage. If it lies outside DFW, Coverage returns to the previous station location.</p>
  <p><b>Distances</b> use samples at intervals up to the chosen spacing. Changes fall halfway between neighboring samples. Short gaps can be missed. These predictions do not establish real-world access, reliability or permission to transmit. The CSV files are planning references. Built-in channels are fictional.</p>
@@ -759,6 +785,7 @@
 <script defer src="/atlas/files/route.js"></script>
 <script defer src="/atlas/files/tracking.js"></script>
 <script defer src="/atlas/files/switching.js"></script>
+<script defer src="/atlas/files/dmr.js"></script>
 <script defer src="/atlas/files/road.js"></script>
 <script defer src="/atlas/files/region.js"></script>
 <script defer src="/atlas/files/equipment.js"></script>
@@ -779,6 +806,7 @@
 <script defer src="/atlas/files/equipment-ui.js"></script>
 <script defer src="/atlas/files/directory-ui.js"></script>
 <script defer src="/atlas/files/switching-ui.js"></script>
+<script defer src="/atlas/files/dmr-ui.js"></script>
 <script defer src="/atlas/files/tracking-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>

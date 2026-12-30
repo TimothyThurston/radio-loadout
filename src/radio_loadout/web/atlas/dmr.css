@@ -1,0 +1,12 @@
+#dmrOpen{color:var(--mint);font-size:.8rem;min-height:32px}
+#dmrFilters{min-width:0;padding:8px 12px;margin:10px 0;border:1px solid #447171;border-radius:10px;background:#102c34}
+#dmrFilters legend,#dmrReport b{color:var(--mint);font-size:.87rem;font-weight:650}
+#dmrFilters .tripConfig{margin:0}
+#dmrReport{padding-top:10px;border-top:1px solid #345664;font-size:.79rem;color:#cfdee3;overflow-wrap:anywhere}
+#dmrStats,#dmrStatus,#dmrKey{margin:7px 0}
+#dmrReading{padding:8px 10px;margin:9px 0;border-radius:7px;background:#0b1d27}
+#dmrLayer{display:block;width:100%;margin-top:4px;padding:8px;background:#0e232e;border:1px solid #45616c;border-radius:7px}
+#dmrKey{display:flex;gap:4px 11px;flex-wrap:wrap}
+#dmrKey span:before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:3px;background:var(--grade)}
+#dmrHeat{position:absolute;top:0;left:0;opacity:.56;pointer-events:none;image-rendering:pixelated}
+#discoverDialog{max-height:92dvh;overflow:auto;scrollbar-width:thin}

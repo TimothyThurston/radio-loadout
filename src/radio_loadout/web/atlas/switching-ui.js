@@ -5,7 +5,7 @@ const switching=(()=>{
  const put=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
  const label=channel=>{
   const {site}=channel,name=trip.plan.equipment?.names[trip.plan.used.indexOf(channel)];
-  return (name&&name!==site.callsign?name+' / ':'')+site.callsign+' · '+mhz(site)+' MHz';
+  return (name&&name!==site.callsign?name+' / ':'')+site.callsign+' · '+mhz(site)+' MHz'+(site.dmr?' · '+dmrLabel(site):'');
  };
  function summary(){
   put('switchSummary','Route minimum + '+policy.extra+' dB · '+policy.lead+' dB lead · '+policy.dwell+' s dwell');
@@ -20,7 +20,7 @@ const switching=(()=>{
    acquire:'Strongest eligible link',loss:'Previous link below minimum',better:'Stronger link'
   };
   put('switchChannel',selected?label(selected):'No channel selected');
-  put('switchReason',result?(selected?signed(result.score)+' dB · ':'')+reasons[result.reason]:'Waiting for a usable GPS fix');
+  put('switchReason',result?(selected?signed(result.score)+' dB · ':'')+reasons[result.reason]+(selected?.site.dmr?' · '+dmrGrade(result.score,trip.plan.dmr.fade).name:''):'Waiting for a usable GPS fix');
   put('switchCount',result?result.changes+(result.changes===1?' change':' changes'):'');
   for(const pin of $('pins').querySelectorAll('.networkPin'))pin.classList.toggle('autoSite',pin.site===selected?.site);
   put('switchMode',(mode==='simulation'?'Simulation':'GPS')+' · '+(locked?'Hold':'Auto'));

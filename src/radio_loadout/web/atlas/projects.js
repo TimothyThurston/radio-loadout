@@ -21,8 +21,8 @@
    choices:values(selects,k=>$(k).value),checks:values(checks,k=>$(k).checked),
    map:{style,netAlpha:+$('netAlpha').value,alpha:+$('alpha').value,manual:view.auto?null:[view.x,view.y,scale]},
    explore:{area:exploreArea,query:$('query').value,band,stars:[...stars],savedOnly,selected:selected?.id??null},
-   catalog:disc.book===discPractice?null:{schema_version:1,records:disc.book.records},
-   discovery:pick(disc,['on','radius','budget','band','mode']),
+   catalog:disc.book===discPractice?null:{schema_version:disc.book.version,records:disc.book.records},
+   discovery:pick(disc,['on','radius','budget','band','mode','dmr']),
    radio:{target:disc.device?.kind||'generic',profiles:eqSaved},
    coverage:{site:rf.site.id,station:rf.station,mode:rf.mode,receiver,isZip,stations:rf.stations,
     repeaters:rf.repeaters,gear,environment:activeEnvironment},
@@ -110,7 +110,11 @@
   check(ids(e.stars,valid,10000)&&(e.selected===null||valid.has(e.selected))&&flag(e.savedOnly));
   check(e.area===null||roadValid(e.area.ll)&&e.area.ll.length===2&&string(e.area.label,200));
   check(string(e.query,4096)&&['all','2m','70cm'].includes(e.band));
-  check(flag(d.on)&&integer(d.radius,1,100)&&integer(d.budget,1,8)&&['all','2m','70cm'].includes(d.band)&&['all','FM','NFM'].includes(d.mode));
+  check(flag(d.on)&&integer(d.radius,1,100)&&integer(d.budget,1,8)&&['all','2m','70cm'].includes(d.band)&&['all','FM','NFM','DMR'].includes(d.mode));
+  if(d.mode==='DMR'){
+   d.dmr=dmrSettings(d.dmr);
+   check(book.approved.some(s=>s.dmr?.network===d.dmr.network&&s.dmr.talkgroup===d.dmr.talkgroup));
+  }else d.dmr=null;
   check(['generic','bf','custom'].includes(radio.target));
   const devices={generic:null};
   for(const kind of ['bf','custom']){
@@ -151,7 +155,7 @@
   switching.restore(route.switching);
   region.using=r.using;region.custom=route.custom;$('regionRows').value=regionText();
   eqSaved.bf=p.radio.profiles.bf;eqSaved.custom=p.radio.profiles.custom;
-  Object.assign(disc,pick(p.discovery,['on','band','mode','budget','radius']),
+  Object.assign(disc,pick(p.discovery,['on','band','mode','budget','radius','dmr']),
    {device,book,file:book===discPractice?null:book,host:null,pending:null,result:null});
   showArea(e.area);selectBand(e.band);$('query').value=e.query;
   stars.clear();for(const id of e.stars)stars.add(id);

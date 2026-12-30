@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-018
+# Radio Loadout Atlas · ATL-019
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,90 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Model DMR voice coverage
+
+1. Start with **Route → Repeater discovery → Plan DMR coverage**. From the
+   default directory this opens **DMR practice · Texas**. The 15 fictional
+   records describe 12 sites. Three sites also have a second talkgroup.
+   Changing directories clears stars and turns off online map tiles.
+2. Choose **Practice · TG 91** or **Practice · TG 3100**. Leave **Any code**
+   and **Either slot** to permit different access settings along the drive.
+   To require a particular configuration, select a color code and time slot.
+   Atlas checks exact network and talkgroup matches before ranking candidates.
+3. Set **Radio RX** for the downlink and **Repeater RX** for the uplink.
+   Use whole numbers from −140 through −60 dBm. Both start at −116 dBm as
+   illustrative values. Use documented receiver data where available. The
+   repeater setting applies to every candidate in this analysis.
+4. Choose **Find repeaters**. The default **Generic** target skips hardware
+   checks. For your own limits choose **Target radio → Custom radio → DMR
+   only** and specify both frequency ranges, memory and power limits. The
+   analog BF-F8HP PRO profile excludes DMR sites.
+5. Scrub the route to see predicted receive power in both directions, color
+   code (CC), time slot (TS) and talkgroup (TG). Use **Map colors → DMR voice**
+   for the quality bands. **10 mi voice coverage** draws an 81 × 81 grid
+   around one modeled site using available terrain. The overlay makes no
+   terrain requests. Choose **Route only** to return to the drive.
+
+To see all four modeled bands on the included **Southlake → Dallas** drive,
+keep **Practice · TG 91** and change only **Repeater RX** to −90 dBm.
+This deliberately high threshold is a demonstration setting.
+
+### Read the prediction
+
+Atlas reuses the terrain, antenna, environmental loss and power calculations.
+For each direction it subtracts the corresponding receiver threshold from
+the predicted received power. The smaller of the two margins determines
+the voice band. The fade range accepts 2–20 dB in whole steps. With the
+default range of 6 dB the bands are
+
+| Weaker link margin | Display |
+| --- | --- |
+| At least 6 dB | Clear |
+| 3 dB to below 6 dB | Marginal |
+| 0 dB to below 3 dB | Breakup risk |
+| Below 0 dB | Below threshold |
+| Insufficient path data | Unknown |
+
+Changing the fade range moves the clear boundary and the halfway point.
+For example, a +7 dB link can show **Clear** and still miss the route's
++10 dB minimum. The route planner and channel switching keep their own
+minimums. The voice display follows the planned primary. In a known gap it
+shows the strongest in-range link among the modeled plan sites for diagnosis.
+If no channel qualifies anywhere, Atlas retains up to eight candidates for
+inspection without assigning channels. Missing coverage stays unknown.
+
+These are uncalibrated planning bands. Atlas does not estimate a bit error
+rate, simulate the codec, query network activity or check dynamic talkgroup
+activation, slot occupancy or permissions. Verify the details with the
+operator. GPS and simulation provide suggestions only.
+
+**Channel CSV** lists access details for each planned channel. **Itinerary
+CSV** identifies the primary configuration. **Samples CSV** adds voice site,
+quality and predicted power. Saved projects include the approved directory
+and DMR settings. Builder transfer and RX loadout export are disabled for
+DMR. No codeplug is produced.
+
+### Supply a DMR directory
+
+Choose **Download example JSON** with the DMR practice directory selected.
+Use **Import catalog** or the loopback directory setting below. Atlas accepts
+an Atlas-only `schema_version` of `2` with the same records array and review
+rules as [v1](repeater-directory.md). FM and NFM records remain unchanged.
+For each DMR configuration, give the row a unique ID, set `mode` to `DMR`,
+omit both tone fields or set them to null, and add this `dmr` object.
+
+```json
+{"network": "Practice", "talkgroup": 91, "color_code": 1, "slot": 1}
+```
+
+The network is a case-sensitive identifier of 1–32 ASCII characters.
+Start with a letter or digit. Subsequent characters may also be a dot,
+underscore or hyphen. Atlas accepts integer talkgroups 1–16777214, color
+codes 0–15 and slot 1 or 2. All four fields participate in duplicate
+detection. In a mixed directory explicitly choose **DMR** to plan a digital
+route. **FM + NFM** selects analog records only. The standalone directory
+CLI and Builder keep their existing catalog format.
 
 ## Try channel switching
 
@@ -250,14 +334,15 @@ device state are excluded.
 
 ## Use the independent repeater directory
 
-In **Explore → Directory**, choose **Import v1 catalog**, select a
+In **Explore → Directory**, choose **Import catalog**, select a
 [reviewed JSON file](repeater-directory.md) and choose **Use directory**.
 The file is read in the tab without uploading it. **Download example JSON**
 provides fictional data for testing. Atlas starts with practice sites and
 does not include a live listing service.
 
 To make a reviewed file available from the local development server instead,
-keep it outside the repository. In PowerShell run
+keep it outside the repository. For Atlas v2, omit the v1 CLI validation
+command and load the file through Atlas. In PowerShell run
 
 ```powershell
 $env:RADIO_LOADOUT_ATLAS = "1"
@@ -282,8 +367,8 @@ changes to the file.
   name, callsign, record ID or output in MHz. Results appear nearest first,
   100 at a time. A different search center leaves the station unchanged.
 - Select a site to inspect its sources and verification dates. Matching
-  callsign, coordinates, input and output frequencies, mode and both tones
-  produce one result. The latest verification wins, with the lowest record ID
+  callsign, coordinates, input and output frequencies, mode, tones and any DMR access
+  fields produce one result. The latest verification wins, with the lowest record ID
   breaking ties. All source references remain visible. Distinct sites with
   the same output carry a warning and can be compared before sending.
 - **Route → Settings** uses the same directory. Automatic discovery tests
@@ -296,7 +381,7 @@ changes to the file.
 
 ### What approval means
 
-Both paths check the full v1 catalog, up to 5 MiB and 10,000 records,
+Both paths check the full v1 or Atlas v2 catalog, up to 5 MiB and 10,000 records,
 before excluding pending and rejected rows. Duplicate IDs, future dates
 and missing verification dates on approved rows invalidate the file.
 Keep practice and actual listings in separate files. A failed import or
@@ -307,6 +392,8 @@ verify access, expire older dates or monitor live status. Confirm the
 source and operating details before use.
 
 ## Send channels to Builder
+
+Use analog sites only. A saved set containing DMR records cannot be sent.
 
 Start from **Builder → Atlas** to review against the channels and radio
 settings in that specific Builder tab. Keep both tabs open. When starting
@@ -406,6 +493,8 @@ The Atlas suite runs at 1440 × 1000 and 375 × 812 CSS pixels in each engine.
 It exercises navigation, draft preservation, offline defaults, map keyboard
 controls, downloads, confirmed restore, profile limits, terrain retry, merge cancellation,
 duplicate frequencies, storage failure rollback and concurrent edits.
+DMR tests cover access filters, both thresholds, the site overlay, CSV
+exports, profile exclusions, switching and project restore.
 Project tests cover reloads, directory snapshots, calibration, malformed
 files, radio limits, disabled storage, network settings and stale writes.
 Offline tests use intercepted requests with generated rasters to verify

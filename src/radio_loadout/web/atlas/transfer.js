@@ -61,6 +61,10 @@
     }
 
     function sendSites(chosen) {
+        if (chosen.some(site => site.mode === "DMR")) {
+            message("DMR planning records cannot be sent to Builder. Remove them from the selection first.");
+            return;
+        }
         const channels = chosen.map(site => ({
             name: site.site_name, receive_frequency_mhz: (site.output_hz / 1e6).toFixed(6),
             mode: site.mode, receive_only: true, transmit_frequency_mhz: "", tone_mode: "none",

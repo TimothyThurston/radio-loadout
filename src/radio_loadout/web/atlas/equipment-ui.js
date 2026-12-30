@@ -14,6 +14,7 @@ function eqValues(){
  return input;
 }
 function eqPreview(){
+ $('eqTones').disabled=$('eqMode').value==='DMR';
  const e=$('eqError');
  e.hidden=true;$('eqPreview').textContent='';
  try{
@@ -68,7 +69,7 @@ function eqRender(plan){
   notes.push('Modeled uplink capped below '+scan.requested+' W.');
  notes.push(target.kind==='bf'?'Documented pilot · verify firmware and names.':'Custom limits · verify on your radio.');
  $('eqNotes').textContent=notes.join(' ');
- $('eqSummary').textContent='Review loadout · '+(target.kind==='bf'?'Builder v2':'Builder v1');
+ $('eqSummary').textContent='Review loadout · '+(dmrActive()?'DMR planning':target.kind==='bf'?'Builder v2':'Builder v1');
  const box=$('eqList');box.replaceChildren();
  function entry(title,detail,excluded=false){
   const row=document.createElement('article'),b=document.createElement('b'),span=document.createElement('span');
@@ -76,12 +77,13 @@ function eqRender(plan){
   row.append(b,span);box.append(row);
  }
  plan.used.forEach(({site:s},i)=>entry(String(i+1).padStart(2,'0')+'  ·  '+names[i]+'  ·  '+mhz(s)+' MHz',
-  s.callsign+' · '+s.mode+' · '+watts[i]+' W modeled uplink'));
+  s.callsign+' · '+s.mode+(s.dmr?' · '+dmrLabel(s):'')+' · '+watts[i]+' W modeled uplink'));
  if(!plan.used.length)entry('No draft channels','No receive-only file will be generated.');
  for(const {site:s,reasons} of scan.rejected.slice(0,24))
   entry(s.callsign+' · '+reasons.join(', '),'RX '+mhz(s)+' / TX '+displayMHz(s.input_hz)+' MHz · '+s.mode,true);
  if(scan.rejected.length>24)entry('More exclusions','Save the radio review for the complete list.');
- entry('Receive-only draft','No transmit frequency, access tones or slot assignments are written. Save your existing Builder work before restoring.');
+ if(dmrActive())entry('DMR analysis','Review access in the Channel CSV. No codeplug or Builder transfer.');
+ else entry('Receive-only draft','No transmit frequency, access tones or slot assignments are written. Save your existing Builder work before restoring.');
 }
 $('eqReport').onclick=()=>{
  if(disc.on&&trip.plan?.equipment&&!trip.drawing)discDownload(equipmentReport(trip.plan,disc.result,rf.station),'Atlas-Radio-Review');

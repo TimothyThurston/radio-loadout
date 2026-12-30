@@ -1,7 +1,7 @@
 const stars=new Set();
 let band='all',savedOnly=false,selected=null,shown=[];
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-const tiny=s=>s.callsign+' · '+s.mode;
+const tiny=s=>s.callsign+' · '+s.mode+(s.dmr?' · TG '+s.dmr.talkgroup:'');
 const mi=s=>s.mi.toFixed(1)+' mi';
 const media=matchMedia('(max-width:780px)');
 const selectBand=value=>{
@@ -42,7 +42,7 @@ function drawDetail(){
  '<div class="detailHead band'+s.band+'"><div class="medal">'+icon('mast')+'</div><div><h2></h2><div class="sub">'+tiny(s)+' · '+mi(s)+' from <span class="centerName"></span></div></div></div>'+
  '<button class="saveAction" aria-pressed="'+saved+'">'+icon('star')+(saved?'Remove from saved':'Save repeater')+'</button>'+
  (s.sharedOutput||conflict(s,stars,exploreSites())?'<p class="warning">Another site shares '+mhz(s)+' MHz. Compare both before choosing a channel.</p>':'')+
- '<dl>'+[['Output · listen',mhz(s)+' MHz'],['Input',displayMHz(s.input_hz)+' MHz'],['Offset',((s.input_hz>s.output_hz)?'+':'')+displayMHz(s.input_hz-s.output_hz)+' MHz'],['Bearing from center',bearing(explorePoint(),s)],['Band',s.band==='2m'?'2 m':'70 cm'],['Input tone',tone(s.input_tone)],['Output tone',tone(s.output_tone)],['Site',s.latitude.toFixed(4)+'°, '+s.longitude.toFixed(4)+'°']].map(([key,val])=>'<dt>'+key+'</dt><dd>'+val+'</dd>').join('')+'</dl><p class="small"></p>';
+ '<dl>'+[['Output · listen',mhz(s)+' MHz'],['Input',displayMHz(s.input_hz)+' MHz'],['Offset',((s.input_hz>s.output_hz)?'+':'')+displayMHz(s.input_hz-s.output_hz)+' MHz'],['Bearing from center',bearing(explorePoint(),s)],['Band',s.band==='2m'?'2 m':'70 cm'],...(s.dmr?[['Network',s.dmr.network],['DMR access',dmrLabel(s)]]:[['Input tone',tone(s.input_tone)],['Output tone',tone(s.output_tone)]]),['Site',s.latitude.toFixed(4)+'°, '+s.longitude.toFixed(4)+'°']].map(([key,val])=>'<dt>'+key+'</dt><dd>'+val+'</dd>').join('')+'</dl><p class="small"></p>';
  detail.querySelector('h2').textContent=nameOf(s);
  detail.querySelector('.centerName').textContent=exploreLabel();
  detail.querySelector('p.small').textContent=siteSources(s);
@@ -51,9 +51,18 @@ function drawDetail(){
  const coverage=document.createElement('button');coverage.className='demo';coverage.textContent='Model RF coverage';coverage.onclick=()=>startRF(s.id);
  if(s.directory){
   coverage.textContent='Plan a route with this directory';
-  coverage.onclick=()=>startNetwork(true);
+  coverage.onclick=()=>{
+   if(s.dmr){
+    $('tripStyle').value='voice';
+    const {rx,site,fade}=disc.dmr||dmrDefaults;
+    Object.assign(disc,{on:true,mode:'DMR',band:'all',dmr:{...dmrDefaults,rx,site,fade,
+     network:s.dmr.network,talkgroup:s.dmr.talkgroup}});
+   }else if(disc.mode==='DMR')Object.assign(disc,{mode:'all',dmr:null});
+   startNetwork(true);
+  };
  }
  const send=document.createElement('button');send.id='sendSite';send.className='sendAtlas';send.textContent='Send repeater to Builder';
+ if(s.dmr){send.disabled=true;send.textContent='DMR · Planning only'}
  detail.querySelector('.saveAction').after(send,coverage,zoomBtn);
  detail.querySelector('.back').onclick=back;detail.querySelector('.saveAction').onclick=()=>toggle(s.id);
  detail.scrollTop=0;
@@ -65,6 +74,8 @@ function render(){
  $('directory').querySelector('h1').textContent=savedOnly?'Saved repeaters':'Explore repeaters';
  directoryHeading();
  const records=exploreSites();
+ $('sendSaved').disabled=records.some(s=>s.dmr&&stars.has(s.id));
+ if($('sendSaved').disabled)$('sendSaved').textContent='Saved set contains DMR · Planning only';
  const matches=results({zip:$('origin').value,radius:Number($('radius').value),query:$('query').value,mode:$('mode').value,band,savedOnly},stars,records,explorePoint());
  shown=matches.slice(0,exploreLimit);
  $('moreResults').hidden=matches.length<=shown.length;

@@ -13,17 +13,20 @@ function directoryRead(book,today=new Date().toISOString().slice(0,10)){
  const line=(v,n)=>typeof v==='string'&&v.trim().length&&[...v.trim()].length<=n&&!/[\r\n\0]/.test(v);
  const validTone=t=>t==null||(t.kind==='ctcss'&&only(t,['kind','frequency_hz'])&&Number.isFinite(t.frequency_hz)&&t.frequency_hz>50&&t.frequency_hz<300)||
   (t.kind==='dcs'&&only(t,['kind','code','polarity'])&&typeof t.code==='string'&&/^[0-7]{3}$/.test(t.code)&&['N','R'].includes(t.polarity));
- tripAssert(only(book,['schema_version','records'])&&book.schema_version===1&&Array.isArray(book.records)&&book.records.length<=10000,'Choose a Radio Loadout v1 catalog with at most 10,000 records.');
+ tripAssert(only(book,['schema_version','records'])&&[1,2].includes(book.schema_version)&&Array.isArray(book.records)&&book.records.length<=10000,'Choose a Radio Loadout v1 or Atlas v2 catalog with at most 10,000 records.');
  const ids=new Set(),approved=[];
  const fields='id callsign site_name source_ref latitude longitude band mode input_hz output_hz input_tone output_tone review_status last_verified_on'.split(' ');
  for(const [i,s] of book.records.entries()){
   const check=(ok,msg)=>tripAssert(ok,'Record '+(i+1)+' · '+msg);
-  check(only(s,fields),'Check the v1 record fields.');
+  const digital=book.schema_version===2&&s?.mode==='DMR';
+  check(only(s,digital?[...fields,'dmr']:fields),'Check the record fields.');
+  if(digital)check(dmrAccess(s.dmr)&&s.input_tone==null&&s.output_tone==null,
+   'Check DMR network, talkgroup, color code (0–15) and slot (1 or 2). Leave tones empty.');
   check(typeof s.id==='string'&&s.id.length<=48&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)&&!ids.has(s.id),'Use a unique lowercase ID.');ids.add(s.id);
   check(typeof s.callsign==='string'&&/^[A-Z0-9]{1,12}(?:[/][A-Z0-9]{1,6})?$/.test(s.callsign)&&line(s.site_name,32)&&line(s.source_ref,512),'Check callsign, site name and source.');
   check(bounded(s.latitude,-90,90)&&bounded(s.longitude,-180,180),'Check coordinates.');
   const freq=v=>Number.isInteger(v)&&(s.band==='2m'?bounded(v,144000000,148000000):s.band==='70cm'&&bounded(v,420000000,450000000));
-  check(freq(s.input_hz)&&freq(s.output_hz)&&s.input_hz!==s.output_hz&&['FM','NFM'].includes(s.mode),'Check band, mode and both frequencies in Hz.');
+  check(freq(s.input_hz)&&freq(s.output_hz)&&s.input_hz!==s.output_hz&&(digital||['FM','NFM'].includes(s.mode)),'Check band, mode and both frequencies in Hz.');
   check(validTone(s.input_tone)&&validTone(s.output_tone),'Check CTCSS or DCS tone fields.');
   const d=s.last_verified_on;
   check(['approved','pending','rejected'].includes(s.review_status)&&(d===null?s.review_status!=='approved':
@@ -36,7 +39,7 @@ function directoryRead(book,today=new Date().toISOString().slice(0,10)){
  tripAssert(approved.length,'No approved records. The current directory is unchanged.');
  tripAssert(approved.every(s=>s.practice===approved[0].practice),'Keep practice and non-practice records in separate files.');
  const unique=directoryUnique(approved);
- return {records:book.records.filter(s=>s.review_status==='approved'),approved:unique,practice:approved[0].practice,skipped:book.records.length-approved.length,
+ return {version:book.schema_version,records:book.records.filter(s=>s.review_status==='approved'),approved:unique,practice:approved[0].practice,skipped:book.records.length-approved.length,
   duplicates:approved.length-unique.length};
 }
 // Exact radio/site matches retain all source references. A shared output alone
@@ -46,7 +49,7 @@ function directoryUnique(records){
  const toneKey=t=>!t?null:t.kind==='ctcss'?[t.kind,t.frequency_hz]:[t.kind,t.code,t.polarity];
  for(const s of records){
   const key=JSON.stringify([s.rawCall,s.latitude,s.longitude,s.output_hz,s.input_hz,s.mode,
-   toneKey(s.input_tone),toneKey(s.output_tone)]);
+   toneKey(s.input_tone),toneKey(s.output_tone),s.dmr?.network,s.dmr?.talkgroup,s.dmr?.slot,s.dmr?.color_code]);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(s);
  }
@@ -68,7 +71,7 @@ function discoverRoute(...args){
  do{step=run.next()}while(!step.done);
  return step.value;
 }
-function* directoryScan(g,records,{radius,band,mode,device=null}){
+function* directoryScan(g,records,{radius,band,mode,dmr,device=null}){
  const blocks=[],matches=[],rejected=[];
  for(let i=0;i<g.legs.length;){
   const start=i;
@@ -79,6 +82,8 @@ function* directoryScan(g,records,{radius,band,mode,device=null}){
  for(const s of records){
   if(++checked%8===0)yield checked;
   if(s.review_status!=='approved'||(band!=='all'&&s.band!==band)||(mode!=='all'&&s.mode!==mode))continue;
+  // The existing combined filter covers analog modes only.
+  if(s.mode==='DMR'&&(mode!=='DMR'||!dmrMatches(s,dmr)))continue;
   let near=Infinity,mile=0;
   for(const b of blocks){
    if(distance(g.vertices[b.start],s)>Math.min(near,radius)+b.span+1e-8)continue;
@@ -175,6 +180,7 @@ function chooseDirectory(pool,samples,minimum,budget){
 }
 function directoryDraft(plan){
  tripAssert(plan.used.length>0,'No qualifying channels.');
+ tripAssert(!plan.used.some(c=>c.site.mode==='DMR'),'DMR plans are for analysis only. Use the channel CSV.');
  return equipmentDraft(plan,{format:'radio-loadout',version:1,channels:plan.used.map(({site:s})=>({
   name:s.site_name,receive_frequency_mhz:(s.output_hz/1e6).toFixed(6),receive_only:true,
   transmit_frequency_mhz:'',mode:s.mode,tone_mode:'none',

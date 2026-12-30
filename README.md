@@ -322,6 +322,13 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Choose **Route → Repeater discovery → Plan DMR coverage** to
+[model digital voice](docs/atlas.md#model-dmr-voice-coverage) with fictional
+Texas sites or an Atlas v2 catalog. Select a network and talkgroup, adjust
+receiver thresholds and inspect the predicted two-way voice quality.
+DMR plans support CSV review only for channel handoff. Builder transfer and
+radio programming remain unavailable for DMR.
+
 Use **Layers** or **Route → Offline maps & terrain** to
 [download a map area or route corridor](docs/atlas.md#download-offline-maps-and-terrain).
 Save the project separately and keep the local server running for offline use.

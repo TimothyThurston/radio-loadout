@@ -18,7 +18,7 @@ function setTrip(active){
  else{
   regionStop();trip.cursor=tripPoint()?.mile||0;trip.active=false;$('roadCredit').hidden=true;
   if(!tripInside(rf.rx)||trip.drawing)[rf.rx,rf.isZip]=trip.prior;
-  trip.drawing=null;trip.line='';trip.plan=null;gps.stop();
+  trip.drawing=null;trip.line='';trip.plan=null;dmrReset();gps.stop();
   $('tripDraw').textContent='Draw new';$('tripEdit').disabled=$('tripLoad').disabled=$('tripFlip').disabled=false;trip.samples=null;
   $('tripDrawing').hidden=$('tripRail').hidden=true;document.body.classList.remove('drawing');
  }
@@ -61,6 +61,10 @@ function tripRenderLine(){
   if(!bySite&&r.primary>=0){
    color=r.count>1?'#44e3b4':'#ffc75c';label=r.count>1?'Overlap':'One site';
   }
+  if(plan.dmr&&$('tripStyle').value==='voice'){
+   const grade=dmrPoint(r,plan.dmr.fade).grade;
+   color=grade.color;label=grade.name;
+  }
   keys.set(color,label);
   const last=runs.at(-1);
   if(last?.color===color)last.end=r.end;
@@ -86,10 +90,14 @@ function tripSelect(index,center=false){
  const r=tripPoint(),q=r.links[r.primary],backup=r.backup;
  rf.rx=r.xy;rf.isZip=false;regionPoint(r);
  $('tripSlider').value=trip.index;
- const title=q?tripCall(r.primary)+' · '+signed(q.score)+' dB':r.group==='gap'?'Coverage gap':'Unknown coverage';
+ const title=q?tripCall(r.primary)+' · '+signed(q.score)+' dB':r.group==='gap'?(p.dmr?'Below +'+p.minimum+' dB route minimum':'Coverage gap'):'Unknown coverage';
  const info=q?'↓ '+signed(q.dm)+' · ↑ '+signed(q.um)+' dB · '+(backup<0?'No backup':'Backup '+tripCall(backup)+(tripSites()[r.primary].output_hz===tripSites()[backup].output_hz?' (shared)':'')):
   r.group==='gap'?'No site clears '+p.minimum+' dB both ways':(regionNotes[r.reason]||'One or more paths unavailable');
  $('tripCurrent').innerHTML='<b>Mi '+tripDistance(r.mile)+' · '+title+'</b><span>'+info+'</span>';
+ if(p.dmr){
+  const voice=dmrReading(r);
+  $('tripCurrent').querySelector('span').textContent=voice+(q?' · ↓ '+signed(q.dm)+' / ↑ '+signed(q.um)+' dB':'');
+ }
  $('tripSlider').setAttribute('aria-valuetext',$('tripCurrent').textContent);
  $('tripCurrent').title=netCoords(r.xy);
  $('tripPrev').disabled=r.leg===0&&trip.index===0;
@@ -140,7 +148,7 @@ function tripListView(reset=true){
    button.dataset.site=row.index;icon.style.background=netColors[row.index];
    const alias=plan.equipment?.names[plan.used.indexOf(row)];
    title.textContent=alias&&alias!==row.site.callsign?alias+' · '+row.site.callsign:row.site.callsign;miles.textContent=mhz(row.site)+' MHz';
-   note.textContent=tripDistance(row.primary)+' mi primary · '+tripDistance(row.backup)+' mi backup'+(tripSites().some(s=>s!==row.site&&s.output_hz===row.site.output_hz)?' · Shared output':'');
+   note.textContent=(row.site.dmr?dmrLabel(row.site)+' · ':'')+tripDistance(row.primary)+' mi primary · '+tripDistance(row.backup)+' mi backup'+(tripSites().some(s=>s!==row.site&&s.output_hz===row.site.output_hz)?' · Shared output':'');
   }else{
    const a=row.primary;sample=row.first;button.dataset.leg=plan.points[sample].leg;
    icon.style.background=tripColor(a,row.status);
@@ -169,6 +177,8 @@ function tripReplan(){
  $('tripSlider').max=p.points.length-1;
  $('tripEnd').textContent=tripDistance(p.length)+' mi';
  $('tripPanel').querySelector('[data-tripfile="channels"]').disabled=!p.used.length;
+ $('voiceStyle').disabled=!dmrActive();
+ if(!dmrActive()&&$('tripStyle').value==='voice')$('tripStyle').value='site';
  gps.stop();discRender(p);tripRenderLine();tripListView();
 }
 async function updateTrip(reset=false,notice=''){
@@ -203,7 +213,8 @@ async function updateTrip(reset=false,notice=''){
   const grid=regionGrid(rf.dem,rf.cover,current);
   const requested=paramsFor(rf.station).stationWatts;
   const models=pool.map(site=>{
-   const p=paramsFor(rf.station,site);p.cover=grid;
+   const base=paramsFor(rf.station,site);
+   const p=site.dmr?dmrParameters(base,disc.dmr):base;p.cover=grid;
    if(site.regional)Object.assign(p,{watts:site.watts,tx:site.tx,upAdjust:0,downAdjust:0});
    if(scan&&disc.device)p.stationWatts=equipmentPower(site,disc.device,p.stationWatts);
    return {site,model:txModel(site,grid,p)};
@@ -236,7 +247,8 @@ function replaceTrip(geo,title,source,drive=null){
  updateTrip(true);fitTrip();
 }
 function tripDrawState(){
- const active=!!trip.drawing;$('roadOpen').disabled=active;gps.stop();
+ const active=!!trip.drawing;if(active)dmrReset();else if(trip.plan?.dmr){dmrReport(trip.plan);dmrReading(tripPoint())}
+ $('roadOpen').disabled=active;gps.stop();
  document.body.classList.toggle('drawing',active);
  $('tripDrawing').hidden=!active;$('tripRail').hidden=active||!trip.plan;
  $('tripDraw').textContent=active?'Cancel sketch':'Draw new';

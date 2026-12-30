@@ -71,6 +71,8 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
     assert "/atlas/files/projects.css" in paths
+    assert "/atlas/files/dmr.css" in paths
+    assert paths.index("/atlas/files/dmr.js") < paths.index("/atlas/files/discovery.js") < paths.index("/atlas/files/dmr-ui.js")
     assert page.headers["permissions-policy"] == "serial=(), geolocation=(self), usb=()"
     assert "/atlas/files/switching.css" in paths
     assert paths.index("/atlas/files/switching.js") < paths.index("/atlas/files/switching-ui.js") < paths.index("/atlas/files/tracking-ui.js")
@@ -137,3 +139,28 @@ def test_directory_revalidates_every_snapshot_with_no_partial_results(tmp_path):
     path.write_bytes(b" " * (5 * 1024 * 1024 + 1))
     assert client.get(endpoint).status_code == 503
     assert client.get("/atlas").status_code == 200
+
+
+def test_atlas_v2_directory_validates_digital_access_and_filters_review_status(tmp_path):
+    path = tmp_path / "dmr.json"
+    client = local(create_app(atlas_enabled=True, atlas_catalog_path=path))
+    first = repeater_pilot_fixture()["catalog"]["records"][0]
+    access = {"network": "Practice", "talkgroup": 91, "color_code": 0, "slot": 2}
+    digital = dict(first, id="digital", mode="DMR", input_tone=None, output_tone=None, dmr=access)
+
+    def fetch(records, version=2):
+        path.write_text(json.dumps({"schema_version": version, "records": records}))
+        return client.get("/atlas/directory")
+
+    response = fetch([first, digital, dict(digital, id="hidden", review_status="pending")])
+    assert response.status_code == 200
+    assert response.json()["excluded"] == 1
+    catalog = response.json()["catalog"]
+    assert catalog["schema_version"] == 2
+    assert len(catalog["records"]) == 2 and catalog["records"][1]["dmr"] == access
+    assert fetch([digital], version=1).status_code == 503
+    assert fetch([digital, digital]).status_code == 503
+    assert fetch([dict(digital, output_tone={"kind": "ctcss", "frequency_hz": 100})]).status_code == 503
+    for change in ({"slot": 3}, {"slot": True}, {"color_code": 16}, {"talkgroup": 0},
+                   {"network": "bad name"}, {"other": 1}):
+        assert fetch([first, dict(digital, dmr=access | change)]).status_code == 503

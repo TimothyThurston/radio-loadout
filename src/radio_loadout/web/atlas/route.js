@@ -165,5 +165,18 @@ function tripCSV(plan,list,profile,kind){
   for(const r of plan.points)rows.push([mi(r.mile),...ll(r),mi(r.start),mi(r.end),r.group,r.group==='unknown'?'':r.count,call(r.best),call(r.primary),call(r.backup),...r.links.flatMap(v=>[v?.dm??'',v?.um??'']),
    ...(!regional?[]:[Number.isFinite(r.ground)?r.ground.toFixed(1):'',r.land?.built.toFixed(4)??'',r.land?.trees.toFixed(4)??'',r.reason,list.filter((s,i)=>r.excluded[i]).map(s=>s.callsign).join(' ')])]);
  }
+ if(plan.dmr){
+  const d=plan.dmr;
+  common.push('network','talkgroup','radio_rx_dbm','repeater_rx_dbm','fade_db','filter_cc','filter_slot');
+  settings.push(d.network,d.talkgroup,d.rx,d.site,d.fade,d.cc<0?'any':d.cc,d.slot||'either');
+  header.push('color_code','time_slot');
+  if(kind==='samples')header.push('voice_site','voice_quality','down_dbm','up_dbm');
+  rows.forEach((row,i)=>{
+   const voice=kind==='samples'?dmrPoint(plan.points[i],d.fade):null;
+   const site=kind==='channels'?plan.used[i].site:list[voice?voice.index:plan.legs[i].primary];
+   row.push(site?.dmr?.color_code??'',site?.dmr?.slot??'');
+   if(voice)row.push(site?.callsign??'',voice.grade.name,voice.link?.down??'',voice.link?.up??'');
+  });
+ }
  return [[...common,...header],...rows.map(r=>[...settings,...r])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
 }

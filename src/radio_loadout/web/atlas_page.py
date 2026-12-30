@@ -3,15 +3,17 @@
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import Field, StringConstraints
 
 from radio_loadout import input_limits
 from radio_loadout.radio_settings import settings_catalog
-from radio_loadout.repeater_directory import SCHEMA_VERSION, validate_catalog
+from radio_loadout.repeater_directory import CatalogFields, RepeaterRecord, validate_catalog
 from radio_loadout.web.repeater_fixture import repeater_pilot_fixture
 
 ROOT = Path(__file__).with_name("atlas")
@@ -27,6 +29,42 @@ POLICY = (
     "https://photon.komoot.io/api/ https://router.project-osrm.org/route/v1/driving/; "
     "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )
+
+
+class DigitalAccess(CatalogFields):
+    network: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")]
+    talkgroup: Annotated[int, Field(ge=1, le=16_777_214)]
+    color_code: Annotated[int, Field(ge=0, le=15)]
+    slot: Annotated[int, Field(ge=1, le=2)]
+
+
+class DigitalRecord(RepeaterRecord):
+    mode: Literal["DMR"]
+    input_tone: None = None
+    output_tone: None = None
+    dmr: DigitalAccess
+
+
+def atlas_records(payload):
+    # Atlas v2 adds DMR only to this read-only workflow. Builder stays on v1.
+    if not isinstance(payload, dict) or payload.get("schema_version") != 2:
+        return validate_catalog(payload)
+    rows = payload.get("records")
+    if (type(payload["schema_version"]) is not int or set(payload) != {"schema_version", "records"}
+            or not isinstance(rows, list)):
+        raise ValueError("Invalid Atlas directory.")
+    records = []
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise TypeError("Invalid Atlas record.")
+        model = DigitalRecord if row.get("mode") == "DMR" else RepeaterRecord
+        record = model.model_validate(row)
+        if record.id in seen:
+            raise ValueError("Duplicate record ID.")
+        seen.add(record.id)
+        records.append(record)
+    return records
 
 
 def atlas_available(request: Request) -> bool:
@@ -66,11 +104,11 @@ def register_atlas(application: FastAPI, templates: Jinja2Templates, directory: 
             payload = json.loads(raw.decode("utf-8"))
             if isinstance(payload, dict) and isinstance(payload.get("records"), list) and len(payload["records"]) > 10000:
                 raise ValueError
-            records = validate_catalog(payload)
+            records = atlas_records(payload)
         except (OSError, ValueError, TypeError, RecursionError):
             raise HTTPException(status_code=503, detail="Local directory unavailable or invalid.", headers=headers) from None
         approved = [row.model_dump(mode="json") for row in records if row.review_status == "approved"]
-        return JSONResponse({"catalog": {"schema_version": SCHEMA_VERSION, "records": approved},
+        return JSONResponse({"catalog": {"schema_version": payload["schema_version"], "records": approved},
                              "excluded": len(records) - len(approved)}, headers=headers)
 
     @application.get("/atlas/files/{path:path}", include_in_schema=False)
