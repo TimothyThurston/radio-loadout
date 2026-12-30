@@ -13,7 +13,7 @@ export default {
     workers: 1,
     use: { ...config.use, actionTimeout: 30_000 },
     testDir: ".",
-    testMatch: ["**/atlas.pilot.mjs", "**/offline.atlas.mjs", "**/tracking.atlas.mjs", "**/switching.atlas.mjs", "**/dmr.atlas.mjs"],
+    testMatch: ["**/atlas.pilot.mjs", "**/offline.atlas.mjs", "**/tracking.atlas.mjs", "**/switching.atlas.mjs", "**/dmr.atlas.mjs", "**/itm.atlas.mjs"],
     outputDir: "../../test-results/atlas",
     webServer: {
         ...config.webServer,

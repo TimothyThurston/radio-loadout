@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-019
+# Radio Loadout Atlas · ATL-020
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,103 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Compare propagation models
+
+Open **Propagation** at the top of **Route**, **Coverage** or **Network**.
+Choose **Longley–Rice · NTIA ITM** and **Apply model**. The choice applies
+across all three views, including DMR plans. Changes recalculate results and
+stop active GPS tracking or simulation. Choose **Atlas · Single knife edge**
+to return to the default. Existing projects reopen with the original model.
+New projects retain the selected model and its settings.
+
+### A two-minute example
+
+1. Start with the included Southlake → Dallas route and default radio
+   settings. Select ITM and set **Reliability** to 90%. Leave confidence
+   at 50% and apply. Scroll to **Two-way coverage comparison**.
+2. On this fictional 29.66 mi drive the reference run predicted 23.80 mi
+   meeting the +10 dB minimum with ITM and 29.66 mi with Atlas. The two
+   calculations use the same selected sites and known samples. Changing
+   the active model can also change the sites selected by discovery.
+3. Open **Coverage** and click the map to move the station. **Path loss
+   comparison** shows downlink and uplink losses before antenna, power
+   and local environment adjustments. A positive ITM − Atlas value means
+   ITM predicts a weaker signal. Inspect the propagation mechanism,
+   terrain irregularity and surface refractivity next to the comparison.
+4. Open **Network** to compare the best two-way margin at the marker.
+   Each model can choose a different winner among the same sites.
+
+### Settings and interpretation
+
+| Input | Starting value | Meaning |
+| --- | --- | --- |
+| Radio climate | Continental temperate | One of seven statistical climate regions |
+| Sea-level refractivity | 301 N-units | Sea-level reduced refractivity used to compute effective Earth curvature |
+| Polarization | Vertical | Orientation used for ground reflection |
+| Relative permittivity | 15 | Ground dielectric property |
+| Conductivity | 0.005 S/m | Ground electrical conductivity |
+| Reliability | 50% | Time percentage used for the loss prediction |
+| Confidence | 50% | Percentage across situations for that time percentage |
+
+These are illustrative planning assumptions. Select values appropriate to
+the path. A 90% reliability input does **not** establish 90% measured uptime
+or a 90% chance of making a contact. The model uses static climate inputs
+and has no live weather, interference or receiver traffic data.
+
+Atlas samples the same great-circle terrain approximation in both models,
+at equal intervals of at most 100 m. ITM gets the uncurved ground elevations
+and terminal heights above ground. The return path reverses the elevations,
+swaps heights and uses the repeater input frequency. ITM point-to-point
+confidence/reliability mode uses mobile variability with location variability
+eliminated (`mdvar = 12`). ITM calculates the complete basic transmission
+loss including free space, diffraction and troposcatter where applicable.
+
+The station power, antenna, feedline and local environmental calculations
+are shared. The Atlas environmental adjustment still uses the original
+edge geometry to estimate clutter credit. ITM replaces the original path
+loss once. The terrain chart and Fresnel clearance retain the 4/3-Earth
+Atlas geometry for comparison. Their edge marker is independent of the
+ITM propagation mechanism. Field notebook adjustments are specific to
+Atlas and remain saved but inactive under ITM.
+
+Atlas treats paths shorter than 1 km, missing terrain, invalid results and
+model errors as unknown in ITM mode. Unknown mileage is excluded from both
+sides of the route comparison. ITM warnings retain usable results. Coverage
+identifies the warning type, and Route reports the distance where any
+compared link carries a warning. Review those assumptions before relying on
+a prediction. See the [NTIA warning flags](https://github.com/NTIA/itm/blob/62168e686e8af4a234cf3f8067d80b543a5d52ef/include/Warnings.h)
+for the numeric masks in the exports.
+
+The profile CSV preserves each model's loss and each direction's warnings.
+Network and route CSV files identify applied ITM settings. Station and
+route sample CSVs include comparison margins and combined flags. The
+browser loads the local WebAssembly module on first use. Keep the local
+server running for offline planning. A failed module load leaves the prior
+model in place. The default mode works without WebAssembly.
+
+### Verify or rebuild ITM
+
+The repository includes a ready-to-use module. The [NTIA source and
+release notice](../src/radio_loadout/web/atlas/ATTRIBUTION.md#longleyrice-propagation)
+identify the upstream revision and modifications. The optional rebuild
+uses Zig 0.13.0 on Linux and a clean NTIA checkout. The builder verifies
+the combined source digest before compilation.
+
+```sh
+git clone https://github.com/NTIA/itm.git ../ntia-itm
+git -C ../ntia-itm checkout --detach 62168e686e8af4a234cf3f8067d80b543a5d52ef
+python scripts/itm/build.py ../ntia-itm --output /tmp/atlas-itm.wasm
+cmp /tmp/atlas-itm.wasm src/radio_loadout/web/atlas/itm.wasm
+node --test tests/js/atlas_itm.test.mjs
+npx playwright test --config tests/e2e/playwright.atlas.config.mjs itm.atlas
+```
+
+The five [NTIA examples](https://github.com/NTIA/itm/tree/62168e686e8af4a234cf3f8067d80b543a5d52ef)
+in `tests/js/fixtures/itm` use terrain profiles from `pfls.csv` and expected
+losses from `p2p.csv`. The tests require agreement within 0.005 dB, covering
+line of sight, diffraction and troposcatter. Agreement with the model is
+separate from field validation.
 
 ## Model DMR voice coverage
 

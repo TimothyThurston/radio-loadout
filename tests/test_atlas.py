@@ -24,7 +24,7 @@ def assert_hidden(client):
         assert response.status_code == 200
         assert "/atlas" not in response.text
         assert "atlas-review" not in response.text
-    for path in ("/atlas", "/atlas/files/atlas.css", "/atlas/files/dfw-dem.gz", "/static/atlas/dfw-dem.gz"):
+    for path in ("/atlas", "/atlas/files/atlas.css", "/atlas/files/itm.wasm", "/atlas/files/dfw-dem.gz", "/static/atlas/dfw-dem.gz"):
         assert client.get(path).status_code == 404
 
 
@@ -59,7 +59,7 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     page = client.get("/atlas")
     assert page.status_code == 200
     assert page.headers["cache-control"] == "no-store"
-    assert "script-src 'self';" in page.headers["content-security-policy"]
+    assert "script-src 'self' 'wasm-unsafe-eval';" in page.headers["content-security-policy"]
     assert page.headers["referrer-policy"] == "no-referrer"
     payload = json.loads(re.search(r'id="atlas-data">(.*?)</script>', page.text)[1])
     assert payload["sites"] == repeater_pilot_fixture()["catalog"]["records"]
@@ -71,6 +71,12 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     assert "/atlas/files/bootstrap.js" in paths
     assert "/atlas/files/atlas.css" in paths
     assert "/atlas/files/projects.css" in paths
+    assert "/atlas/files/itm.css" in paths
+    assert paths.index("/atlas/files/itm.js") < paths.index("/atlas/files/radio.js")
+    assert paths.index("/atlas/files/itm-ui.js") < paths.index("/atlas/files/ui.js")
+    binary = client.get("/atlas/files/itm.wasm")
+    assert binary.content.startswith(b"\0asm")
+    assert "'unsafe-eval'" not in page.headers["content-security-policy"]
     assert "/atlas/files/dmr.css" in paths
     assert paths.index("/atlas/files/dmr.js") < paths.index("/atlas/files/discovery.js") < paths.index("/atlas/files/dmr-ui.js")
     assert page.headers["permissions-policy"] == "serial=(), geolocation=(self), usb=()"

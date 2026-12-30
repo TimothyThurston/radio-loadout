@@ -17,7 +17,7 @@
   const d=trip.drive;
   const [receiver,isZip]=trip.active?trip.prior:[rf.rx,rf.isZip];
   return {
-   format:'radio-loadout-atlas',version:1,name,mode:projectMode(),
+   format:'radio-loadout-atlas',version:1,name,mode:projectMode(),propagation:activeITM,
    choices:values(selects,k=>$(k).value),checks:values(checks,k=>$(k).checked),
    map:{style,netAlpha:+$('netAlpha').value,alpha:+$('alpha').value,manual:view.auto?null:[view.x,view.y,scale]},
    explore:{area:exploreArea,query:$('query').value,band,stars:[...stars],savedOnly,selected:selected?.id??null},
@@ -100,6 +100,7 @@
   check(named(p.name)&&['Route','Coverage','Network','Explore'].includes(p.mode));
   for(const id of selects)check([...$(id).options].some(o=>o.value===p.choices[id]));
   for(const id of checks)check(flag(p.checks[id]));
+  p.propagation=p.propagation==null?null:itmSettings(p.propagation);
   const {map,explore:e,discovery:d,radio,network:n}=p;
   check(Object.hasOwn(credits,map.style)&&typeof map.style==='string'&&integer(map.alpha,0,85)&&integer(map.netAlpha,0,90));
   const v=map.manual;
@@ -136,7 +137,7 @@
   $('network').checked=false;resetTiles();layers(false);
   if(rf.on)leaveRF();
   rf.job++;disc.job++;regionStop();
-  rf.cache.clear();netState.cache.clear();
+  applyPropagation(p.propagation);rf.cache.clear();netState.cache.clear();
   Object.assign(notebook,field,{dirty:false,page:'measure'});
   fieldNotice();$('fieldRows').replaceChildren();$('fieldFilter').checked=false;
   Object.assign(rf,pick(c,['mode','station','stations','repeaters','isZip']),
@@ -211,7 +212,9 @@
   review('Open project','Open “'+p.name+'”?',p.mode+' · '+p.route.title+' · '+count+' · '+p.explore.stars.length+
    ' starred · '+field.rows.length+' readings · '+field.enabled.size+' active corrections',
    'This replaces unsaved work in this tab, including your notebook. Online tiles turn off. Coverage is recalculated using available terrain.',
-   ()=>{
+   async()=>{
+    if(p.propagation)await loadITM();
+    if(!dialog.open)return;
     const before=decode(JSON.stringify(capture('Previous workspace'))),dirty=notebook.dirty;
     try{restore(decoded)}catch(error){restore(before);notebook.dirty=dirty;throw error}
     current=p.name;dialog.close();

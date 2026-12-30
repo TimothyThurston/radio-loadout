@@ -42,6 +42,10 @@ REQUIRED_ASSETS = {
     "radio_loadout/web/atlas/switching.js",
     "radio_loadout/web/atlas/switching-ui.js",
     "radio_loadout/web/atlas/switching.css",
+    "radio_loadout/web/atlas/itm.js",
+    "radio_loadout/web/atlas/itm-ui.js",
+    "radio_loadout/web/atlas/itm.css",
+    "radio_loadout/web/atlas/itm.wasm",
     "radio_loadout/web/atlas/dmr.js",
     "radio_loadout/web/atlas/dmr-ui.js",
     "radio_loadout/web/atlas/dmr.css",
@@ -85,7 +89,7 @@ def source_payload(root: Path) -> dict[str, bytes]:
             }
             or relative.startswith("radio_loadout/web/static/") and filename.suffix in {".js", ".css", ".json"}
             or (relative.startswith("radio_loadout/web/atlas/")
-                and filename.suffix in {".js", ".css", ".json", ".gz", ".png", ".jpeg", ".md"})
+                and filename.suffix in {".js", ".css", ".json", ".gz", ".wasm", ".png", ".jpeg", ".md"})
             or relative.startswith("radio_loadout/web/templates/") and filename.suffix == ".html"
         ):
             continue
@@ -162,6 +166,7 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
                          "LICENSE", "COPYRIGHT", "CONTRIBUTING.md", ".gitattributes",
                          "CHANGELOG.md", "SUPPORT.md", "SECURITY.md",
                          "scripts/certifi-source-manifest.json",
+                         "scripts/itm/bridge.cpp", "scripts/itm/freestanding.hpp",
                          "tests/js/serial-lab/lab.html", "tests/js/serial-lab/lab.css"}
     gpx_fixtures = {
         "tests/e2e/fixtures/fictional-dfw-east.gpx",

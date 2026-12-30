@@ -20,7 +20,12 @@ function networkTrace(model,x,y){
  const path=pathModel(model,x,y);
  if(!path)return null;
  const {dm,um,down,up}=linkReadings(model.p,path);
- return {dm,um,down,up,mi:path.mi,score:Math.min(dm,um)};
+ const link={dm,um,down,up,mi:path.mi,score:Math.min(dm,um)};
+ if(path.itm){
+  link.classicScore=Math.min(dm+path.loss-path.classic,um+path.upLoss-path.upClassic);
+  link.itmFlags=path.itm.down.flags|path.itm.up.flags;
+ }
+ return link;
 }
 function networkLayer(foot,model){
  const {size,mask,xy}=foot;
@@ -88,28 +93,32 @@ function networkColor(mode,combined,k,n){
 }
 function networkLayerKey(foot,site,id,p){
  return JSON.stringify([foot.center,foot.radius,foot.size,site.latitude,site.longitude,site.input_hz,site.output_hz,
-  fieldSnapshot(site,id,p),p.downAdjust,p.upAdjust]);
+  fieldSnapshot(site,id,p),p.itm,p.downAdjust,p.upAdjust]);
 }
 function netPointCSV(result,xy,models,profile,minimum){
  const ll=coords(...xy).map(v=>v.toFixed(8));
  const records=[['station_lat','station_lon','profile','minimum_db','status','rank','site_id','source','site_lat','site_lon','down_hz','up_hz','distance_mi','down_dbm','up_dbm','down_margin_db','up_margin_db','two_way_margin_db','qualifies','best_qualifying_site','down_offset_db','up_offset_db','applied_setup_json']];
+ const config=models[0]?.model.p.itm;
+ if(config)records[0].push(...Object.keys(itmColumns(config)),'atlas_margin_db','itm_flags');
  result.rows.forEach(({site:s,i,link:r},index)=>{
   const p=models[i].model.p;
   records.push([...ll,profile,minimum,result.group,r?index+1:'',s.id,s.local?'local':'practice',s.latitude,s.longitude,s.output_hz,s.input_hz,
    ...[r?.mi,r?.down,r?.up,r?.dm,r?.um,r?.score].map(v=>v??''),r?+(r.score>=minimum):'',result.complete?+(i===result.winner&&!!result.count):'',
    p.downAdjust??0,p.upAdjust??0,'"'+JSON.stringify(fieldSnapshot(s,profile,p)).replaceAll('"','""')+'"']);
+  if(config)records.at(-1).push(...Object.values(itmColumns(config)),r?.classicScore??'',r?.itmFlags??'');
  });
  return records.map(row=>row.join(',')).join('\r\n');
 }
-function netGridCSV(foot,combined,sites,layers,profile){
+function netGridCSV(foot,combined,sites,layers,profile,config=null){
+ const options=config?itmColumns(config):{};
  const {size,mask,xy}=foot,{count,winner,best,minimum}=combined;
- const records=[['latitude','longitude','profile','minimum_db','status','qualifying_sites','best_qualifying_site','best_margin_db',...sites.map(s=>s.id+'_margin_db')].join(',')];
+ const records=[['latitude','longitude','profile','minimum_db','status','qualifying_sites','best_qualifying_site','best_margin_db',...sites.map(s=>s.id+'_margin_db'),...Object.keys(options)].join(',')];
  for(let k=0;k<mask.length;k++){
   if(!mask[k])continue;
   const known=Number.isFinite(best[k]);
   const status=!known?'unknown':!count[k]?'gap':count[k]===1?'single':'overlap';
   records.push([...coords(...xy(k%size,Math.floor(k/size))).map(x=>x.toFixed(8)),profile,minimum,status,known?count[k]:'',sites[winner[k]]?.id??'',known?best[k]:'',
-   ...layers.map(l=>Number.isFinite(l.scores[k])?l.scores[k]:'')].join(','));
+   ...layers.map(l=>Number.isFinite(l.scores[k])?l.scores[k]:''),...Object.values(options)].join(','));
  }
  return records.join('\r\n');
 }

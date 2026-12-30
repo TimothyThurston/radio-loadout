@@ -11,11 +11,17 @@ const fieldStamp=()=>{
  return new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
 };
 function withCorrection(p,profile=rf.station,site=rf.site){
+ if(p.itm)return {...p,downAdjust:0,upAdjust:0};
  const config=fieldSnapshot(site,profile,p);
  const get=dir=>notebook.enabled.get(fieldKey(config,dir))??0;
  return {...p,downAdjust:get('down'),upAdjust:get('up')};
 }
 function fieldBadge(){
+ if(rf.p.itm){
+  rf.fieldDots=[];$('fieldMapKey').hidden=$('fieldActive').hidden=true;
+  $('fieldLabel').textContent='Switch to Atlas to use field corrections';
+  return;
+ }
  const c=fieldSetup(),keys=['down','up'].map(d=>fieldKey(c,d));
  rf.fieldDots=notebook.rows.filter(r=>keys.includes(r.key));
  const n=rf.fieldDots.length;

@@ -48,6 +48,7 @@ radio_loadout = [
     "web/atlas/*.css",
     "web/atlas/*.json",
     "web/atlas/*.gz",
+    "web/atlas/itm.wasm",
     "web/atlas/assets/*.jpeg",
     "web/atlas/assets/*.png",
 ]

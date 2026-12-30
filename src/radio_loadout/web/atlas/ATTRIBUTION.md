@@ -38,3 +38,29 @@ described above.
 
 - Streets uses USGS The National Map, USGSTopo, with optional dark styling. Terrain uses USGS 3DEP shaded relief with contrast enhancement and a faint topographic reference at overview scale. Aerial uses USDA and USGS The National Map orthoimagery. See https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map and https://basemap.nationalmap.gov/arcgis/rest/services . Individual bundled map tile source URLs are listed in credits.json. Images were retrieved on 2026-12-27. Publication dates vary.
 - Satellite uses EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH https://eox.at (Contains modified Copernicus Sentinel data 2016 & 2017). The original mosaic is provided under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Atlas adjusts display brightness and adds overlays. The app requests these images on demand. None are included in the package.
+
+## Longley–Rice propagation
+
+The National Telecommunications and Information Administration (NTIA)
+developed [ITS ITM](https://github.com/NTIA/itm/tree/62168e686e8af4a234cf3f8067d80b543a5d52ef).
+Atlas uses the point-to-point implementation from revision
+`62168e686e8af4a234cf3f8067d80b543a5d52ef` and NTIA's five example profiles
+and predictions. On December 29, 2026, Radio Loadout adapted the implementation
+for WebAssembly, replacing Windows exports, standard-library complex
+arithmetic and dynamic residual storage with a freestanding interface, fixed
+buffers and equivalent rank selection. Atlas supplies browser math functions
+and a two-direction interface. NTIA has not validated this adaptation.
+
+SOFTWARE DISCLAIMER / RELEASE
+
+This software was developed by employees of the National Telecommunications and Information Administration (NTIA), an agency of the Federal Government and is provided to you as a public service.  Pursuant to Title 17 United States Code Section 105, works of NTIA employees are not subject to copyright protection within the United States.
+
+The software is provided by NTIA “AS IS.”  NTIA MAKES NO WARRANTY OF ANY KIND, EXPRESS, IMPLIED OR STATUTORY, INCLUDING, WITHOUT LIMITATION, THE IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT AND DATA ACCURACY. NTIA does not warrant or make any representations regarding the use of the software or the results thereof, including but not limited to the correctness, accuracy, reliability or usefulness of the software.
+
+To the extent that NTIA holds rights in countries other than the United States, you are hereby granted the non-exclusive irrevocable and unconditional right to print, publish, prepare derivative works and distribute the NTIA software, in any medium, or authorize others to do so on your behalf, on a royalty-free basis throughout the World.
+
+You may improve, modify, and create derivative works of the software or any portion of the software, and you may copy and distribute such modifications or works. Modified works should carry a notice stating that you changed the software and should note the date and nature of any such change.
+
+You are solely responsible for determining the appropriateness of using and distributing the software and you assume all risks associated with its use, including but not limited to the risks and costs of program errors, compliance with applicable laws, damage to or loss of data, programs or equipment, and the unavailability or interruption of operation. This software is not intended to be used in any situation where a failure could cause risk of injury or damage to property.
+
+Please provide appropriate acknowledgments of NTIA’s creation of the software in any copies or derivative works of this software.

@@ -5,7 +5,7 @@ const profileNames={handheld:'Handheld',mobile:'Mobile',base:'Base station'};
 const gear={stations:{},sites:{}};
 const stationGear=id=>gear.stations[id]||factoryAntenna(id);
 const siteGear=(site=rf.site)=>gear.sites[site.id]||factoryAntenna('site');
-const paramsFor=(id,site=rf.site)=>withCorrection({env:activeEnvironment,cover:rf.cover,...repeaterDefaults,...rf.repeaters[site.id],...stationProfiles[id],...rf.stations[id],
+const paramsFor=(id,site=rf.site)=>withCorrection({itm:activeITM,env:activeEnvironment,cover:rf.cover,...repeaterDefaults,...rf.repeaters[site.id],...stationProfiles[id],...rf.stations[id],
  system:antennaSystem(site,stationGear(id),siteGear(site))},id,site);
 const fmtHz=displayMHz;
 const different=(a,b)=>Object.keys(b).some(k=>a[k]!==b[k]);
@@ -127,7 +127,7 @@ async function updateModel(){
  $('dataNotice').textContent=site.local?'Local settings · Unverified prediction':'Synthetic data · Not for on-air use';
  $('fixtureTag').textContent=site.local?'Local site':'Demo sites';
  $('envBtn').disabled=$('fieldBtn').disabled=true;showEnvironment();fieldBadge();
- const key=[site.id,radius,p.tx,p.rx,envKey(p.env)].join('/');
+ const key=[site.id,radius,p.tx,p.rx,envKey(p.env),JSON.stringify(p.itm)].join('/');
  rf.boundary=ring([site.latitude,site.longitude],radius);rf.point=null;rf.tx=null;
  $('rfReading').hidden=true;$('rfBubble').hidden=true;
  $('rfMeta').textContent=site.callsign+' · '+site.mode+' · ↓ '+mhz(site)+' / ↑ '+fmtHz(site.input_hz)+' MHz';
@@ -137,7 +137,7 @@ async function updateModel(){
  report('Reading terrain and land cover…');
  try{
   await unpackTerrain();if(token!==rf.job)return;
-  p.cover=rf.cover;rf.tx=txModel(site,rf.dem,p);readPath();$('envBtn').disabled=$('fieldBtn').disabled=false;
+  p.cover=rf.cover;rf.tx=txModel(site,rf.dem,p);readPath();$('envBtn').disabled=false;$('fieldBtn').disabled=!!p.itm;
   if(!rf.grid){
    const g=rfGrid(rf.tx,radius);
    let tick=performance.now();
@@ -152,7 +152,7 @@ async function updateModel(){
    rf.grid=g;rf.cache.set(key,g);
    if(rf.cache.size>4)rf.cache.delete(rf.cache.keys().next().value);
   }
-  report(rf.point?'':'Pick a station within the terrain grid at least 64 m from the repeater.');recolor();paint();
+  report(rf.point?'':pathUnavailable());recolor();paint();
  }catch(err){
   if(token!==rf.job)return;
   report('Coverage unavailable. Open this file in an up-to-date browser with gzip decompression support.');
@@ -185,16 +185,20 @@ function profile(r){
  }
  $('profile').innerHTML=svg+'<text x="5" y="130">m</text><text x="38" y="130">Site</text><text x="330" y="130" text-anchor="end">'+r.mi.toFixed(1)+' mi · Station</text>';
 }
+function pathUnavailable(){
+ return activeITM?'ITM unavailable here. Use a complete path of at least 1 km, or switch to Atlas.':
+  'Pick a station within the terrain grid at least 64 m from the repeater.';
+}
 function readPath(){
  const r=rf.point=pathModel(rf.tx,...rf.rx,true);
  $('rfReading').hidden=!r;$('rfBubble').hidden=true;
- if(!r){report('Pick a station within the terrain grid at least 64 m from the repeater.');return}
+ if(!r){report(pathUnavailable());return}
  if(rf.grid)report('');
  const [lat,lon]=coords(...rf.rx),v=linkReadings(rf.p,r);
  $('rxTitle').textContent=rf.isZip?'Station · '+$('origin').value:'Map station';
  $('toZip').hidden=rf.isZip;
  $('rxMeta').textContent=r.mi.toFixed(1)+' mi · '+bearing(rf.tx.ll,{latitude:lat,longitude:lon})+' from repeater'+(r.mi>+$('rfRadius').value?' · Beyond shading':'');
- renderAntennaReadings(r);renderEnvironment(r);
+ renderAntennaReadings(r);renderEnvironment(r);itmCompare(r);
  const result=twoWayNames[v.kind];
  $('verdict').textContent=result;
  $('linkCard').style.setProperty('--result',twoColors[v.kind]);
@@ -202,7 +206,9 @@ function readPath(){
  const row=(name,hz,power,m)=>'<tr><th>'+name+' <span>'+fmtHz(hz)+'</span></th><td>'+power.toFixed(1)+' dBm</td><td style="color:'+marginColors[marginClass(m)]+'">'+signed(m)+' dB</td></tr>';
  $('linkBody').innerHTML=row('↓ Down',rf.site.output_hz,v.down,v.dm)+row('↑ Up',rf.site.input_hz,v.up,v.um);
  $('comparison').innerHTML=Object.keys(stationProfiles).map(id=>{
-  const p=paramsFor(id),q=id===rf.station?v:linkReadings(p,pathModel(txModel(rf.site,rf.dem,p),...rf.rx));
+  const p=paramsFor(id),path=id===rf.station?r:pathModel(txModel(rf.site,rf.dem,p),...rf.rx);
+  if(!path)return '<tr><th>'+profileNames[id]+'</th><td colspan="3">Unknown</td></tr>';
+  const q=id===rf.station?v:linkReadings(p,path);
   return '<tr'+(id===rf.station?' class="current"':'')+'><th>'+profileNames[id]+'</th><td>'+signed(q.dm)+'</td><td>'+signed(q.um)+'</td><td style="color:'+twoColors[q.kind]+'">'+twoWayNames[q.kind]+'</td></tr>';
  }).join('');
  $('rfBubble').textContent=result+' · ↓ '+signed(v.dm)+' / ↑ '+signed(v.um)+' dB';
@@ -210,13 +216,15 @@ function readPath(){
  const blocked='Terrain rises '+(-r.clear).toFixed(1)+' m above the direct path.';
  const clear=Math.min(r.zone,r.upZone)<.6?'Direct path clear. Terrain enters a 60% Fresnel zone.':'At least 60% of both first Fresnel zones is clear.';
  $('pathHint').textContent=(r.obscured?blocked:clear)+(Math.max(r.dif,r.upDif)>0?' Dominant edge at '+(r.points[r.edge].d/metrePerMile).toFixed(1)+' mi from the repeater.':'');
+ $('pathBudget').hidden=!!r.itm;
+ if(r.itm)$('pathHint').textContent+=' Clearance and edge markers use Atlas geometry for comparison.';
  $('lossRows').innerHTML=[['Downlink',r.free,r.dif],['Uplink',r.upFree,r.upDif]].map(([label,f,d])=>'<tr><th>'+label+'</th><td>'+f.toFixed(2)+'</td><td>'+d.toFixed(2)+'</td></tr>').join('');
  profile(r);
 }
 function setRX(xy,isZip=false){
  if(!rf.tx||!rf.on)return;
  if(!Number.isFinite(elevation(rf.dem,...xy))||Math.hypot(xy[0]-rf.tx.x,xy[1]-rf.tx.y)<.041){
-   report('Station unchanged. Pick a point inside the terrain grid and at least 64 m from the repeater.');return;
+   report('Station unchanged. '+pathUnavailable());return;
  }
  rf.rx=xy;rf.isZip=isZip;readPath();paint();
 }
@@ -224,7 +232,14 @@ function exportProfile(){
  const r=rf.point;if(!r)return;
  const p=rf.p,v=linkReadings(p,r);
  const hardware={source:rf.site.local?'local':'practice',site_lat:rf.site.latitude,site_lon:rf.site.longitude,down_raw_dbm:(v.down-p.downAdjust).toFixed(4),up_raw_dbm:(v.up-p.upAdjust).toFixed(4),down_adjustment_db:p.downAdjust,up_adjustment_db:p.upAdjust,...envExport(r,p.env),...antennaCSV('site',endpointReport(p.system.repeater,r.siteAz)),...antennaCSV('station',endpointReport(p.system.station,r.stationAz))};
+ if(r.itm)Object.assign(hardware,itmColumns(p.itm),{itm_down_db:r.loss,itm_up_db:r.upLoss,
+  itm_down_mode:r.itm.down.mode,itm_up_mode:r.itm.up.mode,itm_delta_h_m:r.itm.down.deltaH,
+  itm_surface_n:r.itm.down.ns,itm_down_flags:r.itm.down.flags,itm_up_flags:r.itm.up.flags,
+  atlas_down_db:r.classic,atlas_up_db:r.upClassic});
  const columns=['site','profile','station_lat','station_lon','down_hz','up_hz','site_w','station_w','site_agl_m','station_agl_m',...Object.keys(hardware),'site_limit_dbm','station_limit_dbm','down_fspl_db','up_fspl_db','down_diffraction_db','up_diffraction_db','down_received_dbm','up_received_dbm','down_margin_db','up_margin_db','classification','distance_from_site_m','terrain_m','bulge_m','path_m','down_fresnel_m','up_fresnel_m','clearance_m'];
+ if(r.itm)for(const name of ['down_fspl_db','up_fspl_db','down_diffraction_db','up_diffraction_db']){
+  columns[columns.indexOf(name)]='atlas_'+name;
+ }
  const fixed=[rf.site.id,rf.station,...coords(...rf.rx).map(v=>v.toFixed(6)),rf.site.output_hz,rf.site.input_hz,p.watts,p.stationWatts,p.tx,p.rx,...Object.values(hardware),p.siteThreshold,p.threshold,...[r.free,r.upFree,r.dif,r.upDif,v.down,v.up,v.dm,v.um].map(x=>x.toFixed(4)),twoWayNames[v.kind]];
  const rows=r.points.map(pt=>[...fixed,...[pt.d,pt.h,pt.b,pt.line,pt.r,pt.r*r.upRadiusScale,pt.line-pt.h-pt.b].map(v=>v.toFixed(3))].join(','));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[columns.join(','),...rows].join('\r\n')],{type:'text/csv'}));a.download='Atlas-'+rf.site.callsign+'-'+rf.station+'-environment.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);

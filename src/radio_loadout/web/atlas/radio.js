@@ -76,6 +76,12 @@ function pathModel(tx,x,y,profile=false){
  const [mx,my]=pointAt(ll,siteAz,mi/2);
  const dx=x-tx.x,dy=y-tx.y,ax=4*(mx-(tx.x+x)/2),ay=4*(my-(tx.y+y)/2);
  const n=Math.max(2,Math.ceil(D/100)),bulge=D*D/(2*(4/3)*6371000);
+ // ITM consumes bare terrain, never the 4/3-Earth profile or antenna heights.
+ const heights=p.itm?itmRuntime?.samples:null;
+ if(p.itm){
+  if(!heights||D<1000||n>=heights.length)return null;
+  heights[0]=top-p.tx;heights[n]=rxTop-p.rx;
+ }
  const points=profile?[]:null;
  const context=p.env?surroundings(tx,x,y,D,rxTop,ax,ay,bulge):null;
  if(p.env&&!context)return null;
@@ -86,6 +92,7 @@ function pathModel(tx,x,y,profile=false){
   const t=i/n,s=t*(1-t),b=bulge*s;
   const h=elevation(grid,tx.x+t*dx+s*ax,tx.y+t*dy+s*ay);
   if(!Number.isFinite(h))return null;
+  if(heights)heights[i]=h;
   const line=top+(rxTop-top)*t,r=Math.sqrt(lambda*D*s),gap=line-h-b;
   const v=-Math.SQRT2*gap/r;
   if(lifted)refWorst=Math.max(refWorst,-Math.SQRT2*(gap+context.liftSite*(1-t)+context.liftStation*t)/r);
@@ -101,8 +108,16 @@ function pathModel(tx,x,y,profile=false){
  const upFree=fspl(D,tx.upHz),upDif=knife(worst*ratio),upLoss=upFree+upDif;
  const envDown=context?environmentLoss(p,context,hz,dif,lifted?knife(refWorst):dif):null;
  const envUp=context?environmentLoss(p,context,tx.upHz,upDif,lifted?knife(refWorst*ratio):upDif):null;
- return {mi,context,envDown,envUp,siteAz,stationAz,free,dif,loss,clear,edge,points,obscured:clear<=0,zone,rxTop,
+ const result={mi,context,envDown,envUp,siteAz,stationAz,free,dif,loss,clear,edge,points,obscured:clear<=0,zone,rxTop,
          upFree,upDif,upLoss,upZone:zone*ratio,upRadiusScale:1/ratio};
+ if(heights){
+  const itm=itmRuntime.pair(n,D,p,hz,tx.upHz);
+  if(!itm)return null;
+  // ITM already includes free space and terrain. Keep the original terms for
+  // comparison and the common Atlas environmental calculation only.
+  Object.assign(result,{itm,classic:loss,upClassic:upLoss,loss:itm.down.loss,upLoss:itm.up.loss});
+ }
+ return result;
 }
 function bounds(site,radius){
  const [x,y]=position(site.latitude,site.longitude);

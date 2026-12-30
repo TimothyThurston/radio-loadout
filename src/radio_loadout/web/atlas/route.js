@@ -131,6 +131,10 @@ function tripFromJson(text){
 function tripCSV(plan,list,profile,kind){
  const common=['source','profile','minimum_db','switch_cost_db_mi'];
  const settings=[plan.directorySource??(list[0]?.regional?'route-unverified':list[0]?.local?'local-unverified':'fictional-practice'),profile,plan.minimum,plan.penalty];
+ if(plan.itm){
+  const config=itmColumns(plan.itm);
+  common.push(...Object.keys(config));settings.push(...Object.values(config));
+ }
  if(plan.directorySource){common.push('radius_mi','channel_limit','method');settings.push(plan.radius,plan.budget,plan.method)}
  if(plan.equipment){
   const {device,requested,budget}=plan.equipment;
@@ -164,6 +168,10 @@ function tripCSV(plan,list,profile,kind){
   if(regional)header.push('ground_m','built_fraction','tree_fraction','unknown_reason',plan.radius?'excluded_over_'+plan.radius+'mi':'excluded_over_250mi');
   for(const r of plan.points)rows.push([mi(r.mile),...ll(r),mi(r.start),mi(r.end),r.group,r.group==='unknown'?'':r.count,call(r.best),call(r.primary),call(r.backup),...r.links.flatMap(v=>[v?.dm??'',v?.um??'']),
    ...(!regional?[]:[Number.isFinite(r.ground)?r.ground.toFixed(1):'',r.land?.built.toFixed(4)??'',r.land?.trees.toFixed(4)??'',r.reason,list.filter((s,i)=>r.excluded[i]).map(s=>s.callsign).join(' ')])]);
+ }
+ if(plan.itm&&kind==='samples'){
+  header.push(...list.flatMap(s=>[s.callsign+'_atlas_margin_db',s.callsign+'_itm_flags']));
+  rows.forEach((row,i)=>row.push(...plan.points[i].links.flatMap(v=>[v?.classicScore??'',v?.itmFlags??''])));
  }
  if(plan.dmr){
   const d=plan.dmr;

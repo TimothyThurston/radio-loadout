@@ -98,7 +98,7 @@ function equipmentDraft(plan,base){
 }
 function equipmentReport(plan,scan,station){
  const {device,names,watts,requested,budget}=plan.equipment;
- return {format:'atlas-radio-review',version:1,source:plan.directorySource,station,requested_watts:requested,
+ return {format:'atlas-radio-review',version:1,source:plan.directorySource,...(plan.itm?itmColumns(plan.itm):{}),station,requested_watts:requested,
   target:device,hardware_verified:false,unassigned_memories:device.free-plan.used.length,
   ...(plan.dmr?{planning_only:true,dmr:plan.dmr}:{export_receive_only:true}),
   requested_channels:budget,effective_channels:plan.budget,

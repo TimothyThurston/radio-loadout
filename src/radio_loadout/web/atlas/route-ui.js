@@ -18,7 +18,7 @@ function setTrip(active){
  else{
   regionStop();trip.cursor=tripPoint()?.mile||0;trip.active=false;$('roadCredit').hidden=true;
   if(!tripInside(rf.rx)||trip.drawing)[rf.rx,rf.isZip]=trip.prior;
-  trip.drawing=null;trip.line='';trip.plan=null;dmrReset();gps.stop();
+  trip.drawing=null;$('tripPropagation').disabled=false;trip.line='';trip.plan=null;dmrReset();gps.stop();
   $('tripDraw').textContent='Draw new';$('tripEdit').disabled=$('tripLoad').disabled=$('tripFlip').disabled=false;trip.samples=null;
   $('tripDrawing').hidden=$('tripRail').hidden=true;document.body.classList.remove('drawing');
  }
@@ -92,7 +92,8 @@ function tripSelect(index,center=false){
  $('tripSlider').value=trip.index;
  const title=q?tripCall(r.primary)+' · '+signed(q.score)+' dB':r.group==='gap'?(p.dmr?'Below +'+p.minimum+' dB route minimum':'Coverage gap'):'Unknown coverage';
  const info=q?'↓ '+signed(q.dm)+' · ↑ '+signed(q.um)+' dB · '+(backup<0?'No backup':'Backup '+tripCall(backup)+(tripSites()[r.primary].output_hz===tripSites()[backup].output_hz?' (shared)':'')):
-  r.group==='gap'?'No site clears '+p.minimum+' dB both ways':(regionNotes[r.reason]||'One or more paths unavailable');
+  r.group==='gap'?'No site clears '+p.minimum+' dB both ways':(p.itm&&r.reason==='incomplete_path'?
+   'ITM requires a complete path of at least 1 km':regionNotes[r.reason]||'One or more paths unavailable');
  $('tripCurrent').innerHTML='<b>Mi '+tripDistance(r.mile)+' · '+title+'</b><span>'+info+'</span>';
  if(p.dmr){
   const voice=dmrReading(r);
@@ -179,7 +180,7 @@ function tripReplan(){
  $('tripPanel').querySelector('[data-tripfile="channels"]').disabled=!p.used.length;
  $('voiceStyle').disabled=!dmrActive();
  if(!dmrActive()&&$('tripStyle').value==='voice')$('tripStyle').value='site';
- gps.stop();discRender(p);tripRenderLine();tripListView();
+ gps.stop();itmRoute(p);discRender(p);tripRenderLine();tripListView();
 }
 async function updateTrip(reset=false,notice=''){
  $('retryAtlas').hidden=true;regionBusy();region.notice=notice;
@@ -248,7 +249,7 @@ function replaceTrip(geo,title,source,drive=null){
 }
 function tripDrawState(){
  const active=!!trip.drawing;if(active)dmrReset();else if(trip.plan?.dmr){dmrReport(trip.plan);dmrReading(tripPoint())}
- $('roadOpen').disabled=active;gps.stop();
+ $('tripPropagation').disabled=$('roadOpen').disabled=active;gps.stop();
  document.body.classList.toggle('drawing',active);
  $('tripDrawing').hidden=!active;$('tripRail').hidden=active||!trip.plan;
  $('tripDraw').textContent=active?'Cancel sketch':'Draw new';

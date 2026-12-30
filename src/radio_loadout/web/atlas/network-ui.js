@@ -123,6 +123,12 @@ function netRead(){
  const note=!complete?known+' of '+rows.length+' paths available. No final ranking.':count?count+' of '+rows.length+' qualify · '+outputs+' distinct output'+(outputs===1?'':'s')+(count>1&&rows[1].link.score===best?' · Tied lead':''):'No site meets '+minimum+' dB in both directions.';
  $('netHeadline').innerHTML=name;$('netReason').textContent=note;
  const cell=v=>'<td class="'+(v<minimum?'miss':'')+'">'+netMargin(v)+'</td>';
+ $('itmNet').hidden=!activeITM;
+ if(activeITM){
+  const flags=rows.reduce((all,row)=>all|(row.link?.itmFlags||0),0);
+  $('itmNet').textContent=(complete?'Best two-way margin · ITM '+signed(rows[0].link.score)+' dB · Atlas '+
+   signed(Math.max(...rows.map(row=>row.link.classicScore)))+' dB':'Incomplete comparison. ITM requires at least 1 km and complete terrain.')+' '+itmWarnings(flags);
+ }
  $('netRows').innerHTML=rows.map(({site,i,link})=>{
   const correction=n.models[i].model.p;
   const label=(correction.downAdjust||correction.upAdjust)?'<sup title="Field offset applied">*</sup>':'';
@@ -261,7 +267,7 @@ $('netWeak').onclick=()=>{
 };
 function exportNetwork(grid){
  const n=netState;
- const content=grid?netGridCSV(n.foot,n.combined,n.list,n.layers,rf.station):netPointCSV(n.point,rf.rx,n.models,rf.station,netMin());
+ const content=grid?netGridCSV(n.foot,n.combined,n.list,n.layers,rf.station,activeITM):netPointCSV(n.point,rf.rx,n.models,rf.station,netMin());
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
  a.download='Atlas-Network-'+rf.station+'-'+netMin()+'dB-'+(grid?'grid':'station')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }

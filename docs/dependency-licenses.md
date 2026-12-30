@@ -82,3 +82,12 @@ Items still needing review:
   dependency inputs but are not a legal or vulnerability audit.
 
 This inventory grants no third-party rights and is not completed legal clearance.
+
+## Atlas propagation component
+
+The optional Atlas development page includes a WebAssembly adaptation of
+[NTIA ITM](https://github.com/NTIA/itm/tree/62168e686e8af4a234cf3f8067d80b543a5d52ef).
+Its [NTIA release and change notice](../src/radio_loadout/web/atlas/ATTRIBUTION.md#longleyrice-propagation)
+ships with the module and also applies to the five upstream test cases.
+The [build instructions](atlas.md#verify-or-rebuild-itm) use Zig 0.13.0.
+The module uses six browser math functions and no linked C++ standard library.

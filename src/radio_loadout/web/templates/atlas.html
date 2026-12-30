@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/atlas/files/tracking.css">
 <link rel="stylesheet" href="/atlas/files/switching.css">
 <link rel="stylesheet" href="/atlas/files/dmr.css">
+<link rel="stylesheet" href="/atlas/files/itm.css">
 <link rel="stylesheet" href="/atlas/files/offline.css">
 </head>
 <body>
@@ -50,6 +51,7 @@
  <aside aria-label="Repeater directory">
 <section id="rfPanel" hidden aria-label="Coverage model">
  <div class="rfHead"><h1>RF coverage</h1><button id="rfHelp">How it works</button></div>
+ <button id="rfPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
  <div class="rfFields">
   <label>Repeater<select id="rfSite"></select></label>
   <label>Radius<select id="rfRadius"><option value="10">10 mi</option><option value="15">15 mi</option><option value="20">20 mi</option><option value="25" selected>25 mi</option><option value="30">30 mi</option></select></label>
@@ -95,6 +97,14 @@
    <p id="fieldActive" hidden></p>
    <table aria-label="Link predictions"><thead><tr><th>Link · MHz</th><th>Received</th><th>Margin</th></tr></thead><tbody id="linkBody"></tbody></table>
   </div>
+  <section id="itmCompare" class="itmPanel" hidden>
+   <b>Path loss comparison</b>
+   <div id="itmMechanism"></div><div id="itmTerrain"></div>
+   <table aria-label="Path loss comparison"><thead><tr><th>Loss · dB</th><th>Down</th><th>Up</th></tr></thead><tbody id="itmRows"></tbody></table>
+   <p>Lower loss means a stronger signal. Antenna gains and local environment losses are applied separately.</p>
+   <p id="itmGeometry" hidden>ITM uses its line-of-sight calculation in this distance range. The terrain profile still shows an obstruction.</p>
+   <div id="itmWarnings"></div>
+  </section>
   <details id="envReport"><summary>Environment <span id="envTotal"></span></summary>
    <p id="envLocal"></p>
    <table aria-label="Environmental losses"><thead><tr><th>Loss · dB</th><th>Downlink</th><th>Uplink</th></tr></thead><tbody id="envRows"></tbody></table>
@@ -121,6 +131,7 @@
 </section>
 <section id="tripPanel" hidden aria-label="Route coverage">
  <div class="rfHead"><h1>Route coverage</h1><button id="tripHelp">How it works</button></div>
+ <button id="tripPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
  <button id="roadOpen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 1 1 0-6h9"/></svg>Plan a drive <span aria-hidden="true">→</span></button>
  <div id="tripBox">
   <div class="rfHead"><span id="tripTag">PRACTICE ROUTE</span><button id="tripEdit">Edit route</button></div>
@@ -205,6 +216,9 @@
  <div id="tripResults" hidden>
   <div class="tripStats"><div>Covered<b id="tripPercent"></b></div><div>Gap miles<b id="tripGap"></b></div><div>Switches<b id="tripSwitches"></b></div></div>
   <div id="tripTotals"></div>
+  <section id="itmTrip" class="itmPanel" hidden>
+   <b>Two-way coverage comparison</b><div id="itmDistance"></div><div id="itmCompared"></div>
+  </section>
   <div class="rfHead tripSubhead"><h2>Along the route</h2><button id="tripNext">Next gap ›</button></div>
   <div id="tripListTabs" class="rfTabs" role="group" aria-label="Trip report"><button data-report="plan">Itinerary</button><button data-report="gaps">Gaps</button><button data-report="channels">Channels</button></div>
   <div id="tripList"></div>
@@ -221,6 +235,7 @@
 </section>
 <section id="netPanel" hidden aria-label="Network analysis">
  <div class="rfHead"><h1>Network coverage</h1><button id="netHelp">How it works</button></div>
+ <button id="netPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
  <button id="netSelect"><svg aria-hidden="true"><use href="#mast"/></svg><span><b id="netSelected"></b><small id="netSource"></small></span><strong>Edit ›</strong></button>
  <div id="netProfiles" class="rfTabs" role="group" aria-label="Network station profile">
   <button data-netprofile="handheld">Handheld</button><button data-netprofile="mobile">Mobile</button><button data-netprofile="base">Base station</button>
@@ -238,6 +253,7 @@
  <div id="netStation">
   <div class="rfHead"><h2 id="netPointName">Station</h2><button id="netReset">Reset to ZIP</button></div>
   <div id="netSpot" class="netSub"></div>
+  <div id="itmNet" class="itmPanel" hidden></div>
   <div id="netCard">
    <div id="netHeadline" aria-live="polite"></div>
    <div id="netReason"></div>
@@ -710,7 +726,7 @@
  <p><b>Antennas &amp; feedlines</b> edits both ends independently. Choose a directional antenna and use Aim to set its heading to the current opposite marker. Moving a marker keeps that heading fixed. The antenna editor previews both ends together. Apply both ends updates the map. Reset this end restores its default antenna and direct mount after applying.</p>
  <p>Net gain equals peak gain less the off-axis, coax and connector losses at that end. Beam loss uses 12 × (angular error / beamwidth)² dB, capped at your loss limit. The same horizontal pattern applies to receive and transmit. The polar plot shows relative dB with a −40 dB center and a 0 dB outer ring.</p>
  <p>Cable loss uses linear interpolation in MHz between nominal dB/100 ft values for <a href="https://www.belden.com/products/cable/coax-triax-cable/50-ohm-coax-cable/8259" target="_blank" rel="noreferrer">Belden 8259</a>, <a href="https://timesmicrowave.com/wp-content/uploads/2022/06/lmr-240-datasheet.pdf" target="_blank" rel="noreferrer">LMR-240</a> and <a href="https://timesmicrowave.com/wp-content/uploads/2022/06/lmr-400-datasheet.pdf" target="_blank" rel="noreferrer">LMR-400</a>. Custom cable uses your fixed rate for both frequencies. Default configurations use no external feedline to preserve the previous link estimates.</p>
- <p>Each frequency gets its own free-space and single knife-edge diffraction loss. Both directions share terrain, antenna orientations and a 4/3 effective Earth radius. The profile adds curvature to ground height. A 301 × 301 grid has approximately 270 m spacing at 25 mi. The marker has its own calculation which may differ from a nearby cell.</p>
+ <p>The Atlas default combines free space and single knife-edge loss. Longley–Rice replaces that sum with NTIA ITM basic transmission loss. The profile and clearance view always show Atlas geometry. Both directions share terrain, antenna orientations and a 4/3 effective Earth radius. The profile adds curvature to ground height. A 301 × 301 grid has approximately 270 m spacing at 25 mi. The marker has its own calculation which may differ from a nearby cell.</p>
  <p>Profiles are illustrative assumptions. The model omits individual buildings and trees, multiple-edge diffraction, reflections, interference, vertical patterns, polarization mismatch and changing weather. A positive margin does not establish repeater access, tone compatibility or reliable contact. Do not rely on this for operational or safety decisions.</p>
  <p>Mapzen Terrain Tiles via AWS Open Data, courtesy of USGS. Heights are rounded to metres, with roughly 64 m spacing. Profiles sample at up to 100 m intervals. Elevation data is bundled locally. No station coordinates are sent for the calculation.</p>
  <p><a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noreferrer">Diffraction reference</a> · <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noreferrer">Free-space loss</a></p>
@@ -770,6 +786,29 @@
 <p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Route requests browser location only when you choose Start GPS. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
+<dialog id="itmDialog" aria-labelledby="itmHeading">
+ <form id="itmForm">
+  <div class="rfHead"><h2 id="itmHeading">Propagation model</h2><button id="itmClose" type="button" aria-label="Close propagation settings">Close</button></div>
+  <label>Path loss<select id="itmMode"><option value="classic">Atlas · Single knife edge</option><option value="itm">Longley–Rice · NTIA ITM</option></select></label>
+  <p>Applies to Coverage, Network and Route. Changing models recalculates the active plan and stops tracking.</p>
+  <fieldset id="itmInputs" hidden disabled>
+   <label>Radio climate<select name="climate"><option value="1">Equatorial</option><option value="2">Continental subtropical</option><option value="3">Maritime subtropical</option><option value="4">Desert</option><option value="5">Continental temperate</option><option value="6">Maritime temperate over land</option><option value="7">Maritime temperate over sea</option></select></label>
+   <div class="itmPairs">
+    <label>Reliability (%)<input name="reliability" type="number" min="1" max="99" step="any" required></label>
+    <label>Confidence (%)<input name="confidence" type="number" min="1" max="99" step="any" required></label>
+    <label>Sea-level N-units<input name="n0" type="number" min="250" max="400" step="any" required></label>
+    <label>Polarization<select name="polarization"><option value="1">Vertical</option><option value="0">Horizontal</option></select></label>
+    <label>Relative permittivity<input name="epsilon" type="number" min="1" max="100" step="any" required></label>
+    <label>Conductivity (S/m)<input name="sigma" type="number" min="0.00001" max="10" step="any" required></label>
+   </div>
+   <p>Reliability sets the time percentage. Confidence accounts for variation between situations. Start with 50% for each to compare median predictions. These values are planning assumptions. Actual availability may differ.</p>
+   <p>ITM uses terrain, climate and ground properties. Paths under 1 km or without sufficient data appear unknown. Atlas field corrections pause while ITM is active.</p>
+   <button id="itmReset" type="button">Restore ITM defaults</button>
+  </fieldset>
+  <p id="itmError" role="alert"></p>
+  <button id="itmApply" type="submit">Apply model</button>
+ </form>
+</dialog>
 <script type="application/json" id="atlas-data">{{ atlas | tojson }}</script>
 <script defer src="/static/backup-format.js"></script>
 <script defer src="/static/settings-plan.js"></script>
@@ -779,6 +818,7 @@
 <script defer src="/atlas/files/geo.js"></script>
 <script defer src="/atlas/files/antenna.js"></script>
 <script defer src="/atlas/files/environment.js"></script>
+<script defer src="/atlas/files/itm.js"></script>
 <script defer src="/atlas/files/radio.js"></script>
 <script defer src="/atlas/files/field.js"></script>
 <script defer src="/atlas/files/network.js"></script>
@@ -808,6 +848,7 @@
 <script defer src="/atlas/files/switching-ui.js"></script>
 <script defer src="/atlas/files/dmr-ui.js"></script>
 <script defer src="/atlas/files/tracking-ui.js"></script>
+<script defer src="/atlas/files/itm-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>
