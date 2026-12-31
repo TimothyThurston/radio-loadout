@@ -787,6 +787,9 @@ reopen Atlas from the intended Builder before retrying.
 
 ## Integration and verification
 
+See the [ATL-025 readiness audit](atlas-v1-readiness.md) for release scope,
+reference comparisons, performance measurements and remaining field checks.
+
 The ATL-011 profile, compatibility, input-limit and three document-validator
 files matched the host versions at integration base `6bc1fe3`. The template
 preserves classic script execution order. JSON data is supplied by Jinja.
