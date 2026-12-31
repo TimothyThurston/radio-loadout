@@ -2,6 +2,11 @@ import { copyBytes, encodeBackup, format, imageMetadata, readBackup, version } f
 import { compareImages } from "./device-image-diff.mjs";
 import { sameBytes, validateImage } from "./configuration-decoder.mjs";
 import { encodingError } from "./configuration-encoder.mjs";
+import { currentSimulationRead } from "./controller.mjs";
+
+// Only workspaces created here can supply captured, revision-bound evidence.
+const sources = new WeakMap();
+export const programmingSource = (workspace, controller) => sources.get(workspace)?.(controller);
 
 /**
  * @typedef {ReturnType<typeof import("./driver.mjs").createDriverRegistry>} Registry
@@ -44,6 +49,7 @@ export function createImageWorkspace(registry) {
     let preview = null;
     let encodingSource = null;
     let encoding = null;
+    let generation = 0;
 
     function clearPreview() {
         decoding = null;
@@ -67,6 +73,7 @@ export function createImageWorkspace(registry) {
             !(action === "import" && pending.action === "import")) {
             throw new Error("Image operation in progress.");
         }
+        if (mutation) generation++;
         const previous = pending;
         const owner = { action, revision, capture: action === "capture" ? new AbortController() : null };
         pending = owner;
@@ -139,8 +146,9 @@ export function createImageWorkspace(registry) {
         }
     }
 
-    function preserve({ metadata, bytes, digest, source }) {
-        saved = { metadata, original: bytes, working: bytes.slice(), originalDigest: digest, source, changed: 0 };
+    function preserve({ metadata, bytes, digest, source, capture }) {
+        saved = { metadata, original: bytes, working: bytes.slice(), originalDigest: digest, source, changed: 0,
+            capture, edits: capture ? [] : null };
         return true;
     }
 
@@ -167,14 +175,18 @@ export function createImageWorkspace(registry) {
         return compareImages({ metadata, bytes: original }, { metadata, bytes });
     }
 
-    function commitWorking(bytes) {
+    function commitWorking(bytes, changes) {
         const diff = difference(bytes);
+        // A raw replacement breaks provenance until reset or fresh capture.
+        if (!changes) saved.edits = null;
+        else if (!sameBytes(saved.working, bytes)) saved.edits?.push(changes);
         saved.working = bytes;
         saved.changed = diff.changed;
         return diff;
     }
 
     function discardEncoding() {
+        generation++;
         encoding = null;
         if (pending?.action === "apply") cancelPending();
     }
@@ -237,7 +249,7 @@ export function createImageWorkspace(registry) {
             if (!currentCandidate() || !sameBytes(transaction.before, saved.working)) {
                 throw encodingError("stale-candidate", "Working image changed.");
             }
-            return commitWorking(transaction.bytes);
+            return commitWorking(transaction.bytes, candidate.changes);
         }, validate && finalReview);
     }
 
@@ -278,7 +290,7 @@ export function createImageWorkspace(registry) {
         return preview;
     }
 
-    return Object.freeze({
+    const api = Object.freeze({
         get pending() { return pending?.action ?? null; },
         get revision() { return revision; },
         get status() { return summary(); },
@@ -307,7 +319,7 @@ export function createImageWorkspace(registry) {
                     await validateImage(driver, metadata, bytes);
                     if (!owns(owner) || !connected()) return false;
                     const { digest } = await encodeBackup(metadata, bytes);
-                    candidate = { metadata, bytes, digest, source: "capture" };
+                    candidate = { metadata, bytes, digest, source: "capture", driver };
                     try {
                         declined = !await review(owner, confirm, candidate, connected);
                         return !declined;
@@ -331,7 +343,9 @@ export function createImageWorkspace(registry) {
                 if (state.state !== "Open" || state.exchanging || state.verifiedIdentity !== verified) {
                     throw new Error("Capture retired.");
                 }
-                return preserve(candidate);
+                const read = currentSimulationRead(controller);
+                const capture = read?.identity === verified ? { read, driver: candidate.driver } : null;
+                return preserve({ ...candidate, capture });
             });
         },
 
@@ -379,6 +393,7 @@ export function createImageWorkspace(registry) {
             }, () => {
                 saved.working = saved.original.slice();
                 saved.changed = 0;
+                saved.edits = saved.capture ? [] : null;
                 return true;
             });
         },
@@ -395,4 +410,19 @@ export function createImageWorkspace(registry) {
             });
         },
     });
+
+    sources.set(api, (controller) => {
+        const read = currentSimulationRead(controller);
+        if (!read || saved?.capture?.read !== read) return;
+        const start = generation;
+        const source = encodingSource;
+        const current = () => !pending && !encoding && generation === start && encodingSource === source &&
+            currentSimulationRead(controller) === read;
+        return {
+            current, source, registry, identity: read.identity, driver: saved.capture.driver,
+            edits: saved.edits && Object.freeze(saved.edits.slice()),
+            original: saved.original.slice(), working: saved.working.slice(),
+        };
+    });
+    return api;
 }

@@ -2,6 +2,9 @@ import { transportError } from "../helpers/byte-transport.mjs";
 import { createVirtualRadio } from "./virtual-radio.mjs";
 import { createRadioStream, readRadioResponse } from "./radio-link.mjs";
 
+const simulatedPorts = new WeakSet();
+export const isSimulatedPort = (port) => simulatedPorts.has(port);
+
 // Fixture reset is a simulator control, independent of driver recovery support.
 export function resetSimulation(controller, fault) {
     return controller.exchange("reset", readRadioResponse, fault);
@@ -47,6 +50,7 @@ export function createSimulator({ createDevice = createVirtualRadio } = {}) {
                     this.readable = null;
                 },
             });
+            simulatedPorts.add(selected);
             return selected;
         },
         releaseResponse() { selected?.releaseResponse(); },

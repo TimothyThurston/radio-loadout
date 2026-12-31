@@ -1,6 +1,12 @@
 import { diagnostic, transportError } from "../helpers/byte-transport.mjs";
 import { createSerialReadTransport, pickSerialPort } from "../helpers/mock-web-serial.mjs";
 import { createReadSession } from "../helpers/read-only-transport.mjs";
+import { isSimulatedPort } from "./simulator.mjs";
+
+// A read belongs to one simulator session. Even a cancelled later exchange
+// retires it. A public snapshot or repeated identity cannot recreate it.
+const reads = new WeakMap();
+export const currentSimulationRead = (controller) => reads.get(controller);
 
 export function capabilities(environment) {
     const secure = environment.isSecureContext === true;
@@ -81,6 +87,7 @@ export function createConnectionController(serial, portOptions, onChange, readOp
 
     async function disconnect(unexpected = false) {
         if (!listener) return;
+        reads.delete(controller);
         detach();
         active = null;
         verifiedIdentity = null;
@@ -122,6 +129,7 @@ export function createConnectionController(serial, portOptions, onChange, readOp
     // the simulator and reader together, even between identification and a read.
     async function run(operation, work, { signal, prepare } = {}) {
         if (session?.state !== "Open" || !listener || active || signal?.aborted) return;
+        reads.delete(controller);
         const owner = Symbol();
         active = owner;
         const current = () => owner === active && !signal?.aborted;
@@ -171,6 +179,9 @@ export function createConnectionController(serial, portOptions, onChange, readOp
         if (!current()) return retire();
         active = null;
         verifiedIdentity = result.identity ?? null;
+        if (operation === "readConfiguration" && verifiedIdentity && isSimulatedPort(port)) {
+            reads.set(controller, Object.freeze({ identity: verifiedIdentity }));
+        }
         publish({ operation, value: result.value });
         return result.value;
     }
@@ -180,9 +191,10 @@ export function createConnectionController(serial, portOptions, onChange, readOp
         return run(operation, async (request) => ({ value: await request(operation, decode, fault) }));
     }
 
-    return {
+    const controller = Object.freeze({
         snapshot, select, connect, run, exchange,
         disconnect: () => disconnect(),
         resetSelection() { if (clearSelection()) publish(); },
-    };
+    });
+    return controller;
 }

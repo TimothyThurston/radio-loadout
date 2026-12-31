@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [PGM-001 programming safety](docs/programming-safety.md) adds simulator-only
+  preflight and rejection tests. Device programming stays unsupported.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.

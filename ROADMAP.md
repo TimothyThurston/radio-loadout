@@ -26,6 +26,9 @@ tracks the evidence required to make those goals release claims.
 
 ## V1 standalone analog programming
 
+[Programming safety preflight](docs/programming-safety.md) is ready for independent
+review. Simulated writes, readback and recovery remain separate milestones.
+
 V1 requires an end-to-end browser programming workflow for at least one exact,
 hardware-verified radio model and firmware combination. On the published
 browser, OS, and cable combination, the user can read the radio, save its
