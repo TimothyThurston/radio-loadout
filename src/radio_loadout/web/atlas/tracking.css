@@ -1,0 +1,38 @@
+#gpsCard{margin:12px 0;padding:10px 13px;border:1px solid #365465;border-radius:11px;background:#102832}
+#gpsToggle,#gpsStop{padding:8px 13px;min-height:36px;border-radius:8px;background:var(--mint);color:#08211c;font-size:.8rem;font-weight:700}
+#gpsStop,#gpsToggle[aria-pressed=true]{background:#43282f;color:#ffc7ca;border:1px solid #935462}
+#gpsStatus,#gpsLocation{font-size:.8rem;color:#bcd5df;margin-top:4px;overflow-wrap:anywhere}
+#gpsCard:has([aria-pressed=true]) #gpsStatus,#gpsSignal{color:var(--mint)}
+#tripPanel #gpsInfo{font-size:.74rem;margin:6px 0 1px}
+#gpsMarker{position:absolute;pointer-events:none;width:19px;height:19px;border-radius:50%;background:#1684ee;border:3px solid white;box-shadow:0 0 0 2px #073457,0 0 0 10px #429af84d;z-index:1}
+#gpsMarker.directed::before{content:'';position:absolute;top:-15px;left:-1px;border:7.5px solid transparent;border-bottom:10px solid #fff;border-top:0;filter:drop-shadow(0 0 2px #001020)}
+.tracking #dot,.tracking #tripRail>.rfHead,.tracking #tripSlider{display:none}
+#gpsLive{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.gpsTop{display:flex;align-items:center;gap:10px}
+#gpsSignal{flex:1}
+#gpsMotion,#gpsStop{flex:none}
+#gpsProgress,#gpsSource{color:#b1cad5}
+#gpsNow{color:#f8fbff;font-size:1rem;font-weight:700}
+#gpsNext{color:var(--mint)}
+#gpsGap{color:#ff9da8}
+#gpsUnknown{color:#ffd381}
+.tracking #tripScrub{height:16px}
+.tracking #tripStrip{top:4px;height:8px}
+#gpsTick{position:absolute;top:0;height:16px;width:4px;border-radius:3px;transform:translateX(-50%);background:white;box-shadow:0 0 0 2px #091a27}
+@container(max-width:610px){
+ #gpsLive{font-size:.75rem;line-height:1.38}
+ #gpsNow{font-size:.85rem}
+ .gpsTop{gap:6px}
+ #gpsStop{font-size:.73rem;padding:6px 9px}
+}
+#map.tracking{container-type:size}
+.tripOn #map.tracking .zoom{top:calc(50% - 61px)}
+@container(max-height:580px){
+ .tripOn #map.tracking .zoom{top:calc(50% - 54px);grid-template-columns:repeat(2,1fr)}
+ .tripOn #map.tracking .zoom button{height:32px;width:33px}
+ .tripOn #map.tracking #fitMap{grid-column:span 2;width:100%}
+}
+@container(max-height:440px){
+ #map.tracking #tripRail{max-height:44%;overflow:auto}
+ .tripOn #map.tracking .zoom{top:43%}
+}

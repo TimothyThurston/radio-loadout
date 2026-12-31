@@ -3,11 +3,15 @@
 The [opted-in loopback builder](../README.md#local-synthetic-zip-code-repeater-pilot)
 defaults to the bundled [synthetic catalog](../src/radio_loadout/web/repeater-catalog.v1.json)
 for ZIP lookup. Site coordinates, dates, callsigns, frequencies, and tones in
-that catalog are synthetic test data. The optional local reviewed catalog
+that catalog are synthetic test data. The Builder catalog override
 applies to ZIP lookup only. Trip Planner always draws its repeater results
 from the bundled synthetic catalog, including when ZIP lookup uses a valid
 override. See the [route schematic walkthrough](../README.md#trip-planner-preview)
 and [local GPX import instructions](../README.md#import-a-local-gpx-track).
+
+[Atlas Explore and Route](atlas.md#use-the-independent-repeater-directory)
+accept the same v1 format through a browser import or their own opt-in
+server path. Atlas does not read the Builder override automatically.
 
 ## Use a local reviewed catalog
 

@@ -43,6 +43,7 @@ from radio_loadout.profile_compatibility import check_channel_compatibility, pro
 from radio_loadout.radio_profiles import RADIO_PROFILES, get_radio_profile
 from radio_loadout.radio_settings import settings_catalog
 from radio_loadout.satellite_presets import satellite_catalog
+from radio_loadout.web.atlas_page import atlas_available, register_atlas
 from radio_loadout.web.repeater_fixture import repeater_pilot_fixture
 
 WEB_DIRECTORY = Path(__file__).resolve().parent
@@ -601,7 +602,7 @@ def home(request: Request) -> Response:
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"api_docs_url": request.app.docs_url},
+        context={"api_docs_url": request.app.docs_url, "show_atlas": atlas_available(request)},
     )
 
 
@@ -618,7 +619,8 @@ def builder(request: Request) -> Response:
     return templates.TemplateResponse(
         request=request,
         name="builder.html",
-        context={"input_limits": input_limits.public_limits(), "radio_profiles": RADIO_PROFILES,
+        context={"show_atlas": atlas_available(request),
+                 "input_limits": input_limits.public_limits(), "radio_profiles": RADIO_PROFILES,
                  "catalog": settings_catalog(RADIO_PROFILES[0].profile_id), "satellites": satellite_catalog(),
                  "repeater_fixture": repeater_fixture},
     )
@@ -688,6 +690,8 @@ def download_chirp_sample() -> Response:
 def create_app(
     *,
     docs_enabled: bool = True,
+    atlas_enabled: bool = False,
+    atlas_catalog_path: Path | None = None,
     repeater_pilot_enabled: bool = False,
     repeater_catalog_path: Path | None = None,
 ) -> FastAPI:
@@ -698,6 +702,9 @@ def create_app(
         redoc_url="/redoc" if docs_enabled else None,
         swagger_ui_oauth2_redirect_url="/docs/oauth2-redirect" if docs_enabled else None,
     )
+    application.state.atlas_enabled = atlas_enabled
+    if atlas_enabled:
+        register_atlas(application, templates, atlas_catalog_path)
     application.state.repeater_pilot_enabled = repeater_pilot_enabled
     application.state.repeater_catalog_path = repeater_catalog_path
     application.mount(
@@ -761,7 +768,10 @@ def _register_serial_lab(application: FastAPI) -> None:
 def create_development_app() -> FastAPI:
     enabled = os.environ.get("RADIO_LOADOUT_REPEATER_PILOT") == "1"
     override = os.environ.get("RADIO_LOADOUT_REPEATER_CATALOG_PATH") if enabled else None
+    atlas_path = os.environ.get("RADIO_LOADOUT_ATLAS_CATALOG_PATH")
     application = create_app(
+        atlas_enabled=os.environ.get("RADIO_LOADOUT_ATLAS") == "1",
+        atlas_catalog_path=Path(atlas_path) if atlas_path else None,
         repeater_pilot_enabled=enabled,
         repeater_catalog_path=Path(override) if override is not None else None,
     )

@@ -1,0 +1,140 @@
+#modes,.rfTabs{display:flex;background:#12232c;border:1px solid #32444d;padding:3px;border-radius:10px;gap:3px}
+/* Mode names vary in length. Keep equal widths only for the radio tabs. */
+#modes button{flex:1 1 auto}
+.rfTabs button{flex:1}
+#modes button,.rfTabs button{padding:8px 18px;border-radius:7px;color:#b0c3cb}
+#modes button[aria-pressed=true],.rfTabs button[aria-pressed=true]{color:#92f6cf;background:#21473f}
+#modes button:hover,.rfTabs button:hover{color:white}
+#rfPanel{overflow:auto;scrollbar-width:thin;scrollbar-color:#416073 transparent;flex:1;padding:18px 20px 16px}
+.rfHead,.rfFlex,.profileKey{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rfPanel h1,#rfPanel h2,#rfPanel h3{margin:0}
+#rfPanel h2{font-size:1.06rem}
+#rfPanel h3{font-size:.95rem;font-weight:600}
+.rfHead button,#resetRF,#rfPanel a{color:var(--mint);font-size:.8rem}
+.rfPairs,.rfFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.rfFields{grid-template-columns:1fr 90px;margin-bottom:6px}
+#rfPanel label,#rfPanel small,.rfMeta,#rfPanel p,.profileKey,#amount{font-size:.78rem;line-height:1.45;color:#afc2ca}
+#rfPanel select,#rfPanel input[type=number]{width:100%;height:38px;border-radius:8px;border:1px solid #38505a;margin-top:4px;display:block;padding:0 8px;background:#14262f;color:#f3f9fc;font-size:.89rem;font-weight:540}
+.rfMeta{letter-spacing:.01em;margin:4px 0 10px}
+.rfTabs button{padding:7px 3px;font-size:.8rem}
+#alpha{flex:1;accent-color:var(--mint);min-width:60px;cursor:pointer;height:21px}
+.rfFlex{margin:10px 0}
+#assumptions{border-block:1px solid #31434e;padding:12px 0;font-size:.88rem;margin:6px 0 16px}
+summary{cursor:pointer;font-weight:580}
+summary::marker{color:#68eeb9}
+#settingsNote{float:right;color:var(--mint);font-size:.8rem;font-weight:500}
+#rfPanel p{margin-top:10px}
+#applyRF{padding:9px 16px;background:#69eabd;color:#0a2923;border-radius:7px}
+#rfStatus{padding:9px 12px;background:#1a3540;border-radius:7px;margin:10px 0;color:#dbf4ff;font-size:.82rem}
+#rfPanel #profile{display:block;width:100%;height:auto;background:#091820;border:1px solid #263f48;border-radius:8px;margin:9px 0 6px;stroke:none;fill:none}
+#profile text{font:11px system-ui;fill:#a8c2cf}
+.profileKey{font-size:.71rem}
+.profileKey span:before{content:'';display:inline-block;width:12px;height:3px;background:#549c88;margin:0 5px 3px 0}
+.profileKey span:nth-child(2):before{background:white}
+.profileKey span:last-child:before{background:#ffc459}
+#rfPanel #pathHint{color:#e2edf1;margin-bottom:10px}
+#rfReading{border-bottom:1px solid #304652;padding-bottom:13px}
+#rfPanel .rfCredit{margin-top:5px}
+#closeMethod{float:right;font-size:1.5rem;width:32px}
+#method{max-width:min(94vw,580px);font-size:.94rem}
+#heat{position:absolute;top:0;left:0;opacity:.48;pointer-events:none;image-rendering:pixelated}
+.modeling #surface{cursor:crosshair}
+.modeling #surface:active{cursor:grabbing}
+.modeling .legend{display:none}
+.modeling #dot{pointer-events:none}
+#heatKey,#rfBubble{position:absolute;pointer-events:none;display:flex;gap:14px;background:#071521f5;border:1px solid #435762;box-shadow:0 2px 12px #08131b44;border-radius:9px;font-size:.8rem;align-items:center;padding:9px 13px;left:18px;bottom:36px}
+#heatKey span{display:flex;align-items:center;gap:6px}
+#heatKey i{height:10px;width:10px;border-radius:3px}
+#rfBubble{display:none}
+.expanded #rfBubble{display:block;bottom:84px;font-weight:600}
+.satCredit #heatKey{bottom:52px}
+.satCredit #rfBubble{bottom:102px}
+.modeling #map:not([data-style=terrain]) #distances path{stroke-width:1.6}
+.modeling #map #distances path:nth-child(2){stroke:#0c2633;stroke-width:4}
+.modeling #map #distances path:nth-child(3){stroke:white;stroke-width:2}
+.modeling #map #distances path:first-child{stroke:#c6e2f1}
+.modeling #map[data-style=terrain] #distances path:first-child{stroke:#132c38}
+.modeling #map #txPin{background:#102635;color:#fff;outline:2px solid white;outline-offset:0}
+.modeling #map #txPin .mapFreq{--band:#a4f5dd}
+@media(max-width:780px){
+ #rfPanel{overflow:visible;padding:14px 17px}
+ header{flex-wrap:wrap;height:auto;min-height:60px;padding:10px 14px;row-gap:10px}
+ #modes button{padding:6px 10px;font-size:.82rem}
+ .modeling main{display:flex}
+ #rfPanel #profile{max-height:200px}
+}
+@media(max-width:590px){
+ #modes{order:3;width:100%}
+ #rfPanel label{font-size:.76rem}
+ .rfTabs button{font-size:.77rem}
+ #rfPanel{padding-inline:13px}
+}
+@container(max-width:620px){
+ #heatKey,#rfBubble{left:8px;bottom:30px;font-size:.71rem;gap:9px;padding:8px}
+ #heatKey span{gap:4px}
+ .modeling .scale{display:none}
+ #heatKey i{width:8px;height:8px}
+ .expanded #rfBubble{bottom:74px}
+ .expanded .satCredit #rfBubble{bottom:92px}
+}
+@media(min-width:781px){
+ main{grid-template-rows:minmax(0,1fr)}
+ aside,#rfPanel{min-height:0}
+}
+#stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#stations button{position:relative;flex-direction:column;gap:2px;font-size:.81rem;line-height:1.35;padding:8px 1px 7px;border:1px solid #324a56;border-radius:9px;background:#13252f}
+#stations button svg{width:22px;height:22px;margin-bottom:2px}
+#stations button[aria-pressed=true]{border-color:#65eab4;background:#163c35;color:#8ffcd1}
+#stations button[aria-pressed=true] small{color:#b6e3d3}
+#stations button.edited:after{content:"";position:absolute;top:8px;right:8px;border-radius:50%;width:5px;height:5px;background:#ffc260}
+#rfPanel #stations small{font-size:.72rem;font-weight:480;white-space:nowrap}
+#assumptions{padding:10px 0;margin:10px 0}
+#rfSettings h3{margin-top:14px;color:#d3eee6;font-size:.87rem}
+#rfPanel .rfPairs{margin:8px 0}
+#rfPanel .rfPairs label{display:flex;flex-direction:column;justify-content:space-between}
+.rfTabs button{font-size:.77rem;padding:8px 0}
+.rfFlex{margin:8px 0 11px}
+#linkCard{background:#11252f;border:1px solid #304b57;border-radius:10px;overflow:hidden;margin:8px 0 0}
+#linkCard .rfHead{background:color-mix(in srgb,var(--result) 9%,#10212a);padding:9px 11px;color:var(--result);font-size:.9rem}
+#verdict:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin:0 8px 1px 0}
+#limiter{font-size:.74rem;color:#c1d3db}
+#rfPanel table{width:100%;border-collapse:collapse;text-align:right;font-size:.81rem;font-variant-numeric:tabular-nums}
+#rfPanel th,#rfPanel td{padding:5px 4px 5px 0;white-space:nowrap}
+#rfPanel th{text-align:left;font-weight:550}
+#rfPanel th span{color:#aec3ce;font-size:.75rem;font-weight:450}
+#rfPanel thead th{font-size:.73rem;color:#a2b9c4;font-weight:500}
+#rfPanel thead th+th{text-align:right}
+#rfPanel tr>*:first-child{padding-left:10px}
+#rfPanel tr>*:last-child{padding-right:10px;font-weight:610}
+#rfPanel tbody tr{border-top:1px solid #29404a}
+#linkCard tbody tr:last-child>*{padding-bottom:8px}
+#compare{font-size:.81rem;color:#c9dbe4;margin:10px 0 15px;padding-bottom:11px;border-bottom:1px solid #30414c}
+#compare summary{color:var(--mint)}
+#rfPanel #compare table{font-size:.75rem;margin-top:8px}
+#rfPanel #compare .current{background:#173536}
+#rfPanel #pathBudget{font-size:.77rem;margin:8px 0 12px;color:#c4d7df}
+#heatKey{flex-wrap:wrap;max-width:calc(100% - 170px);gap:6px 13px}
+#heatKey span{white-space:nowrap}
+@container(max-width:770px){
+ .modeling #map .scale{display:none}
+ #heatKey{max-width:calc(100% - 24px);font-size:.74rem;gap:6px 11px}
+ .expanded #rfBubble{bottom:105px}
+ .expanded .satCredit #rfBubble{bottom:123px}
+}
+@container(max-width:540px){
+ #heatKey{font-size:.67rem;gap:4px 9px;max-width:calc(100% - 16px);padding:6px 7px}
+ #heatKey.duplex{max-width:min(310px,calc(100% - 16px))}
+ #rfBubble{max-width:calc(100% - 16px);font-size:.68rem}
+ .expanded #rfBubble{bottom:90px}
+ .expanded .satCredit #rfBubble{bottom:111px}
+}
+@media(max-width:360px){
+ #stations button{font-size:.74rem}
+ #rfPanel #stations small,#rfPanel #compare table{font-size:.67rem}
+ #rfPanel table,.rfTabs button{font-size:.71rem}
+ #rfPanel th span{font-size:.67rem}
+ #rfPanel tr>*:first-child{padding-left:5px}
+ #rfPanel tr>*:last-child{padding-right:5px}
+ #linkCard .rfHead{font-size:.8rem}
+ #limiter{font-size:.67rem}
+}

@@ -983,3 +983,13 @@ input[type="checkbox"]:focus-visible {
     margin-block: 0.5rem;
     overflow-wrap: anywhere;
 }
+
+.atlas-launch {
+    border: 1px solid var(--panel-border);
+    border-radius: 0.7rem;
+    color: var(--accent-bright);
+    padding: 0.6rem 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.atlas-launch:hover { background: var(--accent-dark); }

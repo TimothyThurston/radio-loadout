@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radio Loadout Atlas</title>
+<link rel="stylesheet" href="/atlas/files/atlas.css">
+<link rel="stylesheet" href="/atlas/files/coverage.css">
+<link rel="stylesheet" href="/atlas/files/antenna.css">
+<link rel="stylesheet" href="/atlas/files/environment.css">
+<link rel="stylesheet" href="/atlas/files/field.css">
+<link rel="stylesheet" href="/atlas/files/network.css">
+<link rel="stylesheet" href="/atlas/files/route.css">
+<link rel="stylesheet" href="/atlas/files/road.css">
+<link rel="stylesheet" href="/atlas/files/region.css">
+<link rel="stylesheet" href="/atlas/files/discovery.css">
+<link rel="stylesheet" href="/atlas/files/equipment.css">
+<link rel="stylesheet" href="/atlas/files/projects.css">
+<link rel="stylesheet" href="/atlas/files/tracking.css">
+<link rel="stylesheet" href="/atlas/files/switching.css">
+<link rel="stylesheet" href="/atlas/files/dmr.css">
+<link rel="stylesheet" href="/atlas/files/itm.css">
+<link rel="stylesheet" href="/atlas/files/terrain.css">
+<link rel="stylesheet" href="/atlas/files/offline.css">
+<link rel="stylesheet" href="/atlas/files/orbit.css">
+<link rel="stylesheet" href="/atlas/files/hf.css">
+<link rel="stylesheet" href="/atlas/files/emergency.css">
+<link rel="stylesheet" href="/atlas/files/validation.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mast" viewBox="0 0 24 24"><circle cx="12" cy="7" r="1.5" fill="currentColor"/><path d="M7 21l5-13 5 13M9 17h6M7.7 3.3a5.6 5.6 0 0 0 0 7.4m8.6 0a5.6 5.6 0 0 0 0-7.4M4.7 1a9.6 9.6 0 0 0 0 12m14.6 0a9.6 9.6 0 0 0 0-12"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2.5 3 6.3 7 .9-5.1 4.9 1.3 7L12 18.2l-6.2 3.4 1.3-7L2 9.7l7-.9z"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+<symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+<symbol id="expandIcon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="collapseIcon" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<header>
+ <a class="brand" href="/" aria-label="Radio Loadout Atlas home"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="m2 8 12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#69edbb" stroke="none"/><path d="m14 3 12 5v29l-12-5z" fill="#36c794" stroke="none"/><use href="#mast" x="7" y="7" width="26" height="26" color="#071e1b"/></svg>Radio Loadout <span>Atlas</span></a>
+ <nav id="modes" aria-label="Atlas views"><button id="explore">Explore</button><button id="coverage">Coverage</button><button id="netTab">Network</button><button id="tripTab">Route</button><button id="satOpen" aria-haspopup="dialog">Satellites</button><button id="hfOpen" aria-haspopup="dialog" aria-label="HF propagation">HF</button></nav>
+ <div class="tools"><a class="atlasBuilder" href="/builder" target="_blank" rel="noopener noreferrer" aria-label="Open a fresh Builder in a new tab" title="Open a fresh Builder in a new tab">Builder</a><button id="saved" title="Saved repeaters" aria-pressed="false"><svg><use href="#star"/></svg>Saved <b id="total">0</b></button>
+ <button id="projects" aria-haspopup="dialog" aria-label="Projects" title="Save or open Atlas projects"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18"/></svg><span>Projects</span></button>
+ <button id="about" aria-label="About Atlas"><svg><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7v.6"/></svg></button></div>
+</header>
+<div id="transferStatus" hidden>
+ <span role="status" id="transferText"></span>
+ <button id="transferDismiss" aria-label="Dismiss transfer status">×</button>
+</div>
+<main>
+ <aside aria-label="Repeater directory">
+<section id="rfPanel" hidden aria-label="Coverage model">
+ <div class="rfHead"><h1>RF coverage</h1><button id="rfHelp">How it works</button></div>
+ <button id="rfPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
+ <div class="rfFields">
+  <label>Repeater<select id="rfSite"></select></label>
+  <label>Radius<select id="rfRadius"><option value="10">10 mi</option><option value="15">15 mi</option><option value="20">20 mi</option><option value="25" selected>25 mi</option><option value="30">30 mi</option></select></label>
+ </div>
+ <div class="rfMeta" id="rfMeta"></div>
+ <button id="terrainOpen" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 18 7-13 5 9 3-6 5 10H2Zm4-7 3 1 3-1"/></svg> View 3D terrain <span aria-hidden="true">↗</span></button>
+ <div id="stations" role="group" aria-label="Station profile">
+  <button data-profile="handheld"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V1M16 8V5M6 8h12v14H6zM9 12h6M9 16h6M9 19h3"/></svg>Handheld<small></small></button>
+  <button data-profile="mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-5l3-6h12l3 6v5H3ZM3 12h18M6 14.5h2M16 14.5h2M5 17v2M19 17v2M16 6l2-5"/></svg>Mobile<small></small></button>
+  <button data-profile="base"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 12 4l10 8M5 10v11h14V10M10 21v-7h4v7M17 8V2M15 2h4"/></svg>Base station<small></small></button>
+ </div>
+ <button id="gearBtn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 10v11M8 21h8M3 4l17 10M8 3l-4 7M13 5l-5 9M18 7l-6 11M22 10l-5 9"/></svg><span>Antennas &amp; feedlines<small id="gearLabel"></small></span><b aria-hidden="true">›</b></button>
+ <button id="envBtn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 21h20M7 21v-4M3 17l3-5H4l4-8 4 8h-2l3 5zM14 21V3h7v18M17 7h1m-1 4h1m-1 4h1"/></svg><span>Environment<small id="envLabel"></small></span><b aria-hidden="true">›</b></button>
+ <button id="fieldBtn" aria-haspopup="dialog" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 17h3v4H2zM8 12h3v9H8zM14 7h3v14h-3zM20 2h2v19h-2z"/></svg><span>Field measurements<small id="fieldLabel">Reading terrain…</small></span><b aria-hidden="true">›</b></button>
+ <div id="fieldMapKey" hidden><label><input type="checkbox" id="showReadings" checked> Show readings</label><div class="fKey"><span>Calibration</span><span>Validation</span></div></div>
+ <details id="assumptions">
+  <summary>Radio settings <span id="settingsNote"></span></summary>
+  <form id="rfSettings">
+   <h3 id="stationName"></h3>
+   <div class="rfPairs">
+    <label>Station power (W)<input type="number" name="stationWatts" min="0.1" max="500" step="0.1" required></label>
+    <label>Station height (m)<input type="number" name="rx" min="0.5" max="300" step="0.1" required></label>
+    <label>Station RX limit (dBm)<input type="number" name="threshold" min="-145" max="-50" step="0.1" required></label>
+   </div>
+   <h3 id="siteName"></h3>
+   <div class="rfPairs">
+    <label>Repeater power (W)<input type="number" name="watts" min="0.1" max="500" step="0.1" required></label>
+    <label>Repeater height (m)<input type="number" name="tx" min="1" max="600" step="0.1" required></label>
+    <label>Repeater RX limit (dBm)<input type="number" name="siteThreshold" min="-145" max="-50" step="0.1" required></label>
+   </div>
+   <p>Heights are above ground. Set peak gain and feedline losses separately in Antennas &amp; feedlines. The RX limit is the weakest signal each receiver accepts in this model.</p>
+   <p>Apply edits before saving a project. Switching profiles or repeaters drops unapplied edits.</p>
+   <div class="rfFlex"><button type="button" id="resetRF">Reset radios</button><button id="applyRF" type="submit">Apply settings</button></div>
+  </form>
+ </details>
+ <div class="rfTabs" role="group" aria-label="Coverage overlay"><button data-view="two" aria-pressed="true">Two-way</button><button data-view="down" aria-pressed="false">Downlink</button><button data-view="up" aria-pressed="false">Uplink</button><button data-view="zone" aria-pressed="false">Clearance</button></div>
+ <div class="rfFlex"><label for="alpha">Overlay</label><input id="alpha" type="range" min="0" max="85" value="48"><output id="amount" for="alpha">48%</output><button data-view="environment" aria-pressed="false" id="lossMap" title="Show downlink environmental loss">Loss map</button></div>
+ <div id="rfStatus" role="status"></div>
+ <section id="rfReading" hidden>
+  <div class="rfHead"><h2 id="rxTitle">Station</h2><button id="toZip">Reset to ZIP</button></div>
+  <div class="rfMeta" id="rxMeta"></div>
+  <div id="linkCard" aria-live="polite">
+   <div class="rfHead"><strong id="verdict"></strong><span id="limiter"></span></div>
+   <p id="fieldActive" hidden></p>
+   <table aria-label="Link predictions"><thead><tr><th>Link · MHz</th><th>Received</th><th>Margin</th></tr></thead><tbody id="linkBody"></tbody></table>
+  </div>
+  <section id="itmCompare" class="itmPanel" hidden>
+   <b>Path loss comparison</b>
+   <div id="itmMechanism"></div><div id="itmTerrain"></div>
+   <table aria-label="Path loss comparison"><thead><tr><th>Loss · dB</th><th>Down</th><th>Up</th></tr></thead><tbody id="itmRows"></tbody></table>
+   <p>Lower loss means a stronger signal. Antenna gains and local environment losses are applied separately.</p>
+   <p id="itmGeometry" hidden>ITM uses its line-of-sight calculation in this distance range. The terrain profile still shows an obstruction.</p>
+   <div id="itmWarnings"></div>
+  </section>
+  <details id="envReport"><summary>Environment <span id="envTotal"></span></summary>
+   <p id="envLocal"></p>
+   <table aria-label="Environmental losses"><thead><tr><th>Loss · dB</th><th>Downlink</th><th>Uplink</th></tr></thead><tbody id="envRows"></tbody></table>
+   <p id="envExplanation"></p>
+  </details>
+  <details id="antReport"><summary>Antenna gain at this point</summary>
+   <table aria-label="Both antenna systems"><thead><tr><th>Component</th><th>Downlink</th><th>Uplink</th></tr></thead><tbody id="antRows"></tbody></table>
+   <p id="aimReport"></p>
+  </details>
+  <details id="compare"><summary>Compare station profiles</summary>
+   <table aria-label="Station comparison"><thead><tr><th>Profile</th><th>Down</th><th>Up</th><th>Result</th></tr></thead><tbody id="comparison"></tbody></table>
+   <p>Margins in dB at the blue marker using the applied settings for each profile.</p>
+  </details>
+  <div class="rfHead"><h3>Path profile</h3><button id="profileExport">Export CSV ↓</button></div>
+  <svg id="profile" viewBox="0 0 340 138" role="img" aria-label="Elevation and direct radio path"></svg>
+  <div class="profileKey"><span>Terrain</span><span>Direct path</span><span id="fresnelKey">60% Fresnel</span></div>
+  <p id="pathHint"></p>
+  <table id="pathBudget" aria-label="Path losses in dB"><thead><tr><th>Loss · dB</th><th>Free space</th><th>Diffraction</th></tr></thead><tbody id="lossRows"></tbody></table>
+  <div class="rfHead"><button id="findRX">Fit path</button><button id="findTX">Fit coverage</button></div>
+ </section>
+ <p>Click the map to move your station. Built-in profiles and repeaters are examples. Predictions have not been field tested.</p>
+ <p class="rfCredit"><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a> · USGS · ~64 m grid</p>
+ <p class="rfCredit"><a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noreferrer">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.</p>
+</section>
+<section id="tripPanel" hidden aria-label="Route coverage">
+ <div class="rfHead"><h1>Route coverage</h1><button id="tripHelp">How it works</button></div>
+ <button id="tripPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
+ <button id="roadOpen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 1 1 0-6h9"/></svg>Plan a drive <span aria-hidden="true">→</span></button>
+ <div id="tripBox">
+  <div class="rfHead"><span id="tripTag">PRACTICE ROUTE</span><button id="tripEdit">Edit route</button></div>
+  <h2 id="tripName"></h2><div id="tripDesc"></div>
+  <div id="roadSummary" hidden><span id="roadSnap"></span><a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a></div>
+  <div class="tripTools"><button id="tripDraw">Draw new</button><button id="tripLoad">Import track</button><button id="tripFlip">Reverse</button><button id="tripFit">Fit route</button></div>
+  <input id="tripFile" type="file" accept=".gpx,.geojson,.json" hidden>
+ </div>
+ <section id="gpsCard" aria-label="Live route tracking">
+  <div class="rfHead"><h2>Live position</h2><button id="gpsToggle" aria-pressed="false" aria-describedby="gpsInfo" disabled>Start GPS</button></div>
+  <div id="gpsStatus" role="status">GPS off</div>
+  <div id="gpsLocation"></div>
+  <p id="gpsInfo">Uses browser location in this tab only. Live tracking keeps no location history. Set up while parked.</p>
+ </section>
+ <section id="switchCard" aria-label="Channel switching">
+  <div class="rfHead"><h2>Channel switching</h2><button id="switchEdit" aria-haspopup="dialog">Settings ›</button></div>
+  <div id="switchSummary"></div>
+  <div class="rfHead"><label><input id="switchGPS" type="checkbox" disabled autocomplete="off">Auto-select with GPS</label><button id="switchSim" disabled>Simulate</button></div>
+  <small>Atlas only · Radio tuning stays manual</small>
+ </section>
+ <div id="discoverCard">
+  <div class="rfHead"><b id="discTitle">Repeater discovery</b><button id="discEdit">Settings ›</button></div>
+  <div id="discSource"></div>
+  <button id="dmrOpen" aria-haspopup="dialog">Plan DMR coverage ›</button>
+  <div id="discStatus" role="status"></div>
+  <div id="equipmentCard">
+   <button id="eqEdit" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V2m-2 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zm4 2h6m-6 3h6m-6 3h2m4 0h.1M12 8V6h4v2"/></svg>
+    <span><small>Target radio</small><b id="eqName">Generic · no hardware checks</b></span><strong aria-hidden="true">›</strong>
+   </button>
+   <div id="eqResult" hidden>
+    <div id="eqStats"></div><div id="eqNotes"></div>
+    <details id="eqReview"><summary id="eqSummary">Review loadout</summary>
+     <div id="eqList"></div>
+     <button id="eqReport">Save radio review · JSON</button>
+    </details>
+   </div>
+  </div>
+  <details id="discDetails" hidden><summary id="discSummary">Compare candidates</summary>
+   <div id="discList"></div><div id="discMethod"></div>
+  </details>
+  <button id="sendRoute" class="sendAtlas" disabled>Send route to Builder</button>
+  <section id="dmrReport" hidden aria-label="Digital voice coverage">
+   <b>DMR voice · Planning only</b>
+   <div id="dmrStats"></div>
+   <div id="dmrCutoffs"></div>
+   <div id="dmrReading"></div>
+   <label>10 mi voice coverage<select id="dmrLayer"></select></label>
+   <div id="dmrKey"></div>
+   <div id="dmrStatus" role="status"></div>
+   <p>Use Channel CSV for access details. Builder and radio programming are unavailable for DMR.</p>
+  </section>
+  <button id="discSave" disabled>Download RX loadout · JSON</button>
+ </div>
+ <div id="regionCard">
+  <div class="rfHead"><b id="regionTitle">Route terrain</b><button id="regionEdit">Route sites ›</button></div>
+  <div id="regionInfo" role="status"></div>
+  <div id="regionRead"></div>
+  <details id="regionProfileBox" hidden>
+   <summary id="regionRange">Ground profile</summary>
+   <div id="regionPlot"><svg id="regionChart" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="regionSeek" min="0" step="1" value="0" aria-label="Inspect terrain along route"></div>
+   <div id="regionLegend"><span style="--hue:#9cbfdb">Open</span><span style="--hue:#5fe6a9">Woods</span><span style="--hue:#ffb867">Built</span><span style="--hue:#697989">Unknown</span></div>
+  </details>
+  <div id="regionHint"></div>
+  <button id="regionLoad" hidden>Load missing data online</button>
+  <button id="regionStop" hidden>Stop loading</button>
+  <button id="regionClear" hidden>Clear temporary tiles</button>
+  <button id="offlineRoute" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
+ </div>
+ <div id="tripError" role="alert" hidden></div>
+ <button id="retryAtlas" hidden>Retry analysis</button>
+ <div class="rfHead tripSubhead" id="discManualRow"><button id="tripSites"></button><span id="tripBand"></span></div>
+ <div class="rfTabs" id="tripProfiles" role="group" aria-label="Route station profile">
+  <button data-profile-id="handheld">Handheld</button><button data-profile-id="mobile">Mobile</button><button data-profile-id="base">Base station</button>
+ </div>
+ <div class="tripConfig">
+  <label>Minimum per link<select id="tripMin"></select></label>
+  <label>Channel changes<select id="tripCost"><option value="0">Strongest</option><option value="3" selected>Balanced</option><option value="12">Fewer switches</option></select></label>
+ </div>
+ <div id="tripSetup"></div>
+ <div id="tripProgress" role="status"></div>
+ <div id="tripResults" hidden>
+  <div class="tripStats"><div>Covered<b id="tripPercent"></b></div><div>Gap miles<b id="tripGap"></b></div><div>Switches<b id="tripSwitches"></b></div></div>
+  <div id="tripTotals"></div>
+  <section id="itmTrip" class="itmPanel" hidden>
+   <b>Two-way coverage comparison</b><div id="itmDistance"></div><div id="itmCompared"></div>
+  </section>
+  <div class="rfHead tripSubhead"><h2>Along the route</h2><button id="tripNext">Next gap ›</button></div>
+  <div id="tripListTabs" class="rfTabs" role="group" aria-label="Trip report"><button data-report="plan">Itinerary</button><button data-report="gaps">Gaps</button><button data-report="channels">Channels</button></div>
+  <div id="tripList"></div>
+  <button id="tripMore" hidden>Show more</button>
+  <p id="tripListNote"></p>
+  <div class="tripConfig">
+   <label>Sample spacing<select id="tripStep"><option value="0.1">0.10 mi</option><option value="0.25" selected>0.25 mi</option><option value="0.5">0.50 mi</option><option value="1">1.00 mi</option></select></label>
+   <label>Map colors<select id="tripStyle"><option value="site">Planned site</option><option value="status">Availability</option><option id="voiceStyle" value="voice" disabled>DMR voice</option></select></label>
+  </div>
+  <div class="tripFiles"><button data-tripfile="legs">Itinerary CSV</button><button data-tripfile="channels">Channel CSV</button><button data-tripfile="samples">Samples CSV</button><button data-tripfile="geo">Save GeoJSON</button></div>
+  <p>Save your route before reloading. Files can contain precise locations. Online map tiles reveal the viewed area to the provider.</p>
+  <p class="tripCredits">Mapzen / USGS terrain · <a href="https://doi.org/10.5281/zenodo.7254221" rel="noreferrer" target="_blank">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. DFW subset and regional data via Microsoft Planetary Computer · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a></p>
+ </div>
+</section>
+<section id="netPanel" hidden aria-label="Network analysis">
+ <div class="rfHead"><h1>Network coverage</h1><button id="netHelp">How it works</button></div>
+ <button id="netPropagation" class="propagation" aria-haspopup="dialog"><span>Propagation</span><strong>Atlas · Knife edge</strong></button>
+ <button id="netSelect"><svg aria-hidden="true"><use href="#mast"/></svg><span><b id="netSelected"></b><small id="netSource"></small></span><strong>Edit ›</strong></button>
+ <button id="emOpen" aria-haspopup="dialog">Emergency plan <span>Open ›</span></button>
+ <div id="netProfiles" class="rfTabs" role="group" aria-label="Network station profile">
+  <button data-netprofile="handheld">Handheld</button><button data-netprofile="mobile">Mobile</button><button data-netprofile="base">Base station</button>
+ </div>
+ <div class="netSub" id="netSetup"></div>
+ <div class="netPair">
+  <label>Study radius<select id="netRadius"><option value="5">5 mi</option><option value="10">10 mi</option><option value="15">15 mi</option><option value="20">20 mi</option><option value="25" selected>25 mi</option><option value="30">30 mi</option><option value="40">40 mi</option></select></label>
+  <label>Minimum per link<select id="netMin"><option value="0">0 dB · Threshold</option><option value="3">+3 dB</option><option value="6">+6 dB</option><option value="10">+10 dB · Strong</option><option value="15">+15 dB</option><option value="20">+20 dB</option><option value="25">+25 dB</option><option value="30">+30 dB</option></select></label>
+ </div>
+ <div class="rfTabs" id="netViews" role="group" aria-label="Network overlay">
+  <button data-netview="best">Best site</button><button data-netview="overlap">Overlap</button><button data-netview="gaps">Gaps</button><button data-netview="margin">Margin</button>
+ </div>
+ <div class="rfFlex"><label for="netAlpha">Overlay</label><input type="range" id="netAlpha" min="0" max="90" value="57"><output id="netPct">57%</output><button id="netFit">Fit area</button></div>
+ <div id="netStatus" hidden></div>
+ <div id="netStation">
+  <div class="rfHead"><h2 id="netPointName">Station</h2><button id="netReset">Reset to ZIP</button></div>
+  <div id="netSpot" class="netSub"></div>
+  <div id="itmNet" class="itmPanel" hidden></div>
+  <div id="netCard">
+   <div id="netHeadline" aria-live="polite"></div>
+   <div id="netReason"></div>
+   <table aria-label="Repeater margins at the station in dB">
+    <thead><tr><th>Site</th><th>↓ Down</th><th>↑ Up</th><th>Min dB</th></tr></thead>
+    <tbody id="netRows"></tbody>
+   </table>
+  </div>
+  <p id="netHint">Tap the map to move the station. Select a callsign to inspect its path and settings in Coverage.</p>
+  <p id="netShared" hidden></p>
+ </div>
+ <div class="rfHead"><h2>Study area</h2><button id="netRecenter">Center on marker</button></div>
+ <div class="netSub" id="netCenter"></div>
+ <div id="netStats" hidden>
+  <div id="netBar" aria-hidden="true"></div>
+  <div id="netCounts"></div>
+  <div class="rfHead netActions"><button id="netWeak">Find weakest point</button><button id="netDFW">Reset area</button></div>
+  <details id="netBreak"><summary>Coverage by site</summary><table aria-label="Site shares of known cells"><thead><tr><th>Site</th><th>Qualifies</th><th>Ranks first</th></tr></thead><tbody id="netShares"></tbody></table></details>
+ </div>
+ <label class="netFine"><input id="netFine" type="checkbox"> Finer grid · slower calculation</label>
+ <div class="netPair netExports"><button id="netExportPoint" disabled>Station CSV ↓</button><button id="netExportGrid" disabled>Grid CSV ↓</button></div>
+ <p>Exports include coordinates. Estimates use the applied Coverage settings and any matching calibration. Interference and access restrictions are outside the model.</p>
+ <p class="netCredits">Terrain by Mapzen / USGS · <a href="https://doi.org/10.5281/zenodo.7254221" rel="noreferrer" target="_blank">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. DFW subset and regional data via Microsoft Planetary Computer · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
+</section>
+ <div id="directory">
+  <div class="filter">
+   <div class="rfHead"><h1>Explore repeaters</h1><button id="changeDirectory" aria-haspopup="dialog">Directory ›</button></div>
+   <div id="directorySource"></div>
+   <div class="fields">
+    <label class="control"><svg><use href="#pin"/></svg><select aria-label="Search origin" id="origin"><option value="76092">Southlake · 76092</option><option value="75201">Dallas · 75201</option><option value="76102">Fort Worth · 76102</option></select><svg><use href="#chevron"/></svg></label>
+    <label class="control"><select aria-label="Search radius" id="radius"><option value="5">5 mi</option><option value="10">10 mi</option><option value="15">15 mi</option><option value="25">25 mi</option><option value="50" selected>50 mi</option><option value="100">100 mi</option></select><svg><use href="#chevron"/></svg></label>
+   </div>
+   <div id="areaControls"><button id="findArea" aria-haspopup="dialog">Find city, ZIP or coordinates</button><button id="clearArea" hidden>Use DFW ZIP</button></div>
+   <label class="control"><svg><use href="#glass"/></svg><input type="search" id="query" aria-label="Search repeaters" placeholder="Name, callsign or frequency"></label>
+   <div class="fields">
+    <div id="bands" role="group" aria-label="Frequency band"><button data-band="all" aria-pressed="true">All</button><button data-band="2m"><i></i>2 m</button><button data-band="70cm"><i></i>70 cm</button></div>
+    <label class="control"><select id="mode" aria-label="Mode"><option value="all">All modes</option><option>FM</option><option>NFM</option><option>DMR</option></select><svg><use href="#chevron"/></svg></label>
+   </div>
+  </div>
+  <div class="summary"><strong id="count" aria-live="polite"></strong><button id="reset">Reset filters</button></div>
+  <button class="sendAtlas" id="sendSaved" hidden></button>
+  <div id="list"></div>
+  <button id="moreResults" class="demo" hidden>Show more</button>
+ </div>
+ <section id="detail" hidden></section>
+ <div class="notice"><svg><use href="#mast"/></svg><span id="dataNotice">Synthetic data · Not for on-air use</span></div>
+ </aside>
+ <section id="map" aria-label="Atlas repeater map">
+  <div id="surface" role="group" tabindex="0" aria-label="Pan with arrow keys. Zoom with plus and minus. Home fits the results. Press C to center the ZIP.">
+   <div id="tiles" aria-hidden="true"><div id="reference"></div><div id="imagery"></div></div>
+   <canvas id="dmrHeat" width="81" height="81" hidden aria-hidden="true"></canvas>
+   <canvas id="heat" hidden width="301" height="301" aria-hidden="true"></canvas>
+   <svg id="land" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="mesh"></g><g id="distances"></g></svg>
+   <div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="gpsMarker" hidden aria-hidden="true"></div><div id="simDot" hidden aria-hidden="true"></div>
+  </div>
+  <div id="styleBar" role="group" aria-label="Basemap">
+   <button data-style="streets" aria-pressed="true">Streets</button>
+   <button data-style="terrain" aria-pressed="false">Terrain</button>
+   <button data-style="sat" aria-pressed="false">Satellite</button>
+   <button data-style="aerial" aria-pressed="false">Aerial</button>
+  </div>
+  <div class="maptools">
+   <button id="layerBtn" aria-expanded="false" aria-controls="layerPanel" title="Map layers"><svg><use href="#layers"/></svg>Layers</button>
+   <button id="expand" aria-label="Expand map" title="Expand map"><svg><use href="#expandIcon"/></svg></button>
+  </div>
+  <section id="layerPanel" aria-label="Map layers" hidden>
+   <div><strong>Map layers</strong><button id="closePanel" aria-label="Close layers"><svg><use href="#cross"/></svg></button></div>
+   <label>Pin labels<select id="pinMode"><option value="both">Call + MHz</option><option value="freq">Frequency</option><option value="call">Callsign</option><option value="none">Icons only</option></select></label>
+   <label>Distance rings<input id="rings" type="checkbox" checked></label>
+   <label>Dark streets<input id="night" type="checkbox" checked></label>
+   <label>Online tiles · shares view<input id="network" type="checkbox"></label>
+   <label>Coordinate grid<input id="gridToggle" type="checkbox"></label>
+   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. GPS is optional in Route and Field measurements.</p>
+   <button class="demo" id="offlineMap" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
+   <button class="demo" id="sample">Southlake close-up ↗</button>
+  </section>
+  <div class="zoom">
+   <button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
+   <button id="centerZip" title="Center on search ZIP (C)" aria-label="Center on search ZIP"><svg><use href="#center"/></svg></button>
+   <button id="streetZoom" title="Street detail at selected site or ZIP" aria-label="Street detail at selected site or ZIP"><svg><use href="#glass"/></svg></button>
+   <button id="fitMap" title="Fit results (Home)" aria-label="Fit results"><svg><use href="#fit"/></svg></button>
+  </div>
+  <div class="maptitle"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 17 4 21Z" fill="#ebf3ff" stroke="none"/><path d="M12 2 12 17 4 21Z" fill="#70c0ee" stroke="none"/></svg>N<span id="zoomLevel">DFW</span></div>
+  <div id="tileStatus" hidden><span role="status" id="tileText"></span><button id="fallback">Streets</button><button id="retry">Retry</button></div>
+  <div id="credit"><span id="sourceText"></span><span id="roadCredit" hidden>OSRM · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></span><span id="fixtureTag">Demo sites</span></div>
+  <div id="peek" hidden><button id="openSite"></button><button id="closeSite" aria-label="Deselect site"><svg><use href="#cross"/></svg></button></div>
+    <section id="tripRail" aria-label="Distance along route" hidden>
+   <section id="gpsLive" aria-label="Live route progress" hidden>
+    <div class="gpsTop"><strong id="gpsSignal"></strong><span id="gpsMotion"></span><button id="gpsStop">Stop GPS</button></div>
+    <div id="gpsProgress"></div>
+    <div id="gpsNow"></div>
+    <div id="gpsNext"></div>
+    <div id="gpsGap"></div>
+    <div id="gpsUnknown"></div>
+    <small id="gpsSource"></small>
+   </section>
+   <section id="switchPanel" aria-label="Atlas channel selection" hidden>
+    <div class="switchLine"><b id="switchMode"></b><span id="switchCount"></span><button id="switchTune" aria-haspopup="dialog">Settings</button></div>
+    <strong id="switchChannel" role="status"></strong>
+    <div id="switchReason"></div>
+    <label id="switchOverride">Selection<select id="switchHold"></select></label>
+    <div id="simControls" hidden>
+     <div class="switchLine"><span id="simDistance"></span><small>60 mph · No radio control</small></div>
+     <div class="switchLine"><button id="simPlay">Play</button><button id="simStep" title="Next route sample">Step</button><button id="simReset">Reset</button>
+      <select id="simRate" aria-label="Playback speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option></select>
+      <button id="simStop">Exit</button>
+     </div>
+    </div>
+   </section>
+   <div class="rfHead"><button id="tripPrev" aria-label="Previous section">‹</button><div id="tripCurrent" aria-live="polite"></div><button id="tripNextLeg" aria-label="Next section">›</button></div>
+   <div id="tripScrub"><canvas id="tripStrip" width="1400" height="24" aria-hidden="true"></canvas><input type="range" min="0" step="1" value="0" id="tripSlider" aria-label="Route sample"><i id="gpsTick" hidden></i><input id="simSeek" hidden type="range" min="0" step="any" aria-label="Replay to distance"></div>
+   <div class="rfHead"><span>0 mi</span><div id="tripKey"></div><span id="tripEnd"></span></div>
+  </section>
+  <div id="tripDrawing" hidden><span id="tripDrawCount"></span><button id="tripUndo">Undo</button><button id="tripDiscard">Cancel</button><button id="tripDone">Finish</button></div>
+<div id="heatKey" hidden></div>
+  <div id="rfBubble" hidden></div>
+  <div class="legend"><span><i></i>2 m</span><span><i></i>70 cm</span><span><i></i>Origin</span></div>
+  <div class="scale"><div id="ruler"></div><span id="zoomValue"></span></div>
+ </section>
+</main>
+<dialog id="equipmentDialog" aria-labelledby="eqHeading">
+ <div class="rfHead"><h2 id="eqHeading">Target radio</h2><button id="eqClose" aria-label="Close radio settings">×</button></div>
+ <p>Choose a radio for automatic repeater discovery. The station profile sets antenna, height, analog sensitivity and requested power. Set digital thresholds in DMR discovery.</p>
+ <label>Capability profile<select id="eqKind">
+  <option value="generic">Generic · no hardware checks</option>
+  <option value="bf">BaoFeng BF-F8HP PRO · US V0.53</option>
+  <option value="custom">Custom radio</option>
+ </select></label>
+ <p id="eqGeneric">Use the discovery channel limit and original site names. Choose a documented profile or enter the limits of your own radio for a two-way compatibility check.</p>
+ <section id="eqLimits" hidden>
+  <div id="eqPilot" hidden>
+   <b>Documented pilot · revision 1</b>
+   <p>FM and NFM on both directory bands. The uplink model uses up to 10 W. CTCSS and DCS types are supported. Individual tones, tuning raster, memory names and installed firmware remain unverified.</p>
+   <p>10 zones of up to 100 memories. Atlas does not read the device or assign slots. <a href="https://baofengtech.com/product/bf-f8hp-pro/" target="_blank" rel="noreferrer">Manufacturer specifications ↗</a></p>
+  </div>
+  <div id="eqCustom" hidden>
+   <div class="eqTitle">Radio capabilities</div>
+   <p>Use your radio manual. Enter comma-separated MHz ranges. The example values are editable assumptions.</p>
+   <label>Receive ranges · repeater outputs<input id="eqRx" maxlength="190" autocomplete="off"></label>
+   <label>Transmit ranges · repeater inputs<input id="eqTx" maxlength="190" autocomplete="off"></label>
+   <div class="eqGrid">
+    <label>Supported modes<select id="eqMode"><option value="both">FM + NFM</option><option value="FM">FM only</option><option value="NFM">NFM only</option><option value="DMR">DMR only</option></select></label>
+    <label>Access tones<select id="eqTones"><option value="both">CTCSS + DCS</option><option value="CTCSS">CTCSS only</option><option value="DCS">DCS only</option><option value="none">None</option></select></label>
+    <label>Max uplink power (W)<input id="eqWatts" type="number" min="0.1" max="500" step="any"></label>
+   </div>
+  </div>
+  <div class="eqTitle">Memory allocation</div>
+  <div class="eqGrid">
+   <label>Total memories<input type="number" id="eqCapacity" min="1" max="99999"></label>
+   <label>Used or reserved<input type="number" id="eqHeld" min="0"></label>
+  </div>
+  <div class="eqTitle">Channel names</div>
+  <div class="eqGrid">
+   <label>Name from<select id="eqBase"><option value="call">Callsign</option><option value="site">Site name</option></select></label>
+   <label>Max characters<input id="eqLimit" type="number" min="1" max="32" placeholder="No set limit"></label>
+  </div>
+  <label>Characters<select id="eqAlphabet"><option value="keep">Keep original characters</option><option value="az">A–Z and 0–9</option><option value="dash">A–Z, 0–9, space and hyphen</option></select></label>
+  <p>Short callsign labels keep both ends. Duplicate labels get a numeric suffix within this trip. Confirm your radio’s naming rules.</p>
+  <div id="eqPreview" role="status"></div>
+ </section>
+ <p id="eqError" role="alert" hidden></p>
+ <div class="regionActions"><button id="eqReset">Reset profile</button><button id="eqApply">Apply to route</button></div>
+</dialog>
+<dialog id="areaDialog" aria-labelledby="areaTitle">
+ <div class="rfHead"><h2 id="areaTitle">Find a search center</h2><button id="closeArea" aria-label="Close location search">×</button></div>
+ <p>Search offline by city, ZIP area or latitude, longitude in the contiguous US.</p>
+ <form id="areaForm"><label class="control"><input id="areaQuery" type="search" maxlength="180" required aria-label="City, ZIP or coordinates" placeholder="Austin, TX or 30.27, -97.74"></label><button>Find</button></form>
+ <p id="areaMessage" role="status"></p><div id="areaResults"></div>
+</dialog>
+<dialog id="discoverDialog" aria-labelledby="discHeading">
+ <div class="rfHead"><h2 id="discHeading">Repeater discovery</h2><button id="discClose" aria-label="Close discovery settings">×</button></div>
+ <p>Explore and Route use the same directory. Changing it clears saved stars and turns off online tiles.</p>
+ <label>Directory<select id="discBook"><option value="demo">Fictional practice · Texas</option><option value="digital">DMR practice · Texas</option>{% if atlas.has_directory %}<option value="host">Local reviewed directory</option>{% endif %}<option value="file" disabled>Imported catalog</option></select></label>
+ <div class="regionActions"><button id="discLoad">Import catalog</button><button id="discTemplate">Download example JSON</button></div>
+ <input id="discFile" type="file" accept=".json,application/json" hidden>
+ <p id="discMeta"></p><p id="discError" role="alert" hidden></p>
+ <div id="routeFilters" class="tripConfig">
+  <label>Radius per side (mi)<input type="number" min="1" max="100" step="1" id="discRadius"></label>
+  <label>Channel limit<input type="number" id="discBudget" min="1" max="8" step="1"></label>
+  <label>Band<select id="discBand"><option value="all">Both bands</option><option value="2m">2 m</option><option value="70cm">70 cm</option></select></label>
+  <label>Mode<select id="discMode"><option value="all">FM + NFM</option><option value="FM">FM</option><option value="NFM">NFM</option><option value="DMR">DMR</option></select></label>
+ </div>
+ <fieldset id="dmrFilters" hidden>
+  <legend>DMR voice</legend>
+  <label>Network and talkgroup<select id="dmrGroup"></select></label>
+  <div class="tripConfig">
+   <label>Color code<select id="dmrCC"><option value="-1">Any code</option></select></label>
+   <label>Time slot<select id="dmrSlot"><option value="0">Either slot</option><option value="1">TS 1</option><option value="2">TS 2</option></select></label>
+   <label>Radio RX (dBm)<input id="dmrRX" type="number" min="-140" max="-60" required></label>
+   <label>Repeater RX (dBm)<input id="dmrSite" type="number" min="-140" max="-60" required></label>
+  </div>
+  <label>Fade range above threshold (dB)<input id="dmrFade" type="number" min="2" max="20" required></label>
+  <p>Use receiver sensitivities from your manuals. Defaults are illustrative. Atlas models breakup risk from signal margins. Confirm talkgroup access independently.</p>
+ </fieldset>
+ <p id="routeAssumptions">The radius also limits each RF path. Atlas models up to 24 candidates spread along the route. Each directory site uses 20 W, a 45 m antenna, −110 dBm analog sensitivity and default antenna settings. DMR uses the thresholds above.</p>
+ <p>Saving a project includes the approved directory records. Loading terrain online can reveal approximate site locations. Builder drafts are receive-only. Verify site data and access independently.</p>
+ <div class="regionActions"><button id="discManual">Use manual selection</button><button id="discApply">Find repeaters</button></div>
+</dialog>
+<dialog id="regionDialog" aria-labelledby="regionHeading">
+ <div class="rfHead"><h2 id="regionHeading">Route sites</h2><button id="regionClose" aria-label="Close route site editor">×</button></div>
+ <p>Compare up to eight repeaters anywhere in the contiguous US map region. Enter one per line. Projects save this list separately from Network. The same station profile applies throughout the drive.</p>
+ <label>ID, latitude, longitude, output MHz, input MHz, watts, antenna height in metres above ground
+  <textarea id="regionRows" spellcheck="false" rows="6" placeholder="SITE1,32.8,-97.0,146.92,146.32,25,45"></textarea>
+ </label>
+ <p>Use unique IDs of 1–10 letters, digits or hyphens. Use 105.9–466.475 MHz, 0.1–500 W and 1–600 m. These sites use the default site antenna and −110 dBm receive threshold. Settings are unverified and exclude field offsets.</p>
+ <p>Atlas studies selected sites within 250 miles of each sample. If none are in range or a required path lacks data, the sample is unknown. The distance limit controls computation. Estimates for long, obstructed paths are particularly uncertain.</p>
+ <p id="regionError" role="alert" hidden></p>
+ <div class="regionActions"><button id="regionNetwork">Use Network selection</button><button id="regionUse">Apply route sites</button></div>
+</dialog>
+<dialog id="roadDialog" aria-labelledby="roadTitle">
+ <div class="rfHead"><h2 id="roadTitle">Plan a drive</h2><button id="roadClose" aria-label="Close driving planner">×</button></div>
+ <p>Search cities and ZIP areas offline or enter latitude, longitude. Select a result for each end of your drive.</p>
+ <div class="roadFields">
+  <div class="roadEnd">
+   <label for="roadFrom"><i>A</i> Starting point</label>
+   <div><input id="roadFrom" type="search" autocomplete="off" spellcheck="false" maxlength="180" placeholder="Southlake, TX"><button id="roadFindA">Search online</button></div>
+   <small id="roadInfoA"></small>
+  </div>
+  <button id="roadSwap" title="Swap endpoints" aria-label="Swap endpoints">⇅</button>
+  <div class="roadEnd">
+   <label for="roadTo"><i>B</i> Destination</label>
+   <div><input id="roadTo" type="search" autocomplete="off" spellcheck="false" maxlength="180" placeholder="Dallas, TX"><button id="roadFindB">Search online</button></div>
+   <small id="roadInfoB"></small>
+  </div>
+ </div>
+ <div id="roadStatus" role="status" aria-live="polite"></div>
+ <div id="roadOptions" aria-label="Place matches"></div>
+ <button id="roadGo">Get driving route online</button>
+ <div id="roadOffline"><b>Included drives</b><small>No routing request needed</small><div id="roadExamples"></div></div>
+ <p><b>Privacy</b> · Search online sends the text of one field to Photon for address or landmark lookup. Online routing sends both coordinates to the OSRM demo server, which logs requests. Online map tiles can reveal the area viewed. Manage tiles in Layers.</p>
+ <p>City and ZIP results use 2025 US Census representative points. Driving estimates exclude live traffic. Load missing terrain and land cover in Route for trips beyond the included data.</p>
+ <p class="roadSources"><a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">OSRM</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a></p>
+</dialog>
+<dialog id="tripEditor" aria-labelledby="tripEditTitle">
+ <div class="rfHead"><h2 id="tripEditTitle">Edit route</h2><button id="tripClose" aria-label="Close route editor">×</button></div>
+ <form id="tripForm">
+  <label>Example routes<select id="tripExample"><option value="">Current route</option><option value="dfw">Southlake → Dallas → Fort Worth</option><option value="south">Southlake → Austin · partial data</option></select></label>
+  <label>Route name<input id="tripTitle" maxlength="72" required></label>
+  <label>Latitude, longitude · one point per line<textarea id="tripPoints" rows="8" spellcheck="false" required></textarea></label>
+  <p>Applying these points creates a manual route and clears driving time. Atlas connects consecutive points directly. To follow a road, import a single GPX track, GPX route or GeoJSON LineString. Missing regional data can be loaded in Route.</p>
+  <p id="tripInvalid" role="alert" hidden></p><button id="tripUse">Apply route</button>
+ </form>
+</dialog>
+<dialog id="switchDialog" aria-labelledby="switchTitle">
+ <form id="switchForm">
+  <div class="rfHead"><h2 id="switchTitle">Channel switching</h2><button id="switchClose" type="button" aria-label="Close switching settings">×</button></div>
+  <p>Atlas selects from the route loadout using the weaker of the predicted uplink and downlink margins. The radio stays under your control.</p>
+  <label>Extra margin (dB)<input type="number" id="switch-extra" min="0" max="30" required></label>
+  <p>Add to the route minimum of <b id="switchBase"></b>. Below this threshold, Atlas immediately looks for another eligible channel.</p>
+  <label>Switching lead (dB)<input type="number" id="switch-lead" min="0" max="20" required></label>
+  <p>Hysteresis keeps the current channel until a stronger link leads by this much. Ties keep the current channel.</p>
+  <label>Minimum dwell (seconds)<input type="number" id="switch-dwell" min="0" max="600" required></label>
+  <p>Wait this long before moving away from a usable channel. A manual hold blocks other selections until you choose Automatic.</p>
+  <div class="rfHead"><button type="button" id="switchDefault">Use defaults</button><button id="switchApply">Apply settings</button></div>
+ </form>
+</dialog>
+<dialog id="tripGuide" aria-labelledby="tripGuideTitle">
+ <div class="rfHead"><h2 id="tripGuideTitle">Reading a route</h2><button id="tripGuideClose" aria-label="Close route guide">×</button></div>
+ <p><b>Plan a drive</b> uses an offline US place and ZIP index. Select Search online for addresses or landmarks. The online route button sends coordinates to OSRM. Included drives work offline. Return trip swaps endpoints and plans a fresh path for one-way streets. Editing road points converts the drive to a manual track.</p>
+ <p><b>Draw new</b> starts a fresh sketch. Tap the map to append points, drag to pan, then finish. Edit the coordinate list to refine a bend. Drawn and example routes use direct segments. For road geometry, use Import track.</p>
+ <p><b>Route terrain</b> includes DFW and the Southlake–Austin example corridor. Load missing data online requests elevation from Mapzen through AWS and ESA WorldCover 2021 from Microsoft Planetary Computer. Tile coordinates reveal approximate trip and repeater areas. This control is separate from online basemaps. Only Route uses the extra data. Use Offline maps &amp; terrain to keep a corridor across reloads. Clear temporary tiles leaves saved areas intact.</p>
+ <p><b>Channel switching</b> compares the loadout at your current route sample. Choose Simulate to play a virtual drive without GPS. Enable Auto-select with GPS before starting live tracking. Select a channel to hold it, or choose Automatic to resume. The strip shows the original plan. No commands go to a radio.</p>
+ <p><b>Readout</b> gives ground elevation and estimated built and tree shares near the current sample. Open Ground profile and drag the marker to follow elevation and inferred land cover along the drive. The model checks terrain across each radio path and uses land cover near both ends. Unknown sections can result from missing tiles, missing samples, sites closer than 64 m or no selected site in range. Up to 320 additional tile locations are supported per study. Split longer trips when necessary.</p>
+ <p><b>Route sites</b> lets you enter your own sites outside DFW. Tap a route-only site pin to edit the list. The Coverage and Network maps keep their DFW data.</p>
+ <p><b>Repeater discovery</b> checks every road segment against a fictional practice directory or a Radio Loadout v1 or Atlas v2 catalog. Only records marked approved by the file are eligible. No public directory is queried. Use Settings to change the radius and channel budget or return to a manual Network or route list.</p>
+ <p><b>Target radio</b> limits the automatic discovery plan. It checks both frequency directions, mode and required repeater access tone type before the 24-site limit. Uplink power uses the lower of the station request and the radio ceiling. Choose a station setup that represents your actual antenna and receiver. Saved or reserved memories reduce the trip budget. Free slots, existing names, firmware and individual tone values are unverified.</p>
+ <p><b>Review loadout</b> shows the names in Builder order. The documented BF-F8HP PRO uses a v2 receive-only draft with its profile reference. Generic and custom radios use v1. The separate radio review is a planning report. Back up Builder before restoring a draft. Manual route selections bypass the target profile.</p>
+ <p><b>Selection</b> favors miles that meet both link margins, then miles with a second frequency, then fewer channels and higher aggregate qualifying margins. Shared outputs compete for one slot. Candidate mileage is measured individually. Missing paths among selected sites make the sample unknown. In manual mode, Network retains its site-specific hardware and field corrections.</p>
+ <p><b>DMR voice</b> uses the weaker of the two margins. Below 0 dB is below threshold. The lower half of the fade range indicates breakup risk, the upper half is marginal and the rest is clear. This estimate can differ from the route minimum. Gray means unknown. Confirm network and talkgroup availability separately.</p>
+ <p><b>Colored line</b> in repeater view shows the planned primary. Red means no selected repeater meets the minimum on both links. Gray means at least one path is unavailable. The study radius is configurable in discovery and 250 miles in manual mode. With no nearer sites, Atlas reports unknown distance. Switch Map colors to Availability for single-site and overlapping coverage.</p>
+ <p><b>Strongest</b> picks the best two-way margin at every sample. <b>Balanced</b> and <b>Fewer switches</b> weigh the margin over distance against a cost of 3 and 12 dB·mi per channel change. Both require a qualifying site wherever available. Plans restart after gaps and unknowns. A restart does not count as a switch.</p>
+ <p><b>Backups</b> favor a different output frequency, then greater margin. A shared output can be subject to interference. A backup that changes within a section is marked “varies”. Scrub the strip for individual options. A discovery pin opens settings. A Network pin opens Coverage. If it lies outside DFW, Coverage returns to the previous station location.</p>
+ <p><b>Distances</b> use samples at intervals up to the chosen spacing. Changes fall halfway between neighboring samples. Short gaps can be missed. These predictions do not establish real-world access, reliability or permission to transmit. The CSV files are planning references. Built-in channels are fictional.</p>
+</dialog>
+<dialog id="emDialog" aria-labelledby="emTitle">
+ <div class="emHead">
+  <div><small>NETWORK / EXERCISE</small><h2 id="emTitle">Emergency communications</h2></div>
+  <div class="emActions">
+   <input type="file" hidden accept=".json,application/json" id="emFile">
+   <button id="emLoad">Open</button><button id="emSave">Save JSON</button>
+   <button id="emPrint">Print plan</button><button aria-label="Close emergency plan" id="emClose">×</button>
+  </div>
+ </div>
+ <div id="emContext"></div>
+ <div id="emError" role="alert" hidden></div>
+ <div class="emLayout">
+  <div class="emEditor">
+   <button id="emView">View assignments ↓</button>
+   <label>Exercise name<input id="emName" maxlength="64"></label>
+   <label>Operational period &amp; time zone<input id="emPeriod" maxlength="80" placeholder="Date, start and end time"></label>
+   <h3>Operating locations</h3>
+   <div class="emLine"><select aria-label="Edit location" id="emWhich"></select><button id="emAdd">+ Add</button></div>
+   <label>Location name<input id="emPlace" maxlength="48"></label>
+   <label>Role or operator<input id="emRole" maxlength="48" placeholder="Team or callsign"></label>
+   <div class="emPair">
+    <label>Latitude<input type="number" step="any" id="emLat"></label>
+    <label>Longitude<input type="number" step="any" id="emLon"></label>
+   </div>
+   <div class="emLine"><button id="emPoint">Use map point</button><button id="emRemove">Remove</button></div>
+   <button id="emControl">Make net control</button>
+   <h3>Repeater preferences</h3>
+   <label>Primary<select id="emPrimary"></select></label>
+   <label>Backup<select id="emBackup"></select></label>
+   <h3>Simplex fallback</h3>
+   <small>Shared by all teams. Enter coordinated channels only. Leave unused rows empty.</small>
+   <div id="emSimplex"></div>
+   <label>Check-in, switching &amp; lost contact instructions<textarea rows="4" maxlength="800" id="emNotes"></textarea></label>
+   <small>Save before leaving Atlas. Files include location and operator details. Keep them private.</small>
+  </div>
+  <div class="emReport">
+   <div class="emLine"><h3>Net readiness</h3><label>Simulate site loss<select id="emOutage"></select></label></div>
+   <div id="emResults"></div>
+   <div role="status" id="emStatus"></div>
+   <button id="emEdit">Edit plan ↑</button>
+  </div>
+ </div>
+</dialog>
+<div id="emPaper"></div>
+<div id="validationPaper"></div>
+
+<dialog id="netDialog" aria-labelledby="netDialogTitle">
+ <div class="rfHead"><h2 id="netDialogTitle">Compare repeaters</h2><button aria-label="Close repeater selection" id="netCancel">×</button></div>
+ <div class="rfTabs" id="netCatalog"><button id="netPractice">Practice sites</button><button id="netLocal">My local sites</button></div>
+ <p id="netListHint"></p>
+ <div id="netQuick"><button data-pick="all">All</button><button data-pick="saved">Saved</button><button data-pick="2m">2 m</button><button data-pick="70cm">70 cm</button><button data-pick="none">Clear</button></div>
+ <div id="netChoices"></div>
+ <div class="rfHead netActions"><span id="netChoiceCount" role="status"></span><button id="netApply">Compare sites</button></div>
+</dialog>
+<dialog id="netMethod" aria-labelledby="netMethodTitle">
+ <div class="rfHead"><h2 id="netMethodTitle">Network analysis</h2><button aria-label="Close network guide" id="netMethodClose">×</button></div>
+ <p>Use <b>Edit</b> to compare up to eight sites. Practice and local sites have separate lists. Add local repeaters in Coverage → Field measurements → Add site. Each site keeps its own antenna, radio and applicable field corrections. The station profile, antenna direction and environment are shared.</p>
+ <p><b>Best site</b> colors each location by the qualifying repeater with the highest two-way margin. This is the smaller of the downlink and uplink margins at that site. Both must meet the minimum. The first site in catalog order wins exact ties. For a gap the shortfall is the chosen minimum minus the best two-way margin. Signal powers are never added together.</p>
+ <p><b>Overlap</b> counts qualifying sites, including sites on the same frequency. <b>Gaps</b> marks locations where none meet the chosen minimum. A gap at +10 dB can still have a usable link at 0 dB. <b>Margin</b> shows the strongest two-way margin in dB. Gray means at least one required path is unavailable. Unshaded space lies outside the study area.</p>
+ <p><b>Study radius</b> sets one shared circle. Atlas tests every selected path even if a repeater is outside the circle. Percentages use sampled cell centers inside it. Results at the movable marker are computed separately, even outside the circle. Tap <b>Center on marker</b> to move the study area.</p>
+ <p>Select a site in the table or on the map to edit it under Coverage. Return to Network to compare again. For a stricter example, try the two 70 cm practice sites with +10 dB per link.</p>
+ <p>Built-in sites are fictional. The terrain and land-cover model is approximate. These estimates cannot establish access, interference, uptime or reliable contact.</p>
+</dialog>
+<dialog id="fieldDialog" aria-labelledby="fieldTitle">
+ <div class="fHead"><div><h2 id="fieldTitle">Field measurements</h2><div id="fieldWhere"></div></div><button id="fieldClose" aria-label="Close field measurements">×</button></div>
+ <div id="fieldNav" class="rfTabs" role="group" aria-label="Field notebook">
+  <button data-page="measure">Measure</button><button data-page="history">Log <b id="fieldCount">0</b></button><button data-page="sites">Add site</button><button data-page="validate">Validate</button>
+ </div>
+ <div id="fieldNotice" role="status" hidden></div>
+ <section id="measurePage">
+  <div id="fieldPractice"><span>Practice only · This site is fictional. Use Add site for field data.</span><button id="fieldDemo">Try 6 samples</button></div>
+  <div class="fGrid">
+   <form id="fieldForm">
+    <div class="fHead"><h3>New reading</h3><button type="button" id="fieldMarker">Use blue marker</button></div>
+    <div id="fieldCapture">
+     <button type="button" id="fieldGPS" aria-describedby="fixHelp">Use GPS</button>
+     <p id="fixHelp">One fix while parked. Review before logging. Saved readings include precise locations.</p>
+    </div>
+    <p id="fixStatus" role="status"></p>
+    <div id="fieldReference" hidden>
+     <p>Optional GPS check · Enter the known position of this stop to measure horizontal error.</p>
+     <div class="fPair">
+      <label>Reference latitude<input id="refLat" type="number" step="any" min="-90" max="90"></label>
+      <label>Reference longitude<input id="refLon" type="number" step="any" min="-180" max="180"></label>
+     </div>
+    </div>
+    <div class="fPair">
+     <label>Station latitude<input id="fieldLat" type="number" required step="any" min="31" max="35"></label>
+     <label>Station longitude<input id="fieldLon" type="number" required step="any" min="-100" max="-94"></label>
+    </div>
+    <div class="fPair">
+     <label>Direction<select id="fieldDir"><option value="down">↓ Downlink</option><option value="up">↑ Uplink</option></select></label>
+     <label>Use reading for<select id="fieldRole"><option value="fit">Calibration</option><option value="check">Validation</option></select></label>
+    </div>
+    <p id="fieldHint"></p>
+    <div class="fBox">
+     <label>Measured signal (dBm)<input id="fieldPower" type="number" required step="any" min="-180" max="30" placeholder="e.g. -109.5"></label>
+     <label id="missingLabel" hidden><input type="checkbox" id="missingPower"> No dBm reading available</label>
+     <div class="fPair fValues" aria-live="polite"><span>Raw prediction<b id="fieldRaw">—</b></span><span>Measured − raw<b id="fieldDelta">—</b></span></div>
+     <p id="fieldLocation"></p>
+    </div>
+    <label>Observed at · device local time<input id="fieldTime" type="datetime-local" required></label>
+    <label>Observed two-way contact<select id="fieldOutcome"><option value="unknown">Unknown / untested</option><option value="worked">Worked</option><option value="failed">Failed</option></select></label>
+    <label>Radio and measurement method<input id="fieldMethod" maxlength="100" placeholder="Receiver, meter, averaging interval"></label>
+    <label>Note (optional)<input id="fieldNote" type="text" maxlength="160" placeholder="Meter, antenna position, conditions"></label>
+    <button class="fPrimary" id="fieldSave">Log reading</button>
+   </form>
+   <section id="fieldAnalysis">
+    <div class="fHead"><h3 id="fitTitle">Downlink calibration</h3><span id="fitCount"></span></div>
+    <div class="fBox" id="fitBox">
+     <div class="fHead"><div>Proposed offset<b id="fitValue">—</b></div><button id="fitToggle" disabled>Apply to map</button></div>
+     <p id="fitHelp"></p>
+    </div>
+    <h4>Prediction errors · dB</h4>
+    <p id="fieldAll" hidden></p>
+    <table aria-label="Prediction error metrics"><thead><tr><th>Group</th><th>Bias</th><th>MAE</th><th>RMSE</th></tr></thead><tbody id="fitStats"></tbody></table>
+    <p id="fitVerdict"></p>
+    <div id="errorPlot" hidden><h4>Measured − raw · dB</h4><svg id="fitPlot" viewBox="0 0 360 118" role="img" aria-label="Raw errors by observation, with proposed correction"></svg><div class="fKey"><span>Calibration</span><span>Validation</span><span>Offset</span></div></div>
+    <details id="fitNotes"><summary>How calibration works</summary>
+     <p>Positive error means Atlas predicted too little signal. The raw readings line includes every observation for the current setup and direction. Table values use averages by location. The offset is the average error of calibration locations. Each location has equal weight. Readings within 100 m of a group’s first point share one location.</p>
+     <p>Reserve different places for validation before looking at errors. Atlas excludes validation readings within 100 m of any calibration point. Bias is the mean signed error, MAE the mean absolute error and RMSE the root mean square error. Smaller MAE and RMSE are better.</p>
+     <p>Compare like equipment and conditions. The correction affects this direction and exact setup across the map. Save a project or export a backup to keep the log.</p>
+    </details>
+   </section>
+  </div>
+ </section>
+ <section id="historyPage" hidden>
+  <div class="fHead"><h3>Reading log</h3><label><input id="fieldFilter" type="checkbox"> Current setup and direction</label></div>
+  <p>Open a row to restore its radio, antenna, environment and marker settings. Changing the calibration set switches off its correction.</p>
+  <div id="fieldRows"></div>
+ </section>
+ <section id="sitesPage" hidden>
+  <h3>Add a local site</h3>
+  <p>Enter a known DFW site for your field readings. Its settings stay in Coverage and your notebook backup. Changing this site leaves the Explore directory untouched.</p>
+  <form id="localForm">
+   <label>Site ID (letters, numbers or hyphens)<input id="localName" required maxlength="10" placeholder="e.g. SITE1"></label>
+   <div class="fPair">
+    <label>Site latitude<input id="localLat" type="number" step="any" min="31" max="35" required></label>
+    <label>Site longitude<input id="localLon" type="number" step="any" min="-100" max="-94" required></label>
+    <label>Output (MHz)<input id="localDown" type="number" step=".000001" min="105.9" max="466.475" required></label>
+    <label>Input (MHz)<input id="localUp" type="number" step=".000001" min="105.9" max="466.475" required></label>
+    <label>Site power (W)<input id="localWatts" type="number" step=".1" min=".1" max="500" required></label>
+    <label>Height above ground (m)<input id="localHeight" type="number" step=".1" min="1" max="600" required></label>
+   </div>
+   <p>Use actual frequencies within the model’s range of 105.9–466.475 MHz. Confirm both antennas, feedlines, station settings and environment in Coverage before measuring.</p>
+   <button class="fPrimary">Add and select site</button>
+  </form>
+ </section>
+ <section id="validatePage" hidden aria-labelledby="validationTitle">
+  <h3 id="validationTitle">RF and GPS validation</h3>
+  <div id="validationControls" class="fPair">
+   <label>Recorded setup and direction<select id="validationSetup"></select></label>
+   <label>Validation environment<select id="validationArea"></select></label>
+  </div>
+  <p id="validationStatus" role="status"></p>
+  <div id="validationResults"></div>
+  <div id="validationActions" hidden>
+   <button id="validationPrint">Print summary</button><button id="validationExport">Save report JSON</button>
+   <p>Print omits coordinates and notes. JSON includes the entire selected setup, precise positions, times and field notes. Keep it private.</p>
+  </div>
+ </section>
+ <div id="fieldFooter">
+  <div><button id="fieldBackup">Save backup</button><button id="fieldImport">Import backup</button><input id="fieldFile" hidden type="file" accept=".json,application/json"><button id="fieldCSV">Export CSV ↓</button></div>
+  <p>Save a project or backup before reloading. Files include precise locations, times and notes.</p>
+ </div>
+</dialog>
+<dialog id="envDialog" aria-labelledby="envTitle">
+ <form id="envForm">
+  <div class="gearTop"><div><h2 id="envTitle">Operating environment</h2><div id="envWhere"></div></div><button type="button" aria-label="Close environment editor" id="envClose">×</button></div>
+  <div class="envGrid">
+   <div class="envInputs">
+    <div class="envBlock">
+     <div class="gearTop"><strong>Nearby land cover</strong><span id="mappedCategory"></span></div>
+     <div id="coverBar"><i></i><i></i></div>
+     <div id="coverStats"></div>
+     <p>WorldCover 2021 · about 190 m across. Built-up areas include roads. Density suggests an outdoor setting. It cannot tell if you’re indoors.</p>
+    </div>
+    <label>Station surroundings<select id="envMode"></select></label>
+    <div id="modelInputs">
+     <p id="modeNote"></p>
+     <label>Station antenna location<select id="envEntry"></select></label>
+     <label id="entryField">Building entry loss (dB)<input id="envCustom" type="number" required min="0" max="100" step="any"></label>
+     <label class="envCheck"><input id="depthOverride" type="checkbox">Set station foliage depth manually</label>
+     <label id="depthField">Effective foliage depth (m)<input id="envDepth" type="number" required min="0" max="500" step="any"></label>
+     <p id="depthNote"></p>
+    </div>
+    <div id="fixedInputs">
+     <label>Fixed loss per direction (dB)<input id="envFixed" type="number" min="0" max="100" step="any" required></label>
+     <p>This replaces all mapped clutter, foliage and building losses at both ends. Set 22 dB to reproduce ATL-003.</p>
+    </div>
+   </div>
+   <div class="envData">
+    <div class="envBlock" id="envPreview">
+     <div id="envSummary" role="status"></div>
+     <table aria-label="Environmental loss preview"><thead><tr><th>Loss · dB</th><th>Downlink</th><th>Uplink</th></tr></thead><tbody id="previewRows"></tbody></table>
+    </div>
+    <h3>Compare at the same point</h3>
+    <p>Choose a row to preview its settings. Values are margins in dB.</p>
+    <table id="scenarioTable" aria-label="Environment comparison"><thead><tr><th>Scenario</th><th>Down</th><th>Up</th></tr></thead><tbody id="scenarioRows"></tbody></table>
+   </div>
+  </div>
+  <p id="envDisclaimer">Settings apply across station profiles and the whole map. Repeater surroundings follow the mapped data unless fixed loss is selected. These are uncalibrated estimates.</p>
+  <div class="gearTop envFoot"><button type="button" id="envReset">Reset to mapped</button><button type="submit" id="envApply">Apply environment</button></div>
+ </form>
+</dialog>
+<dialog id="gearDialog" aria-labelledby="gearTitle">
+ <form id="gearForm">
+  <div class="gearTop"><div><h2 id="gearTitle">Antennas &amp; feedlines</h2><div id="gearContext"></div></div><button type="button" aria-label="Close antenna editor" id="gearClose">×</button></div>
+  <div id="gearTabs" role="group" aria-label="Endpoint">
+   <button type="button" id="gearStation">Station</button><button type="button" id="gearRepeater">Repeater</button>
+  </div>
+  <div class="gearGrid">
+   <div class="hardware">
+    <div class="gh">Antenna</div>
+    <div class="pair wide">
+     <label>Type<select name="type" id="antType"></select></label>
+     <label>Peak gain (dBi)<input type="number" name="peak" min="-30" max="40" step="any" required></label>
+    </div>
+    <div id="beamFields">
+     <div class="pair">
+      <label>Beamwidth (°)<input name="width" type="number" min="5" max="180" step="any" required></label>
+      <label>Loss cap (dB)<input name="cap" type="number" min="3" max="40" step="any" required></label>
+     </div>
+     <div class="pair">
+      <label>Azimuth (° true)<input name="az" type="number" min="0" max="360" step="any" required></label>
+      <button type="button" id="aim">Aim at repeater</button>
+     </div>
+    </div>
+    <div class="gh">Feedline</div>
+    <div class="pair wide">
+     <label>Cable<select id="antCable" name="cable"></select></label>
+     <label>Length unit<select name="unit"><option value="ft">Feet</option><option value="m">Meters</option></select></label>
+    </div>
+    <div class="pair" id="lineFields">
+     <label>Length <span id="unitTag">(ft)</span><input type="number" min="0" step="any" name="length" required></label>
+     <label id="customRate">Loss (dB/100 ft)<input type="number" name="rate" min="0" max="100" step="any" required></label>
+     <div id="cableRate"></div>
+    </div>
+    <div class="pair">
+     <label>Connections<input type="number" name="count" min="0" max="30" step="1" required></label>
+     <label>Loss each (dB)<input type="number" name="each" min="0" max="10" step="any" required></label>
+    </div>
+    <p>Count each mated pair once. Direct mount skips coax. Connection loss still applies.</p>
+   </div>
+   <div class="gearPreview">
+    <div class="gearTop"><strong>Azimuth pattern</strong><span id="beamTag"></span></div>
+    <svg id="polar" viewBox="0 0 296 214" role="img" aria-label="Horizontal radiation pattern relative to peak gain"></svg>
+    <div class="plotKey"><span>Relative gain</span><span id="toward"></span></div>
+    <table aria-label="Antenna gain breakdown"><thead><tr><th id="endLabel">Endpoint</th><th>Downlink</th><th>Uplink</th></tr></thead><tbody id="gearRows"></tbody></table>
+   </div>
+  </div>
+  <p class="gearNote">Patterns are illustrative horizontal estimates. Tap the polar plot to steer a beam. Beamwidth spans the two −3 dB points. Fixed azimuth applies across the entire map. The preview uses applied radio settings.</p>
+  <div class="gearFoot">
+   <div id="gearResult" role="status"></div>
+   <div class="gearTop"><button type="button" id="gearReset">Reset this end</button><button type="submit" id="applyGear">Apply both ends</button></div>
+  </div>
+ </form>
+</dialog>
+<dialog id="method" aria-labelledby="howTitle">
+ <button id="closeMethod" aria-label="Close model notes">×</button><h2 id="howTitle">How coverage works</h2>
+ <p>Choose a repeater and station profile. Click the map to position the blue station marker or change the starting ZIP in Explore. The circle marks the shading radius. Individual links also work beyond it within the DFW elevation grid.</p>
+ <p><b>Downlink</b> runs from the repeater output to your station. <b>Uplink</b> runs from your station to the repeater input. Each margin equals received power minus the receiving end’s RX limit. The lower margin limits the two-way link.</p>
+ <p><b>Two-way</b> is strong when both margins are at least +10 dB and marginal when both are at least 0 dB but one is below +10 dB. Receive only means only the downlink meets its limit. Transmit only means only the uplink meets its limit. Neither means both fall short. Classification uses unrounded margins.</p>
+ <p><b>Clearance</b> checks both frequencies. Green clears 60% of both first Fresnel zones, amber indicates intrusion with a clear direct path, and red indicates a blocked direct path. The profile uses the larger zone unless a single direction is selected. A blocked direct path can still have positive predicted margins.</p>
+ <p><b>Field measurements</b> compares entered receiver power in dBm against the original prediction. The five fictional sites are for practice. Add a local site for your own readings. Set its antennas and radio settings before collecting data. Validate with independent locations. Corrections apply only to the matching direction and setup. The map shows calibration and validation points for both directions of the current setup. A backup includes precise coordinates and notes. Log data clears on reload.</p>
+ <p><b>Environment</b> estimates nearby outdoor clutter and foliage using a DFW subset of ESA WorldCover. Automatic mode runs separately at each point on the map. Choose a uniform station scenario to compare conditions, then select the building type if the antenna is indoors. Fixed loss replaces the entire environment model. Use 22 dB to match the earlier prototype.</p>
+ <p><b>Loss map</b> displays the added downlink loss in dB. Switch back to Two-way to see reception. Clearance and the profile show physical terrain only. The terrain credit offsets the reduction in diffraction when calculating outdoor clutter at a higher reference height.</p>
+ <p>Atlas uses simplified adaptations of <a href="https://www.itu.int/rec/R-REC-P.2108/en" target="_blank" rel="noreferrer">P.2108</a> for terminal clutter, <a href="https://www.itu.int/rec/R-REC-P.833/en" target="_blank" rel="noreferrer">P.833</a> for foliage and <a href="https://www.itu.int/rec/R-REC-P.2109/en" target="_blank" rel="noreferrer">P.2109</a> for median building entry. Mapped built-up shares of 15%, 45% and 75% trigger 10, 15 and 20 m representative clutter heights. Other areas have no building correction. Atlas samples tree cover along the nearest 250 m at each end below an assumed 15 m canopy. These thresholds and heights are estimates. The map cannot resolve individual walls, buildings or trees.</p>
+ <p>DFW subset aggregated to approximately 64 m. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noreferrer">Zanaga et al. (2022)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
+ <p><b>Antennas &amp; feedlines</b> edits both ends independently. Choose a directional antenna and use Aim to set its heading to the current opposite marker. Moving a marker keeps that heading fixed. The antenna editor previews both ends together. Apply both ends updates the map. Reset this end restores its default antenna and direct mount after applying.</p>
+ <p>Net gain equals peak gain less the off-axis, coax and connector losses at that end. Beam loss uses 12 × (angular error / beamwidth)² dB, capped at your loss limit. The same horizontal pattern applies to receive and transmit. The polar plot shows relative dB with a −40 dB center and a 0 dB outer ring.</p>
+ <p>Cable loss uses linear interpolation in MHz between nominal dB/100 ft values for <a href="https://www.belden.com/products/cable/coax-triax-cable/50-ohm-coax-cable/8259" target="_blank" rel="noreferrer">Belden 8259</a>, <a href="https://timesmicrowave.com/wp-content/uploads/2022/06/lmr-240-datasheet.pdf" target="_blank" rel="noreferrer">LMR-240</a> and <a href="https://timesmicrowave.com/wp-content/uploads/2022/06/lmr-400-datasheet.pdf" target="_blank" rel="noreferrer">LMR-400</a>. Custom cable uses your fixed rate for both frequencies. Default configurations use no external feedline to preserve the previous link estimates.</p>
+ <p>The Atlas default combines free space and single knife-edge loss. Longley–Rice replaces that sum with NTIA ITM basic transmission loss. The profile and clearance view always show Atlas geometry. Both directions share terrain, antenna orientations and a 4/3 effective Earth radius. The profile adds curvature to ground height. A 301 × 301 grid has approximately 270 m spacing at 25 mi. The marker has its own calculation which may differ from a nearby cell.</p>
+ <p>Profiles are illustrative assumptions. The model omits individual buildings and trees, multiple-edge diffraction, reflections, interference, vertical patterns, polarization mismatch and changing weather. A positive margin does not establish repeater access, tone compatibility or reliable contact. Do not rely on this for operational or safety decisions.</p>
+ <p>Mapzen Terrain Tiles via AWS Open Data, courtesy of USGS. Heights are rounded to metres, with roughly 64 m spacing. Profiles sample at up to 100 m intervals. Elevation data is bundled locally. No station coordinates are sent for the calculation.</p>
+ <p><a href="https://www.itu.int/rec/R-REC-P.526/en" target="_blank" rel="noreferrer">Diffraction reference</a> · <a href="https://www.itu.int/rec/R-REC-P.525/en" target="_blank" rel="noreferrer">Free-space loss</a></p>
+</dialog>
+<dialog id="offlineDialog" aria-labelledby="offlineHeading">
+ <div class="offlineLine"><h2 id="offlineHeading">Offline maps &amp; terrain</h2><button id="offlineClose" aria-label="Close offline maps">×</button></div>
+ <div id="offlineForm">
+  <fieldset id="offlineInputs">
+   <label>Download name<input id="offlineName" autocomplete="off" maxlength="64" placeholder="Name this area"></label>
+   <div class="offlineGrid">
+    <label>Area<select id="offlineScope"><option value="view">Visible map</option><option value="route">Route corridor</option></select></label>
+    <label>Each side of route<select id="offlineWidth"><option value="1">1 mi</option><option value="3" selected>3 mi</option><option value="5">5 mi</option><option value="10">10 mi</option></select></label>
+    <label>USGS basemap<select id="offlineLayer"><option value="streets">Streets</option><option value="terrain">Shaded relief</option><option value="aerial">Aerial</option><option value="none">None</option></select></label>
+    <label>Maximum zoom<select id="offlineZoom"><option value="10">10 · Overview</option><option value="11" selected>11 · Regional</option><option value="12">12 · Local</option><option value="13">13 · Detailed</option><option value="14">14 · Close-up</option></select></label>
+   </div>
+   <label class="offlineCheck"><input id="offlineTerrain" type="checkbox" checked>Elevation and land cover for route analysis</label>
+   <div id="offlinePlan" aria-live="polite"><b id="offlineSummary"></b><div id="offlineCounts"></div></div>
+   <p id="offlinePrivacy"></p>
+   <button class="offlinePrimary" id="offlineSave" disabled>Download area</button>
+  </fieldset>
+  <div id="offlineProgress" hidden><progress id="offlineBar" value="0" max="1"></progress><button id="offlineCancel">Cancel download</button></div>
+ </div>
+ <div id="offlineReview" hidden>
+  <h3 id="offlineQuestion"></h3><p id="offlineRelease"></p>
+  <div class="offlineLine"><button id="offlineKeep">Cancel</button><button class="offlineRemove" id="offlineConfirm">Remove download</button></div>
+ </div>
+ <p role="status" id="offlineStatus"></p>
+ <div id="offlineSaved">
+  <h3>Stored in this browser</h3><p id="offlineUsage"></p>
+  <div id="offlineList"></div>
+  <p>Keep the local Atlas server running. Projects are saved separately. Clearing site data can erase downloads.</p>
+  <p>Map services and data available from U.S. Geological Survey, National Geospatial Program. <a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Data credits</a></p>
+ </div>
+</dialog>
+<dialog id="projectDialog" aria-labelledby="projectTitle">
+ <div class="projectHead"><h2 id="projectTitle">Atlas projects</h2><button id="projectClose" aria-label="Close projects">×</button></div>
+ <div id="projectHome">
+  <label for="projectName">Current workspace</label>
+  <div class="projectLine"><input id="projectName" maxlength="64" placeholder="Project name" autocomplete="off"><button id="projectSave" class="projectPrimary">Save</button></div>
+  <p id="projectScope"></p>
+  <p>Includes the active directory, precise locations and field notes. Saves stay in this browser until deleted or site data is cleared. Keep a JSON backup for other devices.</p>
+  <div class="projectLine"><button id="projectExport">Download JSON</button><button id="projectImport">Open JSON</button><input type="file" id="projectFile" accept=".json,application/json" hidden></div>
+  <h3>Saved in this browser</h3>
+  <div id="projectList"></div>
+ </div>
+ <div id="projectReview" hidden>
+  <h3 id="projectAction"></h3><p id="projectDetails"></p><p id="projectWarning"></p>
+  <div class="projectLine"><button id="projectCancel">Cancel</button><button class="projectPrimary" id="projectConfirm"></button></div>
+ </div>
+ <p id="projectStatus" role="status" aria-live="polite"></p>
+</dialog>
+<dialog id="info"><button id="closeInfo" aria-label="Close">×</button><h2>About Atlas</h2>
+<p>Atlas includes five fictional DFW sites and seven additional fictional route examples. Keep these examples off the air. Explore and Route can also use approved entries from a local v1 directory. Check access and current status with the listed sources.</p>
+<p>Route compares repeaters along a drive, a sketch or an imported GPX or GeoJSON track. Gray sections have unknown coverage. Save the route before reloading. Route can load elevation and land cover beyond DFW.</p>
+<p>Network compares two-way margins for a selection of repeaters. Explore measures distances from the selected coordinates or a 2025 Census representative point for a city or ZIP area. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
+<p><a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Map and data credits</a></p>
+<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Location requests start with Start GPS in Route or Use GPS in Field measurements. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
+<p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
+<p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
+<dialog id="hfDialog" aria-labelledby="hfTitle">
+ <div class="hfHead">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h20M3 15a9 9 0 0 1 18 0M3 15l5-6 4 6 4-6 5 6M12 2v2M2 5l2 2m18-2-2 2"/></svg>
+  <div><h2 id="hfTitle">HF propagation</h2><div id="hfSummary">Short-path skywave · Monthly median</div></div>
+  <button id="hfSave" disabled>Export CSV</button><button id="hfClose" aria-label="Close HF propagation" autofocus>×</button>
+ </div>
+ <div id="hfNotice" role="status">Reading ionospheric data…</div>
+ <button id="hfRetry" hidden>Retry loading</button>
+ <div id="hfWorkspace" hidden>
+  <div class="hfLayout">
+   <div class="hfMapPanel">
+    <div class="hfRow"><h3>Day &amp; night</h3><b id="hfStamp"></b></div>
+    <canvas id="hfMap" role="img" aria-label="Day and night along the shortest great-circle path. Enter coordinates in Path settings or tap the map to move the destination." aria-describedby="hfSummary hfLight"></canvas>
+    <div id="hfLight"></div>
+    <div class="hfLegend"><span>Path</span><span>Hop midpoint</span><span>Limiting hop</span></div>
+   </div>
+   <div class="hfSettings">
+    <h3>Path settings</h3>
+    <div class="hfRow"><b>From</b><button id="hfOrigin">Use Atlas location</button></div>
+    <div class="hfPair">
+     <label>Latitude °<input id="hfALat" type="number" step="any" min="-90" max="90"></label>
+     <label>Longitude °<input id="hfALon" type="number" step="any" min="-180" max="180"></label>
+    </div>
+    <div class="hfRow"><label for="hfPlace">To</label><select id="hfPlace" aria-label="Destination preset"></select></div>
+    <div class="hfPair">
+     <label>Latitude °<input id="hfBLat" type="number" step="any" min="-90" max="90"></label>
+     <label>Longitude °<input id="hfBLon" type="number" step="any" min="-180" max="180"></label>
+    </div>
+    <small>Tap the map to move the destination.</small>
+    <div class="hfRow"><label for="hfDate">UTC date</label><input id="hfDate" type="date" min="1957-01-01" max="2099-12-31"><button id="hfNow">Now</button></div>
+    <div class="hfRow"><label for="hfSolar">Solar activity</label><select id="hfSolar"><option value="r">Sunspots · R12</option><option value="f">F10.7 · sfu</option></select></div>
+    <div class="hfRow"><input id="hfLevel" type="range" aria-label="Solar activity level"><input id="hfInput" type="number" aria-label="Solar activity value"></div>
+    <small id="hfScenario"></small>
+    <div id="hfError" role="alert"></div>
+   </div>
+  </div>
+  <div id="hfResults">
+   <div class="hfStats">
+    <div>Suggested band<b id="hfBest"></b></div><div>Estimated F2 MUF<b id="hfMUF"></b></div>
+    <div>85% target<b id="hfTarget"></b></div><div>F2 hops<b id="hfHops"></b></div>
+   </div>
+   <div class="hfTimeline">
+    <div class="hfRow"><h3>Band outlook · UTC</h3><div class="hfArrows"><button id="hfPrev" aria-label="Previous hour">‹</button><b id="hfHour"></b><button id="hfNext" aria-label="Next hour">›</button></div></div>
+    <div id="hfGrid" role="group" aria-label="Select UTC hour"></div>
+    <div class="hfKey"><span>Suggested</span><span>Below target</span><span>Near MUF</span><span>Above MUF</span></div>
+    <p id="hfAdvice"></p>
+    <details><summary>Hop details and assumptions</summary>
+     <div id="hfTable"></div>
+     <p>Atlas estimates the monthly median F2 maximum usable frequency (MUF) at each hop midpoint using CCIR coefficients and selected ITU-R P.533 equations. The lowest estimate sets the path ceiling. The highest listed band sample at or below 85% of this ceiling is the suggestion.</p>
+     <p>Solar activity is a smoothed scenario. This model omits storms, absorption, noise, antennas and station power. Results describe potential skywave support. They cannot confirm a contact, band opening or permission to transmit.</p>
+    </details>
+   </div>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="satDialog" aria-labelledby="satTitle">
+ <div class="satHead">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 8 6 6-4 4-6-6zM14 9l5-5 3 3-5 5M10 17l-4 4-3-3 4-4M9 15l-3 3M3 9a6 6 0 0 1 6-6M4 6a3 3 0 0 1 2-2"/></svg>
+  <div><h2 id="satTitle">Satellite passes</h2><div id="satObject"></div></div>
+  <button id="satEdit">Plan &amp; import</button><button id="satClose" aria-label="Close satellite passes" autofocus>×</button>
+ </div>
+ <div id="satSetup" hidden>
+  <h3>Orbital elements</h3>
+  <div class="satRow"><button id="satDemo">Load practice orbit</button><label class="satUpload">Open TLE or JSON<input type="file" id="satFile" accept=".txt,.tle,.json"></label></div>
+  <label>Paste a TLE or CelesTrak GP JSON<textarea id="satText" rows="4" spellcheck="false" maxlength="524288"></textarea></label>
+  <label>Object<select id="satSelect"></select></label>
+  <p>Load up to 512 objects from a local file (512 KiB maximum). <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noopener noreferrer">Find current elements at CelesTrak ↗</a></p>
+  <h3>Ground station</h3>
+  <div class="satForm">
+   <label>Latitude (°)<input id="satLat" type="number" step="any" min="-90" max="90"></label>
+   <label>Longitude (°)<input id="satLon" type="number" step="any" min="-180" max="180"></label>
+   <label>Height ASL (m)<input id="satHeight" type="number" step="any" min="-500" max="9000"></label>
+   <label>Min elevation (°)<input id="satMask" type="number" step="any" min="0" max="89"></label>
+  </div>
+  <button id="satOrigin">Use Atlas location</button>
+  <div class="satRow"><label>Start of 24 hours (UTC)<input id="satStart" type="datetime-local" step="1"></label><button id="satEpoch">Epoch</button><button id="satNow">Now</button></div>
+  <div class="satForm satFreq">
+   <label>Downlink (MHz)<input id="satDown" type="number" step="0.000001" min="1" max="100000"></label>
+   <label>Uplink (MHz)<input id="satUp" type="number" step="0.000001" min="1" max="100000"></label>
+  </div>
+  <p>Frequencies are independent of the orbital elements. Replace the example values with verified frequencies for your satellite. This plan stays in this tab.</p>
+  <div role="alert" id="satError"></div>
+  <div class="satRow"><button id="satCancel">Cancel</button><button id="satApply">Predict passes</button></div>
+ </div>
+ <div id="satView">
+  <div class="satBanner"><span id="satSource"></span><span id="satAge"></span></div>
+  <div id="satDrift" hidden>Over three days from epoch in this window. Predictions can drift. Check for newer elements.</div>
+  <div class="satLayout">
+   <div class="satMain">
+    <div class="satRow"><h3>Ground track</h3><span id="satClock"></span></div>
+    <div class="satWorld"><canvas id="satMap" role="img" aria-label="Satellite ground track, station and visibility footprint" aria-describedby="satPosition satSite"></canvas></div>
+    <div class="satLegend"><span>Station</span><span>Past track</span><span>Predicted track</span><span id="satBoundary"></span></div>
+    <div class="satPlayback">
+     <div class="satRow"><button id="satPlay">▷ Play</button><button id="satPeak">Peak</button><button id="satDay">24 hours</button><button id="satLive">Track now</button></div>
+     <input id="satTime" type="range" aria-label="Prediction time" min="0" max="10000" value="0">
+     <div class="satRow"><span id="satFrom"></span><span id="satSpeed"></span><span id="satUntil"></span></div>
+    </div>
+    <div class="satRow"><h3>Passes · UTC</h3><span id="satCount"></span></div>
+    <div id="satPasses"></div>
+   </div>
+   <div class="satPanel">
+    <div class="satRow"><h3>Station view</h3><b id="satVisibility"></b></div>
+    <div id="satSite"></div>
+    <canvas id="satSky" role="img" aria-label="Sky plot looking up. North at top, east on left, zenith in centre." aria-describedby="satAz satEl"></canvas>
+    <div class="satStats">
+     <div>Azimuth<b id="satAz"></b></div><div>Elevation<b id="satEl"></b></div>
+     <div>Slant range<b id="satRange"></b></div><div>Range rate<b id="satRate"></b></div>
+    </div>
+    <div id="satPosition"></div>
+    <h3>Doppler tuning</h3>
+    <div class="satTune">Downlink · RX <span id="satRxDelta"></span><b id="satRx"></b></div>
+    <div class="satTune">Uplink · TX <span id="satTxDelta"></span><b id="satTx"></b></div>
+    <p id="satMotion"></p>
+    <p>Geometric visibility only. Terrain, radio performance and satellite operating status can limit contact. No radio control.</p>
+   </div>
+  </div>
+  <div id="satWarning" role="status"></div>
+ </div>
+</dialog>
+
+<dialog id="terrainDialog" aria-labelledby="terrainTitle">
+ <div class="terrainHead">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 18 7-13 5 9 3-6 5 10H2Zm4-7 3 1 3-1"/></svg><div><h2 id="terrainTitle">3D terrain</h2><div id="terrainMeta"></div></div>
+  <button id="terrainClose" aria-label="Close 3D terrain" autofocus>×</button>
+ </div>
+ <div class="terrainLayout">
+  <div class="terrainStage">
+   <div class="terrainTools">
+    <div role="group" aria-label="Camera presets">
+     <button id="terrainOrbit">Orbit</button><button id="terrainSide">Profile</button><button id="terrainTop">Top</button>
+    </div>
+    <label><input id="terrainCut" type="checkbox"> Cutaway</label>
+    <div role="group" aria-label="Zoom">
+     <button id="terrainOut" aria-label="Zoom out">−</button><button id="terrainIn" aria-label="Zoom in">+</button>
+     <button id="terrainReset" aria-label="Reset camera" title="Reset camera">↺</button>
+    </div>
+   </div>
+   <div class="terrainScene">
+    <canvas id="terrainCanvas" tabindex="0" role="img" aria-label="3D radio link. Arrow keys rotate, plus and minus zoom, 0 resets the camera." aria-describedby="terrainMeta terrainSummary terrainHint"></canvas>
+    <div id="terrainPose"></div>
+   </div>
+   <div class="terrainLegend"><span>Direct path</span><span id="terrainZoneKey">First Fresnel zone</span><span>Blocked</span></div>
+   <div id="terrainHint">Drag to orbit · Scroll or pinch to zoom · Shift-drag to pan</div>
+  </div>
+  <div class="terrainSettings">
+   <div class="terrainInspect">
+    <div class="terrainPair"><h3>Path inspector</h3><strong id="terrainState"></strong></div>
+    <p id="terrainSummary" aria-live="polite"></p>
+    <div class="terrainPair"><label for="terrainIndex" id="terrainDistance"></label><button id="terrainCritical" title="Lowest clearance as a fraction of the first Fresnel radius">Tightest point</button></div>
+    <input id="terrainIndex" type="range" min="0" value="0" aria-label="Sample distance from repeater">
+    <div class="terrainStats">
+     <div>Ground ASL<b id="terrainGround"></b></div><div>Direct clearance<b id="terrainGap"></b></div>
+     <div>Fresnel radius<b id="terrainRadius"></b></div><div>60% clearance<b id="terrainClear"></b></div>
+    </div>
+   </div>
+   <div>
+    <div class="terrainPair"><label for="terrainScale">Vertical exaggeration</label><b id="terrainFactor"></b></div>
+    <input id="terrainScale" type="range" min="1" max="80" value="1">
+    <label class="terrainPair">Signal path<select id="terrainBand"></select></label>
+    <label class="terrainPair">Fresnel zone<select id="terrainZone"><option value="1">Full first zone</option><option value="0.6">60% radius</option><option value="0">Hidden</option></select></label>
+    <label class="terrainPair">RF overlay<select id="terrainLayer"><option value="">Elevation only</option><option value="two">Two-way</option><option value="down">Downlink margin</option><option value="up">Uplink margin</option><option value="zone">Both zones</option><option value="environment">↓ Env. loss (dB)</option></select></label>
+    <div id="terrainKey"></div>
+    <p id="terrainNote"></p>
+   </div>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="itmDialog" aria-labelledby="itmHeading">
+ <form id="itmForm">
+  <div class="rfHead"><h2 id="itmHeading">Propagation model</h2><button id="itmClose" type="button" aria-label="Close propagation settings">Close</button></div>
+  <label>Path loss<select id="itmMode"><option value="classic">Atlas · Single knife edge</option><option value="itm">Longley–Rice · NTIA ITM</option></select></label>
+  <p>Applies to Coverage, Network and Route. Changing models recalculates the active plan and stops tracking.</p>
+  <fieldset id="itmInputs" hidden disabled>
+   <label>Radio climate<select name="climate"><option value="1">Equatorial</option><option value="2">Continental subtropical</option><option value="3">Maritime subtropical</option><option value="4">Desert</option><option value="5">Continental temperate</option><option value="6">Maritime temperate over land</option><option value="7">Maritime temperate over sea</option></select></label>
+   <div class="itmPairs">
+    <label>Reliability (%)<input name="reliability" type="number" min="1" max="99" step="any" required></label>
+    <label>Confidence (%)<input name="confidence" type="number" min="1" max="99" step="any" required></label>
+    <label>Sea-level N-units<input name="n0" type="number" min="250" max="400" step="any" required></label>
+    <label>Polarization<select name="polarization"><option value="1">Vertical</option><option value="0">Horizontal</option></select></label>
+    <label>Relative permittivity<input name="epsilon" type="number" min="1" max="100" step="any" required></label>
+    <label>Conductivity (S/m)<input name="sigma" type="number" min="0.00001" max="10" step="any" required></label>
+   </div>
+   <p>Reliability sets the time percentage. Confidence accounts for variation between situations. Start with 50% for each to compare median predictions. These values are planning assumptions. Actual availability may differ.</p>
+   <p>ITM uses terrain, climate and ground properties. Paths under 1 km or without sufficient data appear unknown. Atlas field corrections pause while ITM is active.</p>
+   <button id="itmReset" type="button">Restore ITM defaults</button>
+  </fieldset>
+  <p id="itmError" role="alert"></p>
+  <button id="itmApply" type="submit">Apply model</button>
+ </form>
+</dialog>
+<script type="application/json" id="atlas-data">{{ atlas | tojson }}</script>
+<script defer src="/static/backup-format.js"></script>
+<script defer src="/static/settings-plan.js"></script>
+<script defer src="/static/loadout-format.js"></script>
+<script defer src="/atlas/files/bootstrap.js"></script>
+<script defer src="/atlas/files/logic.js"></script>
+<script defer src="/atlas/files/geo.js"></script>
+<script defer src="/atlas/files/antenna.js"></script>
+<script defer src="/atlas/files/environment.js"></script>
+<script defer src="/atlas/files/itm.js"></script>
+<script defer src="/atlas/files/radio.js"></script>
+<script defer src="/atlas/files/field.js"></script>
+<script defer src="/atlas/files/network.js"></script>
+<script defer src="/atlas/files/route.js"></script>
+<script defer src="/atlas/files/tracking.js"></script>
+<script defer src="/atlas/files/switching.js"></script>
+<script defer src="/atlas/files/dmr.js"></script>
+<script defer src="/atlas/files/road.js"></script>
+<script defer src="/atlas/files/region.js"></script>
+<script defer src="/atlas/files/equipment.js"></script>
+<script defer src="/atlas/files/discovery.js"></script>
+<script defer src="/atlas/files/offline.js"></script>
+<script defer src="/atlas/files/offline-store.js"></script>
+<script defer src="/atlas/files/tiles.js"></script>
+<script defer src="/atlas/files/map.js"></script>
+<script defer src="/atlas/files/grid-jobs.js"></script>
+<script defer src="/atlas/files/coverage.js"></script>
+<script defer src="/atlas/files/antenna-ui.js"></script>
+<script defer src="/atlas/files/environment-ui.js"></script>
+<script defer src="/atlas/files/field-ui.js"></script>
+<script defer src="/atlas/files/network-ui.js"></script>
+<script defer src="/atlas/files/route-ui.js"></script>
+<script defer src="/atlas/files/road-ui.js"></script>
+<script defer src="/atlas/files/region-ui.js"></script>
+<script defer src="/atlas/files/discovery-ui.js"></script>
+<script defer src="/atlas/files/equipment-ui.js"></script>
+<script defer src="/atlas/files/directory-ui.js"></script>
+<script defer src="/atlas/files/switching-ui.js"></script>
+<script defer src="/atlas/files/dmr-ui.js"></script>
+<script defer src="/atlas/files/tracking-ui.js"></script>
+<script defer src="/atlas/files/itm-ui.js"></script>
+<script defer src="/atlas/files/terrain.js"></script>
+<script defer src="/atlas/files/terrain-render.js"></script>
+<script defer src="/atlas/files/terrain-ui.js"></script>
+<script defer src="/atlas/files/satellite.min.js"></script>
+<script defer src="/atlas/files/orbit.js"></script>
+<script defer src="/atlas/files/orbit-map.js"></script>
+<script defer src="/atlas/files/orbit-ui.js"></script>
+<script defer src="/atlas/files/hf.js"></script>
+<script defer src="/atlas/files/hf-ui.js"></script>
+<script defer src="/atlas/files/emergency.js"></script>
+<script defer src="/atlas/files/emergency-ui.js"></script>
+<script defer src="/atlas/files/validation.js"></script>
+<script defer src="/atlas/files/validation-ui.js"></script>
+<script defer src="/atlas/files/ui.js"></script>
+<script defer src="/static/atlas-bridge.js"></script>
+<script defer src="/atlas/files/transfer.js"></script>
+<script defer src="/atlas/files/project-store.js"></script>
+<script defer src="/atlas/files/projects.js"></script>
+<script defer src="/atlas/files/offline-ui.js"></script>
+</body></html>

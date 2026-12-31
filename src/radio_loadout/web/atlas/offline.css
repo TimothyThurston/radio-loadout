@@ -1,0 +1,26 @@
+#offlineDialog{width:min(535px,calc(100% - 22px));max-width:none;padding:21px;overflow-wrap:anywhere}
+#offlineDialog h2{font-size:1.22rem;letter-spacing:-.035em}
+#offlineDialog h3{font-size:.92rem;margin:20px 0 4px}
+#offlineDialog p,#offlineList,#offlineDialog small{font-size:.8rem;line-height:1.5;color:#b7cdd7;margin:7px 0}
+#offlineDialog button,#regionCard #offlineRoute,#layerPanel #offlineMap{background:#213b45;color:var(--mint);padding:8px 11px;border-radius:8px;font-size:.82rem}
+#offlineDialog button:hover{filter:brightness(1.15)}
+#offlineDialog #offlineClose{font-size:1.4rem;width:34px;height:34px}
+#offlineDialog .offlinePrimary{background:var(--mint);color:#07291f;font-weight:650}
+#offlineDialog .offlineRemove,#offlineDialog #offlineStatus[data-error=true]{color:var(--amber)}
+#offlineDialog #offlineStatus{color:var(--mint);margin:8px 0}
+#offlineDialog fieldset{border:none;padding:0;margin:12px 0}
+.offlineGrid{margin-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#offlineDialog label{min-width:0;display:block;font-size:.8rem;color:#c6dbe4}
+#offlineDialog input:not([type=checkbox]),#offlineDialog select{font-size:.9rem;display:block;width:100%;border-radius:8px;background:#142630;border:1px solid #36505d;padding:8px;color:white;margin-top:4px}
+#offlineDialog .offlineCheck{display:flex;align-items:center;gap:8px;margin:10px 0}
+#offlineDialog input[type=checkbox]{width:18px;height:18px;accent-color:var(--mint)}
+#offlinePlan{padding:12px;background:#102a33;border-radius:10px;border:1px solid #2e505a;font-size:.84rem}
+#offlinePlan b,#offlineDialog #offlineUsage{color:var(--mint)}
+#offlineDialog progress{width:100%;accent-color:var(--mint);display:block}
+#offlineDialog .offlineLine,#offlineList article{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#offlineList article{padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+#offlineList article div{flex:1;min-width:150px}
+#offlineList strong,#offlineList span{display:block}
+#offlineList strong{color:white}
+#offlineDialog a{color:var(--mint)}
+@media(max-width:450px){#offlineDialog{padding:15px}#offlineDialog input:not([type=checkbox]){font-size:16px}#offlineList article div{flex-basis:100%}.offlineGrid{gap:7px}#offlineDialog select{padding-inline:5px;font-size:.81rem}}

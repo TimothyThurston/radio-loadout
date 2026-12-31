@@ -1460,8 +1460,7 @@ function renderCompatibilityReport(report) {
     });
 }
 
-async function requestCompatibilityReport(channels) {
-    const profileId = selectedRadioProfileId();
+async function requestCompatibilityReport(channels, profileId = selectedRadioProfileId()) {
     checkChannelCount(channels.length);
     const channelsJson = JSON.stringify(channels);
     checkFileBytes(new Blob([channelsJson]).size, getInputLimits().channels_json_bytes, "channels_json");

@@ -1,0 +1,74 @@
+#terrainOpen{width:100%;justify-content:flex-start;background:#173932;color:var(--mint);border:1px solid #326656;border-radius:9px;padding:9px 12px;margin:9px 0 0}
+#terrainOpen span{margin-left:auto;font-size:1.06rem}
+#terrainOpen:hover:enabled{background:#214c40}
+#terrainDialog{width:min(1340px,96vw);max-width:none;max-height:94dvh;padding:0;overscroll-behavior:contain;background:#0e1b23;box-shadow:0 20px 65px #0007}
+#terrainDialog::backdrop{background:#030b11cd;backdrop-filter:blur(5px)}
+.terrainHead,.terrainTools,.terrainTools div,.terrainTools label,.terrainPair,.terrainLegend,#terrainKey{display:flex;align-items:center}
+.terrainHead{padding:16px 21px;gap:14px;border-bottom:1px solid #2c414b}
+#terrainDialog .terrainHead svg:first-child{height:40px;width:40px;padding:7px;border-radius:10px;background:#1c3c36;color:var(--mint)}
+.terrainHead h2{font-size:1.16rem;letter-spacing:-.02em}
+#terrainMeta{font-size:.81rem;color:#b3c6ce}
+#terrainClose{margin-left:auto;flex:none;width:35px;height:35px;font-size:24px;background:#1b2c36;border-radius:50%}
+.terrainLayout{display:grid;grid-template-columns:minmax(0,1fr) 316px}
+.terrainStage{display:flex;flex-direction:column;min-height:min(72dvh,840px);background:radial-gradient(ellipse at 50% 42%,#223d49,#07141e 85%);position:relative}
+.terrainStage:before{content:"";background-image:linear-gradient(#91d7ee09 1px,transparent 1px),linear-gradient(90deg,#91d7ee09 1px,transparent 1px);background-size:36px 36px;position:absolute;inset:0;pointer-events:none}
+.terrainTools{padding:18px 18px 0;gap:14px;z-index:1}
+.terrainTools div,.terrainTools label{border-radius:9px;background:#152833;border:1px solid #344b57;padding:3px}
+.terrainTools div:last-child{margin-left:auto}
+.terrainTools button,.terrainTools label{font-size:.82rem;font-weight:550;height:32px;padding:0 12px;cursor:pointer;border-radius:6px}
+.terrainTools label{height:40px;gap:5px}
+.terrainTools button:hover{background:#29444d}
+.terrainTools button[aria-pressed=true]{color:var(--mint);background:#245048}
+.terrainTools div:last-child button{font-size:1.15rem}
+#terrainDialog input{accent-color:var(--mint);cursor:pointer}
+.terrainScene{flex:1;position:relative}
+#terrainCanvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+#terrainCanvas:active{cursor:grabbing}
+#terrainPose{position:absolute;bottom:8px;left:0;right:0;text-align:center;pointer-events:none;color:#b0c6cf;font:12px monospace;text-shadow:0 1px 4px #000}
+.terrainLegend,#terrainKey{justify-content:center;gap:7px 20px;flex-wrap:wrap;font-size:.78rem}
+.terrainLegend span:before,#terrainKey span:before{display:inline-block;content:"";width:20px;margin-right:7px;vertical-align:middle;height:3px;border-radius:2px;background:white}
+.terrainLegend #terrainZoneKey:before{height:8px;border:1px solid #ffd277;background:#ffb34845;border-radius:50%}
+.terrainLegend span:last-child:before{background:#ff6274}
+#terrainHint{color:var(--muted);font-size:.78rem;text-align:center;padding:9px 14px 18px}
+.terrainSettings{border-left:1px solid #2c414b;font-size:.84rem;font-variant-numeric:tabular-nums}
+.terrainSettings>div{padding:18px}
+.terrainPair{justify-content:space-between;gap:4px}
+.terrainPair h3{font-size:1rem;margin:0}
+#terrainState{font-size:.78rem;border:1px solid currentColor;padding:2px 8px;border-radius:16px}
+.terrainInspect{border-bottom:1px solid #2c414b}
+#terrainSummary,#terrainNote{color:#b7c8ce;font-size:.8rem;line-height:1.45;margin:9px 0 14px}
+#terrainSummary{min-height:2.9em}
+#terrainCritical,#terrainFactor{color:var(--mint);font-size:.82rem}
+#terrainCritical{padding:4px 0}
+.terrainSettings input[type=range]{display:block;margin:5px 0 13px;width:100%;height:23px}
+.terrainStats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#31444f;border:1px solid #31444f;border-radius:9px;overflow:hidden}
+.terrainStats div{padding:9px 12px;background:#162931;color:#afc3cc;font-size:.76rem}
+.terrainStats b{display:block;color:#fff;font-weight:570;font-size:1rem}
+.terrainSettings label.terrainPair{margin-top:9px}
+.terrainSettings select{background:#192d36;padding:7px 5px;border:1px solid #394f5a;border-radius:6px;font-size:.79rem;width:57%}
+#terrainKey{margin-top:14px;gap:5px 12px;justify-content:flex-start;font-size:.74rem;color:#cedce1}
+#terrainKey span:before{width:9px;height:9px;background:var(--key)}
+#terrainNote{font-size:.74rem;margin:12px 0 0;color:#a3b6be}
+@media(max-width:880px){
+ .terrainLayout{display:block}
+ .terrainStage{height:52dvh;min-height:345px}
+ .terrainSettings{display:grid;grid-template-columns:1fr 1fr;border-left:none;border-top:1px solid #2c414b}
+ .terrainTools{padding:10px 10px 0;gap:6px}
+ .terrainTools button,.terrainTools label{font-size:.74rem;padding:0 7px}
+ .terrainTools div:last-child button{padding:0 7px}
+ .terrainLegend{font-size:.72rem;gap:10px}
+ .terrainLegend span:before{width:13px;margin-right:4px}
+ #terrainHint{font-size:.71rem;padding:5px 8px 10px}
+}
+@media(max-width:660px){
+ #terrainDialog{width:100vw;max-height:100dvh;border:0;border-radius:0}
+ .terrainHead{padding:10px 12px;gap:8px;position:sticky;top:0;z-index:3;background:#0e1b23}
+ .terrainHead h2{font-size:1rem}
+ #terrainMeta{font-size:.73rem}
+ .terrainSettings{display:block}
+ .terrainSettings>div{padding:14px 18px}
+ .terrainTools{flex-wrap:wrap;justify-content:space-between}
+ .terrainTools label,.terrainTools button{padding:0 5px}
+ .terrainTools div:last-child{margin-left:0}
+ #terrainPose{font-size:10px}
+}

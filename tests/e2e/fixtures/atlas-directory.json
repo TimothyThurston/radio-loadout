@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "records": [
+    {
+      "id": "study-east",
+      "callsign": "TEST9E",
+      "site_name": "East <b>ridge</b>",
+      "latitude": 32.8519,
+      "longitude": -96.8,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "Test bulletin <u>East</u>",
+      "review_status": "approved",
+      "last_verified_on": "2025-04-02"
+    },
+    {
+      "id": "archive-east",
+      "callsign": "TEST9E",
+      "site_name": "East <b>ridge</b>",
+      "latitude": 32.8519,
+      "longitude": -96.8,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "Archived test reference",
+      "review_status": "approved",
+      "last_verified_on": "2024-07-04"
+    },
+    {
+      "id": "study-center",
+      "callsign": "TEST9C",
+      "site_name": "Shared output",
+      "latitude": 32.95,
+      "longitude": -96.8,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "Test reference C",
+      "review_status": "approved",
+      "last_verified_on": "2025-04-02"
+    },
+    {
+      "id": "study-austin",
+      "callsign": "TEST9A",
+      "site_name": "Austin test",
+      "latitude": 30.27,
+      "longitude": -97.74,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "Austin test",
+      "review_status": "approved",
+      "last_verified_on": "2025-04-02"
+    },
+    {
+      "id": "in-review",
+      "callsign": "TEST9E",
+      "site_name": "East <b>ridge</b>",
+      "latitude": 32.8519,
+      "longitude": -96.8,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "HIDDEN-PENDING",
+      "review_status": "pending",
+      "last_verified_on": null
+    },
+    {
+      "id": "rejected",
+      "callsign": "TEST9E",
+      "site_name": "East <b>ridge</b>",
+      "latitude": 32.8519,
+      "longitude": -96.8,
+      "output_hz": 146123000,
+      "input_hz": 145523000,
+      "band": "2m",
+      "mode": "FM",
+      "input_tone": {
+        "kind": "ctcss",
+        "frequency_hz": 100.0
+      },
+      "source_ref": "HIDDEN-REJECTED",
+      "review_status": "rejected",
+      "last_verified_on": "2025-04-02"
+    }
+  ]
+}

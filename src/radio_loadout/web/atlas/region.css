@@ -1,0 +1,27 @@
+#regionCard{border:1px solid #31505c;border-radius:10px;padding:10px 12px;margin:10px 0;background:#102630}
+#regionTitle{font-size:.84rem;letter-spacing:-.01em}
+#regionInfo,#regionHint,#regionRead,#regionDialog p,#regionDialog label{font-size:.765rem;color:#b5ccd7;line-height:1.5}
+#regionRead:not(:empty){font-variant-numeric:tabular-nums;color:#9bf1d0;border-top:1px solid #284958;margin-top:7px;padding-top:6px}
+#regionHint:not(:empty){margin:5px 0;color:#f7ce92}
+#regionCard .rfHead button{font-size:.765rem}
+#regionCard>button,#regionDialog .regionActions button{border-radius:7px;padding:7px 10px;margin-top:6px;font-size:.78rem;background:#1a3948;color:#d9f1fd}
+#regionCard #regionLoad,#regionDialog #regionUse{background:var(--mint);font-weight:690;color:#062522}
+#regionCard #regionLoad{width:100%}
+#regionCard #regionClear{background:transparent;color:#b6cdd7;padding-left:0}
+#regionDialog{width:min(545px,calc(100% - 18px));max-width:none;padding:18px}
+#regionDialog h2{margin:0;font-size:1.15rem}
+#regionClose{font-size:1.25rem;border:1px solid #375362;border-radius:50%;height:32px;width:32px}
+#regionRows{width:100%;background:#0a1a20;border:1px solid #3c5968;border-radius:8px;padding:10px;font: .78rem/1.65 ui-monospace,monospace;color:#eff8fe;resize:vertical;display:block;white-space:pre;overflow:auto;margin:5px 0}
+#regionDialog label{display:block;margin:12px 0;color:#edfbff}
+#regionDialog #regionError{color:#ffb1bc}
+.regionActions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#regionPlot{position:relative;height:60px;border-radius:6px;background:#091b24;margin:5px 0;overflow:hidden}
+#regionCard #regionChart,#regionSeek{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0}
+#regionChart rect{stroke:none}
+#regionSeek{appearance:none;background:transparent;cursor:crosshair}
+#regionSeek::-webkit-slider-thumb{appearance:none;width:3px;background:#fff;height:60px;box-shadow:0 0 0 1px #0c2026}
+#regionSeek::-moz-range-thumb{border:0;border-radius:0;background:#fff;width:3px;height:60px}
+#regionSeek::-moz-range-track{background:transparent}
+#regionCard summary{color:#a7dbee;font-size:.78rem;padding-top:4px}
+#regionLegend{display:flex;gap:8px;flex-wrap:wrap;font-size:.69rem;color:#b5ccd7}
+#regionLegend span::before{content:"";display:inline-block;width:8px;height:8px;background:var(--hue);border-radius:2px;margin-right:3px}

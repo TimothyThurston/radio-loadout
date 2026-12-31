@@ -303,6 +303,75 @@ The channel builder is available at:
 http://127.0.0.1:8000/builder
 ```
 
+### Radio Loadout Atlas
+
+[Atlas](docs/atlas.md) is a separate local map and route-planning page. After
+installing the development environment, run these commands in PowerShell.
+
+```powershell
+$env:RADIO_LOADOUT_ATLAS = "1"
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --no-proxy-headers
+```
+
+Open [Atlas](http://127.0.0.1:8000/atlas) or use the Atlas link from Builder.
+Use **Explore → Directory** to [load a reviewed v1 catalog](docs/atlas.md#use-the-independent-repeater-directory)
+for geographic search and route planning. Use [Projects](docs/atlas.md#save-and-reopen-projects)
+to save a workspace in this browser or download a JSON backup. Both can
+contain precise locations and field notes. Choose **Send all saved to Builder**
+or **Send route to Builder** to preview receive-only additions. Check the skipped frequencies and compatibility notes
+before confirming in Builder. The included repeaters are fictional. Keep
+practice data off the air. The production server leaves Atlas disabled.
+See the [Atlas V1 candidate audit](docs/atlas-v1-release-candidate.md)
+for the test results and remaining release decisions.
+
+Open **Coverage → Field measurements → Validate** to [compare DFW field observations](docs/atlas.md#validate-field-observations)
+with Atlas and Longley–Rice predictions. Log signal readings, two-way
+outcomes and optional GPS reference checks, then print a summary or save
+a private JSON report.
+
+Open **Network → Emergency plan** to [plan an emergency exercise](docs/atlas.md#plan-an-emergency-exercise).
+Assign net control and field locations, simulate a repeater outage, record
+simplex fallbacks and print the team's assignments. Save the exercise as
+a separate JSON file. These predictions need field verification.
+
+Open **HF** to [compare bands by UTC hour](docs/atlas.md#forecast-hf-bands).
+Choose a destination on the map, set a smoothed solar activity scenario and
+export a full day of estimated F2 maximum usable frequencies. These are
+monthly planning estimates. No live space weather is fetched.
+
+Open **Satellites** to [predict passes and inspect Doppler shifts](docs/atlas.md#predict-satellite-passes).
+Try the fictional practice orbit or import current TLE or GP JSON data.
+All calculations run locally. The Builder ISS preset remains receive-only.
+
+In **Coverage**, place the station on the map and select **View 3D terrain**
+to [inspect the link](docs/atlas.md#inspect-a-link-in-3d). Rotate the terrain,
+cut through a ridge and compare the uplink and downlink Fresnel zones.
+
+Open **Propagation** in Route, Coverage or Network to [compare Longley–Rice
+with the original Atlas model](docs/atlas.md#compare-propagation-models).
+The optional NTIA ITM calculation runs in the browser with the local
+WebAssembly module. The single knife-edge model remains the default.
+
+Choose **Route → Repeater discovery → Plan DMR coverage** to
+[model digital voice](docs/atlas.md#model-dmr-voice-coverage) with fictional
+Texas sites or an Atlas v2 catalog. Select a network and talkgroup, adjust
+receiver thresholds and inspect the predicted two-way voice quality.
+DMR plans support CSV review only for channel handoff. Builder transfer and
+radio programming remain unavailable for DMR.
+
+Use **Layers** or **Route → Offline maps & terrain** to
+[download a map area or route corridor](docs/atlas.md#download-offline-maps-and-terrain).
+Save the project separately and keep the local server running for offline use.
+
+Choose **Route → Live position → Start GPS** to [track progress](docs/atlas.md#track-a-route-with-gps),
+see predicted gaps and review upcoming repeater changes. Atlas discards live
+fixes when tracking stops. Tuning stays manual.
+
+Try **Route → Channel switching → Simulate** for a virtual drive without
+location access. [Adjust switching settings](docs/atlas.md#try-channel-switching)
+to compare automatic selections or hold a loadout channel. Enable **Auto-select
+with GPS** before starting GPS to use the same rules with live positions.
+
 ### Local synthetic ZIP-code repeater pilot
 
 Start the development server on loopback with the pilot enabled. In PowerShell:

@@ -41,6 +41,9 @@
                     Open channel builder
                     </a>
 
+                    {% if show_atlas %}
+                    <a class="button button-secondary" href="/atlas">Open Atlas</a>
+                    {% endif %}
                     {% if api_docs_url %}
                     <a class="button button-secondary" href="{{ api_docs_url }}">
                         View API

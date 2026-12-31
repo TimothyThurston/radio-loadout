@@ -1,0 +1,47 @@
+#roadOpen,#roadGo{width:100%;background:var(--mint);color:#06281e;font-size:.91rem;border-radius:8px;padding:10px 13px;font-weight:700;margin-top:10px}
+#roadOpen{justify-content:space-between}
+#roadOpen svg{stroke-width:2;stroke:currentColor}
+#roadOpen:hover,#roadGo:hover{background:#9cface;color:#052520}
+#roadDialog{width:min(565px,calc(100% - 18px));max-width:none;max-height:93dvh;padding:20px;scrollbar-width:thin}
+#roadDialog::backdrop{background:#030d13cf;backdrop-filter:blur(3px)}
+#roadDialog h2{font-size:1.24rem;margin:0;letter-spacing:-.025em}
+#roadClose,#roadSwap{border:1px solid #34515c;border-radius:50%;width:32px;height:32px;font-size:1.2rem;color:var(--mint)}
+#roadDialog p,#roadDialog small,#roadStatus,#roadSummary{color:#b9cfd7;font-size:.8rem;line-height:1.48}
+#roadDialog p{margin:10px 0}
+#roadDialog small{display:block;font-size:.735rem}
+.roadFields{padding:14px;border:1px solid #2e4652;background:#10232b;border-radius:12px;position:relative}
+.roadEnd+.roadEnd,.roadEnd:last-child{margin-top:18px}
+.roadEnd label{font-size:.84rem;font-weight:650;display:flex;align-items:center;gap:7px}
+.roadEnd i{display:grid;place-items:center;border-radius:50%;background:#71ebbe;color:#072622;font-style:normal;font-size:.71rem;width:19px;height:19px}
+.roadEnd:last-child i{background:#c2dfff}
+.roadEnd>div{display:flex;gap:7px;margin:6px 0}
+.roadEnd input{flex:1;border:1px solid #43616c;min-height:40px;border-radius:8px;padding:5px 10px;font-size:.94rem;background:#091921}
+.roadEnd button,#roadExamples button{border:1px solid #3e625e;border-radius:7px;padding:6px 9px;color:#9ef6d7;background:#123531;font-size:.78rem}
+#roadSwap{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:#122e32}
+#roadStatus:not(:empty){margin-top:12px}
+#roadStatus[data-error="true"]{color:#ffb8be}
+#roadOptions{max-height:184px;overflow:auto;scrollbar-width:thin}
+#roadOptions button{display:flex;align-items:start;flex-direction:column;text-align:left;padding:9px;gap:2px;width:100%;border-bottom:1px solid #2d4551;font-size:.83rem;overflow-wrap:anywhere}
+#roadOptions button:hover,#roadOptions button:focus-visible{background:#19393e}
+#roadOffline{margin-top:15px;border-block:1px solid #314654;padding:11px 0;font-size:.85rem}
+#roadExamples{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#roadExamples button{font-size:.73rem}
+#roadSummary{margin-top:6px;font-size:.75rem}
+#roadSummary a,#roadDialog a,#roadCredit a{color:#afeedc}
+#roadCredit{margin:0 5px;font-size:inherit}
+#map:has(#roadCredit:not([hidden])) #fixtureTag{display:none}
+#roadDialog .roadSources{margin-bottom:0;font-size:.73rem}
+@media(max-width:480px){
+ #roadDialog{padding:14px}
+ .roadFields{padding:10px}
+ .roadEnd input{font-size:1rem;padding-inline:6px}
+ .roadEnd button{width:72px;padding:4px 5px}
+ #roadExamples button{flex:1;min-width:120px}
+ #roadDialog small{font-size:.69rem}
+}
+@container(max-width:610px){
+ .tripOn #credit:has(#roadCredit:not([hidden])){flex-wrap:wrap;gap:1px}
+ #roadCredit{margin:0}
+ .tripOn #map:has(#roadCredit:not([hidden])) #tripRail{bottom:43px}
+ .tripOn #map.satCredit:has(#roadCredit:not([hidden])) #tripRail{bottom:68px}
+}
