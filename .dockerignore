@@ -113,6 +113,8 @@
 !src/radio_loadout/web/atlas/austin-region.gz
 !src/radio_loadout/web/atlas/austin-sources.json
 !src/radio_loadout/web/atlas/bootstrap.js
+!src/radio_loadout/web/atlas/grid-jobs.js
+!src/radio_loadout/web/atlas/grid-worker.js
 !src/radio_loadout/web/atlas/coverage.css
 !src/radio_loadout/web/atlas/coverage.js
 !src/radio_loadout/web/atlas/credits.json

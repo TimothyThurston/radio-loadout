@@ -136,7 +136,7 @@
   const {coverage:c,explore:e,route:r,map}=p;
   $('network').checked=false;resetTiles();layers(false);
   if(rf.on)leaveRF();
-  rf.job++;disc.job++;regionStop();
+  gridJobs.next();disc.job++;regionStop();
   applyPropagation(p.propagation);rf.cache.clear();netState.cache.clear();
   Object.assign(notebook,field,{dirty:false,page:'measure'});
   fieldNotice();$('fieldRows').replaceChildren();$('fieldFilter').checked=false;

@@ -177,6 +177,13 @@ function regionGrid(dem,cover,cache){
  }
  function height(x,y){
   const u=regionX(x),v=regionY(y),i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j;
+  // Most samples have all four interpolation pixels inside the DFW
+  // raster. Keep the regional coordinates and arithmetic at full precision.
+  const col=i-467*256,row=j-822*256;
+  if(col>=0&&row>=0&&col<terrainWidth-1&&row<terrainWidth-1){
+   const k=row*terrainWidth+col;
+   return (dem[k]*(1-s)+dem[k+1]*s)*(1-t)+(dem[k+terrainWidth]*(1-s)+dem[k+terrainWidth+1]*s)*t;
+  }
   return (read(i,j,false)*(1-s)+read(i+1,j,false)*s)*(1-t)+(read(i,j+1,false)*(1-s)+read(i+1,j+1,false)*s)*t;
  }
  function cell(x,y){return read(Math.round(regionX(x)),Math.round(regionY(y)),true)}

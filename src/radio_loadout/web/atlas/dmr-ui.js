@@ -97,8 +97,8 @@ $('dmrLayer').onchange=async()=>{
   let last=performance.now(),known=0;
   for(let j=0;j<size;j++){
    layer.row(j);
-   if(performance.now()-last>22){
-    await new Promise(resolve=>setTimeout(resolve,0));
+   if(performance.now()-last>8){
+    await atlasYield();
     if(dmrFoot!==foot)return;
     last=performance.now();
    }

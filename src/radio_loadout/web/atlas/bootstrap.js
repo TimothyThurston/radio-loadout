@@ -12,3 +12,9 @@ async function atlasPack(name) {
  const stream=res.body.pipeThrough(new DecompressionStream('gzip'));
  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
+
+// Start the default route's two local rasters before initializing the map.
+// Keep the first failure for the normal Retry UI, then allow a fresh request.
+const dfwRasters=()=>Promise.all([atlasPack('dfw-dem.gz'),atlasPack('dfw-cover.gz')]);
+let initialRasters=dfwRasters();
+initialRasters.catch(()=>{});

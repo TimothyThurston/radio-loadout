@@ -31,6 +31,8 @@ REQUIRED_ASSETS = {
     "radio_loadout/web/templates/atlas.html",
     "radio_loadout/web/atlas/ATTRIBUTION.md",
     "radio_loadout/web/atlas/bootstrap.js",
+    "radio_loadout/web/atlas/grid-jobs.js",
+    "radio_loadout/web/atlas/grid-worker.js",
     "radio_loadout/web/atlas/projects.js",
     "radio_loadout/web/atlas/offline.js",
     "radio_loadout/web/atlas/offline-store.js",

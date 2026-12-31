@@ -14,7 +14,8 @@ const signed=n=>n<0&&n>-.05?'<0':n<10&&n>=9.95?'<10':(n>=0?'+':'')+n.toFixed(1);
 async function unpackTerrain(){
  if(rf.dem)return;
  if(!rf.loading)rf.loading=(async()=>{
-  const [heights,cover]=await Promise.all([atlasPack('dfw-dem.gz'),atlasPack('dfw-cover.gz')]);
+  const loading=initialRasters??dfwRasters();initialRasters=null;
+  const [heights,cover]=await loading;
   const terrain=makeDEM(heights);
   if(cover.length!==terrainWidth**2)throw Error('Invalid land-cover dimensions');
   rf.cover=cover;
@@ -59,7 +60,7 @@ function startRF(id,xy=null,isZip=true){
 function leaveRF(){
  if(netState.active)endNetwork();
  $('dataNotice').textContent='Synthetic data · Not for on-air use';$('fixtureTag').textContent='Demo sites';
- rf.on=false;rf.job++;
+ rf.on=false;gridJobs.next();
  document.body.classList.remove('modeling');$('rfPanel').hidden=true;
  for(const k of ['heat','heatKey','rfBubble'])$(k).hidden=true;
  $('coverage').setAttribute('aria-pressed','false');$('explore').setAttribute('aria-pressed','true');
@@ -129,7 +130,7 @@ function recolor(){
 }
 function report(msg){$('rfStatus').textContent=msg;$('rfStatus').hidden=!msg}
 async function updateModel(){
- const token=++rf.job,site=rf.site,radius=Number($('rfRadius').value),p=rf.p;
+ const token=gridJobs.next(),site=rf.site,radius=Number($('rfRadius').value),p=rf.p;
  $('dataNotice').textContent=site.local?'Local settings · Unverified prediction':'Synthetic data · Not for on-air use';
  $('fixtureTag').textContent=site.local?'Local site':'Demo sites';
  $('envBtn').disabled=$('fieldBtn').disabled=true;showEnvironment();fieldBadge();
@@ -146,16 +147,10 @@ async function updateModel(){
   await unpackTerrain();if(token!==rf.job)return;
   p.cover=rf.cover;rf.tx=txModel(site,rf.dem,p);readPath();$('envBtn').disabled=false;$('fieldBtn').disabled=!!p.itm;
   if(!rf.grid){
-   const g=rfGrid(rf.tx,radius);
-   let tick=performance.now();
-   for(let j=0;j<g.size;j++){
-    g.row(j);
-    if(performance.now()-tick>26){
-     report('Calculating paths · '+Math.floor(100*j/g.size)+'%');
-     await new Promise(resolve=>setTimeout(resolve,0));
-     if(token!==rf.job)return;tick=performance.now();
-    }
-   }
+   const grids=await gridJobs.calculate(token,[rf.tx],null,radius,
+    fraction=>report('Calculating paths · '+Math.floor(100*fraction)+'%'));
+   if(token!==rf.job||!grids)return;
+   const {row,...g}=grids[0];
    rf.grid=g;rf.cache.set(key,g);
    if(rf.cache.size>4)rf.cache.delete(rf.cache.keys().next().value);
   }

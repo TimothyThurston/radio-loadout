@@ -74,6 +74,11 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     orbit_scripts = ["satellite.min.js", "orbit.js", "orbit-map.js", "orbit-ui.js", "ui.js"]
     positions = [paths.index("/atlas/files/" + name) for name in orbit_scripts]
     assert positions == sorted(positions)
+    assert paths.index("/atlas/files/grid-jobs.js") < paths.index("/atlas/files/coverage.js")
+    worker = client.get("/atlas/files/grid-worker.js")
+    assert worker.status_code == 200
+    assert "javascript" in worker.headers["content-type"]
+    assert "/atlas/files/grid-worker.js" not in paths
     assert "/atlas/files/validation.css" in paths
     study_scripts = ["field.js", "field-ui.js", "validation.js", "validation-ui.js", "ui.js"]
     indices = [paths.index("/atlas/files/" + script) for script in study_scripts]

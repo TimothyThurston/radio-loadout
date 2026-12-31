@@ -2,12 +2,16 @@
 // The network radius bounds the study area, never an individual link.
 const netColors=['#43d6ef','#ffbd48','#ad8bff','#46eca7','#ff8ada','#8aafff','#d2ef64','#ff9857'];
 const netGap='#ff405c',netMissing='#8996a5';
+function networkCoordinates({x,y,step,size}){
+ const mid=(size-1)/2;
+ return (i,j)=>[x+step*(i-mid),y+step*(j-mid)];
+}
 function netFootprint(center,radius,size){
  const {x,y,span}=bounds({latitude:center[0],longitude:center[1]},radius);
- const step=span*2/size,mid=(size-1)/2;
+ const step=span*2/size;
  const mask=new Uint8Array(size*size);
  let inside=0;
- const xy=(i,j)=>[x+step*(i-mid),y+step*(j-mid)];
+ const xy=networkCoordinates({x,y,step,size});
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
   const [lat,lon]=coords(...xy(i,j));
   if(distance(center,{latitude:lat,longitude:lon})<=radius){
@@ -27,15 +31,15 @@ function networkTrace(model,x,y){
  }
  return link;
 }
-function networkLayer(foot,model){
+function networkLayer(foot,model,rows=foot.size){
  const {size,mask,xy}=foot;
- const scores=new Float64Array(size*size).fill(NaN);
- function row(j){
+ const scores=new Float64Array(size*rows).fill(NaN);
+ function row(j,out=j){
   for(let i=0;i<size;i++){
    const k=j*size+i;
    if(!mask[k])continue;
    const result=networkTrace(model,...xy(i,j));
-   if(result)scores[k]=result.score;
+   if(result)scores[out*size+i]=result.score;
   }
  }
  return {scores,row};

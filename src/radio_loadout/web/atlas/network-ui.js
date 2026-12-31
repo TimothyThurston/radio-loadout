@@ -64,7 +64,7 @@ function netPins(){
 }
 function endNetwork(){
  setTrip(false);
- netState.active=false;rf.job++;rf.grid=null;rf.tx=null;rf.point=null;
+ netState.active=false;gridJobs.next();rf.grid=null;rf.tx=null;rf.point=null;
  document.body.classList.remove('netOn');$('netPanel').hidden=true;$('netTab').setAttribute('aria-pressed','false');
  const h=$('heat');h.width=h.height=301;h.style.opacity=+$('alpha').value/100;
  $('fixtureTag').textContent='Demo sites';
@@ -185,7 +185,7 @@ function netResults(){
  rf.grid=n.foot;netPaint();
 }
 async function updateNetwork(){
- const n=netState,token=++rf.job;
+ const n=netState,token=gridJobs.next();
  n.list=netSites();n.point=n.combined=n.layers=n.models=null;
  rf.tx=rf.point=rf.grid=null;
  const radius=+$('netRadius').value;
@@ -214,25 +214,17 @@ async function updateNetwork(){
   $('netSetup').textContent=p.stationWatts+' W · '+p.rx+' m · '+antennas[p.system.station.a.type][0]+' · '+(p.env.mode==='fixed'?p.env.fixed+' dB fixed':environments[p.env.mode].name+' · '+entries[p.env.entry])+(n.models.some(m=>m.model.p.downAdjust||m.model.p.upAdjust)?' · * Field offset applied':'');
   $('emOpen').disabled=false;
   netRead();paint();
-  const layers=[];let tick=performance.now();
-  for(const {model,key} of n.models){
-   let layer=n.cache.get(key);
-   if(!layer){
-    layer=networkLayer(f,model);
-    for(let j=0;j<f.size;j++){
-     layer.row(j);
-     if(performance.now()-tick>=20){
-      const pct=Math.floor(100*(layers.length+(j+1)/f.size)/n.list.length);
-      netProgress('Calculating '+(layers.length+1)+' of '+n.list.length+' sites · '+pct+'%');
-      await new Promise(resolve=>setTimeout(resolve,0));
-      if(token!==rf.job)return;tick=performance.now();
-     }
-    }
-    layer={scores:layer.scores};
-   }
+  const missing=n.models.filter(({key})=>!n.cache.has(key));
+  const computed=await gridJobs.calculate(token,missing.map(m=>m.model),f,null,
+   fraction=>netProgress('Calculating '+missing.length+' site grids · '+Math.floor(100*fraction)+'%'));
+  if(token!==rf.job||!computed)return;
+  // Resolve all hits before LRU eviction. Completion order must never
+  // affect tie breaking, colors or the column order of exported margins.
+  const layers=n.models.map(({key})=>n.cache.get(key)??{scores:computed.shift().scores});
+  for(const [i,{key}] of n.models.entries()){
+   const layer=layers[i];
    n.cache.delete(key);n.cache.set(key,layer);
    if(n.cache.size>18)n.cache.delete(n.cache.keys().next().value);
-   layers.push(layer);
   }
   n.layers=layers;netResults();
  }catch(e){

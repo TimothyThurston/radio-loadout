@@ -44,7 +44,9 @@ function makeDEM(bytes){
  return a;
 }
 function elevation(grid,x,y){
- if(grid.height)return grid.height(x,y);
+ return grid.height?grid.height(x,y):demElevation(grid,x,y);
+}
+function demElevation(grid,x,y){
  const u=x*terrainScale+gridX,v=y*terrainScale+gridY;
  if(u<0||u>=terrainWidth-1||v<0||v>=terrainWidth-1)return NaN;
  const i=u|0,j=v|0,s=u-i,t=v-j,k=j*terrainWidth+i;
@@ -69,6 +71,7 @@ function pathModel(tx,x,y,profile=false){
  const {grid,p,ll,hz,lambda,top}=tx;
  const [latitude,longitude]=coords(x,y),target={latitude,longitude};
  const mi=distance(ll,target),D=mi*metrePerMile;
+ const regional=!!grid.height;
  const rxTop=elevation(grid,x,y)+p.rx;
  if(!Number.isFinite(rxTop+top)||D<64)return null;
  const siteAz=bearingAngle(ll,target);
@@ -90,7 +93,8 @@ function pathModel(tx,x,y,profile=false){
  if(profile)points.push({d:0,h:top-p.tx,line:top,r:0,b:0});
  for(let i=1;i<n;i++){
   const t=i/n,s=t*(1-t),b=bulge*s;
-  const h=elevation(grid,tx.x+t*dx+s*ax,tx.y+t*dy+s*ay);
+  const u=tx.x+t*dx+s*ax,vY=tx.y+t*dy+s*ay;
+  const h=regional?grid.height(u,vY):demElevation(grid,u,vY);
   if(!Number.isFinite(h))return null;
   if(heights)heights[i]=h;
   const line=top+(rxTop-top)*t,r=Math.sqrt(lambda*D*s),gap=line-h-b;
@@ -124,27 +128,27 @@ function bounds(site,radius){
  const span=radius*Math.cos(32.76*rad)/Math.cos(site.latitude*rad)*1.012;
  return {x,y,span};
 }
-function rfGrid(tx,radius,size=301){
+function rfGrid(tx,radius,size=301,rows=size){
  const {x,y,span}=bounds({latitude:tx.ll[0],longitude:tx.ll[1]},radius);
- const loss=new Float32Array(size*size).fill(NaN),zone=new Float32Array(size*size);
- const upLoss=new Float32Array(size*size).fill(NaN),upZone=new Float32Array(size*size);
- const siteAz=new Float32Array(size*size),stationAz=new Float32Array(size*size);
- const envDown=new Float32Array(size*size),envUp=new Float32Array(size*size);
+ const loss=new Float32Array(size*rows).fill(NaN),zone=new Float32Array(size*rows);
+ const upLoss=new Float32Array(size*rows).fill(NaN),upZone=new Float32Array(size*rows);
+ const siteAz=new Float32Array(size*rows),stationAz=new Float32Array(size*rows);
+ const envDown=new Float32Array(size*rows),envUp=new Float32Array(size*rows);
  const step=2*span/size,mid=(size-1)/2;
- function row(j){
+ function row(j,out=j){
   for(let i=0;i<size;i++){
    const dx=i-mid,dy=j-mid;
    if(dx*dx+dy*dy>size*size/4)continue;
    const result=pathModel(tx,x+step*dx,y+step*dy);
    if(!result||result.mi>radius)continue;
-   envDown[i+j*size]=result.envDown?.total??0;
-   envUp[i+j*size]=result.envUp?.total??0;
-   siteAz[i+j*size]=result.siteAz;
-   stationAz[i+j*size]=result.stationAz;
-   loss[i+j*size]=result.loss;
-   zone[i+j*size]=result.zone;
-   upLoss[i+j*size]=result.upLoss;
-   upZone[i+j*size]=result.upZone;
+   envDown[i+out*size]=result.envDown?.total??0;
+   envUp[i+out*size]=result.envUp?.total??0;
+   siteAz[i+out*size]=result.siteAz;
+   stationAz[i+out*size]=result.stationAz;
+   loss[i+out*size]=result.loss;
+   zone[i+out*size]=result.zone;
+   upLoss[i+out*size]=result.upLoss;
+   upZone[i+out*size]=result.upZone;
   }
  }
  return {x,y,span,size,loss,zone,upLoss,upZone,siteAz,stationAz,envDown,envUp,row};

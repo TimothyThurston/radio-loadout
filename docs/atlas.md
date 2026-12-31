@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-027
+# Radio Loadout Atlas · ATL-028
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -860,6 +860,65 @@ reopen Atlas from the intended Builder before retrying.
   online** requests tiles from AWS and Microsoft Planetary Computer, which can
   reveal areas along the route and near stations. Providers see the network
   address. The three included drives need no external services.
+
+## Grid performance and verification
+
+Atlas starts the two DFW terrain and land-cover requests during page setup.
+It waits to request the bundled Austin corridor until a route needs data
+outside DFW or the offline manager checks available files. Regional terrain
+interpolation reads the four neighbors directly when all four are inside
+DFW. At the edge it still checks adjacent tiles and preserves missing data.
+
+**Coverage** and **Network** calculate strips of 16 rows in same-origin
+workers. The default Network study stays at 181 × 181. Select **Finer grid**
+to request 301 × 301. The map and station readings remain available while
+the overlay builds. A new study cancels unfinished work. The overlay and
+grid export become available only after the complete result is ready.
+Changing the margin threshold reuses the finished site layers.
+
+Each worker gets its own copy of the DFW arrays (18.75 MiB before working
+buffers). Atlas uses one worker below four reported logical cores or below
+4 GB of reported device memory. It uses at most two workers and releases
+idle workers after 45 seconds. If the browser blocks a worker, a strip
+fails or its 30-second timeout expires, Atlas runs the same calculation
+in the foreground with periodic breaks for input. The fallback, route
+analysis, discovery and DMR overlays check elapsed time between units of
+work and yield after roughly 8 ms. A single expensive unit can take longer.
+
+### ATL-028 measurements
+
+Five runs per revision on the same Linux runner with Chromium 158.0.8127.0,
+1440 × 1000, the local development server, fresh browser contexts and the
+bundled examples. The comparison starts at ATL-027 (`5f82812`). Timings
+include Playwright actions and waits. Ranges show the fastest and slowest
+runs. These are observations on a shared host. They do not establish a
+device budget or a performance guarantee.
+
+| Operation | Before median (range), ms | After median (range), ms |
+| --- | ---: | ---: |
+| Default route ready | 1,385 (1,246–1,760) | 1,210 (883–1,906) |
+| First Coverage overlay | 1,972 (1,496–2,113) | 1,827 (1,256–2,784) |
+| Network 181 × 181 | 3,663 (2,840–3,819) | 2,145 (1,908–3,455) |
+| Network 301 × 301 | 8,952 (5,696–10,103) | 3,981 (3,019–5,585) |
+| Cached 181 × 181 | 107 (91–295) | 91 (71–161) |
+| Choose Austin drive after returning to Route | 1,048 (741–1,258) | 923 (876–1,092) |
+
+At default route readiness the encoded resource bodies fell from 8,028,595
+to 6,325,381 bytes. This excludes navigation HTML and headers. Neither
+sequence requested external resources at startup. Median browser long-task
+count for the sequence fell from 22 to 16. The slowest first Coverage run
+increased, so worker initialization and physical phone testing remain
+worth measuring.
+
+Run `node scripts/atlas-audit.mjs` against the loopback pilot on port 8000
+for timings. Run `node scripts/atlas-audit.mjs --grids` separately to compare
+the complete grid buffers on the same browser and architecture. In the
+before/after check all eight Coverage arrays, ten individual Network
+margin arrays and six combined arrays matched byte for byte. Both sets of
+gap, overlap, single-site and unknown counts matched too. The tests also
+compare ITM strips with a full calculation and exercise cancellation,
+single-worker operation and blocked workers. Simulated resource limits and
+narrow browser windows cannot establish physical phone responsiveness.
 
 ## Integration and verification
 

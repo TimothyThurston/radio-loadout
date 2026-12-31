@@ -51,6 +51,31 @@ async function measure() {
     console.log(JSON.stringify({...info,longTasks:tasks.length,maxTask:Math.max(0,...tasks)}));
     await page.context().close();
 }
+// Run apart from timing measurements. Compare the entire typed buffers,
+// including NaNs, across revisions on the same browser and architecture.
+async function gridFingerprints() {
+    const page=await open(1440);
+    for(const [button,ready] of [["coverage","heat"],["netTab","netStats"],["netFine","netStats"]]){
+        await page.locator("#"+button).click();
+        await page.locator("#"+ready+":not([hidden])").waitFor({state:"attached",timeout:120000});
+        const values=await page.evaluate(async coverage=>{
+            async function fingerprint(grid){
+                const result={};
+                for(const [key,array] of Object.entries(grid)){
+                    if(!ArrayBuffer.isView(array))continue;
+                    const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",array));
+                    result[key]=[...hash].map(x=>x.toString(16).padStart(2,"0")).join("");
+                }
+                return result;
+            }
+            if(coverage)return {cells:await fingerprint(rf.grid)};
+            return {cells:await fingerprint(netState.combined),totals:netState.combined.totals,
+                sites:await Promise.all(netState.layers.map(fingerprint))};
+        },button==="coverage");
+        console.log(JSON.stringify({button,...values}));
+    }
+    await page.context().close();
+}
 async function review(width) {
     const page = await open(width);
     await auditViews(page, async ({view,overflow,violations})=>{
@@ -70,7 +95,9 @@ async function layout() {
 
 try {
     console.log(JSON.stringify({chromium:browser.version()}));
-    if (process.argv.includes("--layout")) {
+    if (process.argv.includes("--grids")) {
+        await gridFingerprints();
+    } else if (process.argv.includes("--layout")) {
         await layout();
     } else if (process.argv.includes("--accessibility")) {
         for (const width of [1440,375]) await review(width);

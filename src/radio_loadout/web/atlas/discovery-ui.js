@@ -19,9 +19,9 @@ async function discStart(g,token){
  const run=directoryScan(g,disc.book.approved,disc);
  let tick=performance.now(),step=run.next();
  while(!step.done){
-  if(performance.now()-tick>24){
+  if(performance.now()-tick>8){
    $('discStatus').textContent='Checked '+step.value+' of '+disc.book.approved.length+' sites…';
-   await new Promise(resolve=>setTimeout(resolve,0));
+   await atlasYield();
    if(token!==rf.job)return null;
    tick=performance.now();
   }

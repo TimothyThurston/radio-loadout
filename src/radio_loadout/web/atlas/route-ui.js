@@ -184,7 +184,7 @@ function tripReplan(){
 }
 async function updateTrip(reset=false,notice=''){
  $('retryAtlas').hidden=true;regionBusy();region.notice=notice;
- const token=++rf.job,g=trip.geo;
+ const token=gridJobs.next(),g=trip.geo;
  const fraction=reset?0:(tripPoint()?.mile??trip.cursor??0)/g.length;
  trip.plan=trip.samples=null;trip.line='';gps.stop();
  rf.tx=rf.point=rf.grid=null;rf.rx=g.at(fraction*g.length);rf.isZip=false;
@@ -206,10 +206,12 @@ async function updateTrip(reset=false,notice=''){
  for(const b of $('tripProfiles').children)b.setAttribute('aria-pressed',b.dataset.profileId===rf.station);
  netPins();tripError('');tripHelp('Analyzing route…');paint();
  try{
-  await unpackTerrain();if(token!==rf.job)return;
-  await regionPrepare();if(token!==rf.job)return;
   const samples=tripSamples(g,+$('tripStep').value);
   const plan=regionPlan(samples,pool,radius);
+  // A wholly local study needs no corridor rasters. Load both packs
+  // concurrently when the route actually extends beyond the DFW grid.
+  await Promise.all([unpackTerrain(),plan.jobs.size?regionPrepare():null]);
+  if(token!==rf.job)return;
   const current=await offlineTerrain(plan,region.cache);if(token!==rf.job)return;
   const grid=regionGrid(rf.dem,rf.cover,current);
   const requested=paramsFor(rf.station).stationWatts;
@@ -227,9 +229,9 @@ async function updateTrip(reset=false,notice=''){
   let tick=performance.now();
   for(let i=0;i<samples.length;i++){
    regionTrace(models,samples[i],grid,radius);
-   if(performance.now()-tick>24){
+   if(performance.now()-tick>8){
     tripHelp('Analyzing route · '+Math.floor(i*100/samples.length)+'%');
-    await new Promise(resolve=>setTimeout(resolve,0));if(token!==rf.job)return;tick=performance.now();
+    await atlasYield();if(token!==rf.job)return;tick=performance.now();
    }
   }
   if(scan){
