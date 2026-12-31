@@ -377,6 +377,28 @@ test("projects restore route geometry, radio budget and approved directory after
     expect(errors).toEqual([]);
 });
 
+test("projects process a file selected while the saved list is loading", async ({ page }) => {
+    await page.goto("/atlas");
+    await ready(page);
+    await page.evaluate(() => {
+        const list = atlasProjects.list;
+        atlasProjects.list = async () => {
+            await new Promise(resolve => { window.releaseProjectList = resolve; });
+            return list();
+        };
+    });
+    await page.locator("#projects").click();
+    await expect(page.locator("#projectList")).toHaveText("Loading…");
+    await page.locator("#projectFile").setInputFiles({
+        name: "unsupported.json", mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ format: "radio-loadout-atlas", version: 42 })),
+    });
+    await page.evaluate(() => window.releaseProjectList());
+    await expect(page.locator("#projectStatus")).toContainText("version 1");
+    await expect(page.locator("#projectFile")).toHaveValue("");
+    await expect(page.locator("#projectReview")).toBeHidden();
+});
+
 test("projects validate portable files and recompute coverage calibration before opening", async ({ page }) => {
     const el = id => page.locator("#" + id);
     const upload = obj => el("projectFile").setInputFiles({ name: "project.json", mimeType: "application/json",
