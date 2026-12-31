@@ -321,6 +321,8 @@ contain precise locations and field notes. Choose **Send all saved to Builder**
 or **Send route to Builder** to preview receive-only additions. Check the skipped frequencies and compatibility notes
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
+See the [Atlas V1 candidate audit](docs/atlas-v1-release-candidate.md)
+for the test results and remaining release decisions.
 
 Open **Coverage → Field measurements → Validate** to [compare DFW field observations](docs/atlas.md#validate-field-observations)
 with Atlas and Longley–Rice predictions. Log signal readings, two-way

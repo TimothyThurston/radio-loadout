@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-028
+# Radio Loadout Atlas · ATL-029
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -921,6 +921,9 @@ single-worker operation and blocked workers. Simulated resource limits and
 narrow browser windows cannot establish physical phone responsiveness.
 
 ## Integration and verification
+
+The [ATL-029 release candidate audit](atlas-v1-release-candidate.md)
+recommends review as a local pilot. Merge and public release remain on hold.
 
 The [ATL-025 readiness audit](atlas-v1-readiness.md) records the pre-fix
 baseline. ATL-026 lets the six navigation labels size their buttons, keeps
