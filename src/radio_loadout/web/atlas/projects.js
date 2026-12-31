@@ -174,7 +174,7 @@
    const [x,y,k]=map.manual;move(x,y,k/baseScale());
   }
  }
- let rows=[],pending=null,busy=false,current='';
+ let rows=[],pending=null,busy=false,current='',opening=null;
  function status(message='',error=false){
   $('projectStatus').textContent=message;$('projectStatus').dataset.error=error;
  }
@@ -191,6 +191,9 @@
  }
  function run(task){
   return async()=>{
+   // The dialog is interactive while its initial IndexedDB read is pending.
+   // Wait for that read and its cleanup, but never queue behind a mutation.
+   if(opening)await opening;
    if(busy)return;
    busy=true;dialog.setAttribute('aria-busy','true');status();
    try{await task()}
@@ -258,7 +261,7 @@
   decode(text);
   return {name,text};
  }
- $('projects').onclick=run(async()=>{
+ const openProjects=run(async()=>{
   homePane();$('projectName').value=current;
   $('projectScope').textContent=projectMode()+' · '+stars.size+' starred · '+notebook.rows.length+' readings · '+trip.title;
   dialog.showModal();dialog.scrollTop=0;
@@ -271,6 +274,9 @@
   }
   await refresh();
  });
+ $('projects').onclick=()=>{
+  if(!busy&&!opening)opening=openProjects().finally(()=>{opening=null});
+ };
  $('projectSave').onclick=run(async()=>{
   const {name,text}=await snapshot(),row=rows.find(item=>item.name===name);
   const save=async()=>{
