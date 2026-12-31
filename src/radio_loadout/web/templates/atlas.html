@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="/atlas/files/orbit.css">
 <link rel="stylesheet" href="/atlas/files/hf.css">
 <link rel="stylesheet" href="/atlas/files/emergency.css">
+<link rel="stylesheet" href="/atlas/files/validation.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -149,7 +150,7 @@
   <div class="rfHead"><h2>Live position</h2><button id="gpsToggle" aria-pressed="false" aria-describedby="gpsInfo" disabled>Start GPS</button></div>
   <div id="gpsStatus" role="status">GPS off</div>
   <div id="gpsLocation"></div>
-  <p id="gpsInfo">Uses browser location in this tab only. Atlas keeps no location history. Set up while parked.</p>
+  <p id="gpsInfo">Uses browser location in this tab only. Live tracking keeps no location history. Set up while parked.</p>
  </section>
  <section id="switchCard" aria-label="Channel switching">
   <div class="rfHead"><h2>Channel switching</h2><button id="switchEdit" aria-haspopup="dialog">Settings ›</button></div>
@@ -332,7 +333,7 @@
    <label>Dark streets<input id="night" type="checkbox" checked></label>
    <label>Online tiles · shares view<input id="network" type="checkbox"></label>
    <label>Coordinate grid<input id="gridToggle" type="checkbox"></label>
-   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. GPS is optional in Route.</p>
+   <p class="small">Online maps share the view with USGS or EOX. Offline downloads use USGS basemaps. GPS is optional in Route and Field measurements.</p>
    <button class="demo" id="offlineMap" aria-haspopup="dialog">Offline maps &amp; terrain ›</button>
    <button class="demo" id="sample">Southlake close-up ↗</button>
   </section>
@@ -578,6 +579,7 @@
  </div>
 </dialog>
 <div id="emPaper"></div>
+<div id="validationPaper"></div>
 
 <dialog id="netDialog" aria-labelledby="netDialogTitle">
  <div class="rfHead"><h2 id="netDialogTitle">Compare repeaters</h2><button aria-label="Close repeater selection" id="netCancel">×</button></div>
@@ -599,7 +601,7 @@
 <dialog id="fieldDialog" aria-labelledby="fieldTitle">
  <div class="fHead"><div><h2 id="fieldTitle">Field measurements</h2><div id="fieldWhere"></div></div><button id="fieldClose" aria-label="Close field measurements">×</button></div>
  <div id="fieldNav" class="rfTabs" role="group" aria-label="Field notebook">
-  <button data-page="measure">Measure</button><button data-page="history">Log <b id="fieldCount">0</b></button><button data-page="sites">Add site</button>
+  <button data-page="measure">Measure</button><button data-page="history">Log <b id="fieldCount">0</b></button><button data-page="sites">Add site</button><button data-page="validate">Validate</button>
  </div>
  <div id="fieldNotice" role="status" hidden></div>
  <section id="measurePage">
@@ -607,6 +609,18 @@
   <div class="fGrid">
    <form id="fieldForm">
     <div class="fHead"><h3>New reading</h3><button type="button" id="fieldMarker">Use blue marker</button></div>
+    <div id="fieldCapture">
+     <button type="button" id="fieldGPS" aria-describedby="fixHelp">Use GPS</button>
+     <p id="fixHelp">One fix while parked. Review before logging. Saved readings include precise locations.</p>
+    </div>
+    <p id="fixStatus" role="status"></p>
+    <div id="fieldReference" hidden>
+     <p>Optional GPS check · Enter the known position of this stop to measure horizontal error.</p>
+     <div class="fPair">
+      <label>Reference latitude<input id="refLat" type="number" step="any" min="-90" max="90"></label>
+      <label>Reference longitude<input id="refLon" type="number" step="any" min="-180" max="180"></label>
+     </div>
+    </div>
     <div class="fPair">
      <label>Station latitude<input id="fieldLat" type="number" required step="any" min="31" max="35"></label>
      <label>Station longitude<input id="fieldLon" type="number" required step="any" min="-100" max="-94"></label>
@@ -618,10 +632,13 @@
     <p id="fieldHint"></p>
     <div class="fBox">
      <label>Measured signal (dBm)<input id="fieldPower" type="number" required step="any" min="-180" max="30" placeholder="e.g. -109.5"></label>
+     <label id="missingLabel" hidden><input type="checkbox" id="missingPower"> No dBm reading available</label>
      <div class="fPair fValues" aria-live="polite"><span>Raw prediction<b id="fieldRaw">—</b></span><span>Measured − raw<b id="fieldDelta">—</b></span></div>
      <p id="fieldLocation"></p>
     </div>
     <label>Observed at · device local time<input id="fieldTime" type="datetime-local" required></label>
+    <label>Observed two-way contact<select id="fieldOutcome"><option value="unknown">Unknown / untested</option><option value="worked">Worked</option><option value="failed">Failed</option></select></label>
+    <label>Radio and measurement method<input id="fieldMethod" maxlength="100" placeholder="Receiver, meter, averaging interval"></label>
     <label>Note (optional)<input id="fieldNote" type="text" maxlength="160" placeholder="Meter, antenna position, conditions"></label>
     <button class="fPrimary" id="fieldSave">Log reading</button>
    </form>
@@ -665,6 +682,19 @@
    <p>Use actual frequencies within the model’s range of 105.9–466.475 MHz. Confirm both antennas, feedlines, station settings and environment in Coverage before measuring.</p>
    <button class="fPrimary">Add and select site</button>
   </form>
+ </section>
+ <section id="validatePage" hidden aria-labelledby="validationTitle">
+  <h3 id="validationTitle">RF and GPS validation</h3>
+  <div id="validationControls" class="fPair">
+   <label>Recorded setup and direction<select id="validationSetup"></select></label>
+   <label>Validation environment<select id="validationArea"></select></label>
+  </div>
+  <p id="validationStatus" role="status"></p>
+  <div id="validationResults"></div>
+  <div id="validationActions" hidden>
+   <button id="validationPrint">Print summary</button><button id="validationExport">Save report JSON</button>
+   <p>Print omits coordinates and notes. JSON includes the entire selected setup, precise positions, times and field notes. Keep it private.</p>
+  </div>
  </section>
  <div id="fieldFooter">
   <div><button id="fieldBackup">Save backup</button><button id="fieldImport">Import backup</button><input id="fieldFile" hidden type="file" accept=".json,application/json"><button id="fieldCSV">Export CSV ↓</button></div>
@@ -834,7 +864,7 @@
 <p>Route compares repeaters along a drive, a sketch or an imported GPX or GeoJSON track. Gray sections have unknown coverage. Save the route before reloading. Route can load elevation and land cover beyond DFW.</p>
 <p>Network compares two-way margins for a selection of repeaters. Explore measures distances from the selected coordinates or a 2025 Census representative point for a city or ZIP area. Its rings show distance only. Coverage estimates both directions between the selected site and the blue station marker using a separate elevation grid. Map imagery is historical.</p>
 <p><a href="/atlas/files/ATTRIBUTION.md" target="_blank" rel="noopener noreferrer">Map and data credits</a></p>
-<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Route requests browser location only when you choose Start GPS. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
+<p>Drag to pan. Use the wheel, pinch, double-click or + and − to zoom. Home fits matching sites and C returns to the search center or station ZIP when the map has focus. Select a site for its approximate distance and initial bearing from true north. Escape closes the open panel or expanded view.</p><p>Use Projects to save your shortlist before reloading or changing directories. Builder requires confirmation before adding channels. Location requests start with Start GPS in Route or Use GPS in Field measurements. Atlas never tunes a radio. The map starts with local tiles. Enable online tiles in Layers to request the visible map area from USGS or EOX.</p>
 <p>Streets uses USGS Topo, with optional dark styling. Terrain uses USGS 3DEP shaded relief. Aerial uses USGS and USDA orthoimagery. Satellite uses the 2016–17 Sentinel-2 mosaic by EOX. Zooming past native resolution enlarges the available images.</p>
 <p><a href="https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map" target="_blank" rel="noopener noreferrer">The National Map</a> · <a href="https://cloudless.eox.at" target="_blank" rel="noopener noreferrer">EOxCloudless</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Satellite license</a></p></dialog>
 <dialog id="hfDialog" aria-labelledby="hfTitle">
@@ -1080,6 +1110,8 @@
 <script defer src="/atlas/files/hf-ui.js"></script>
 <script defer src="/atlas/files/emergency.js"></script>
 <script defer src="/atlas/files/emergency-ui.js"></script>
+<script defer src="/atlas/files/validation.js"></script>
+<script defer src="/atlas/files/validation-ui.js"></script>
 <script defer src="/atlas/files/ui.js"></script>
 <script defer src="/static/atlas-bridge.js"></script>
 <script defer src="/atlas/files/transfer.js"></script>

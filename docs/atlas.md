@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-026
+# Radio Loadout Atlas · ATL-027
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -40,6 +40,82 @@ Miles are independently rounded. Backup miles are a subset of covered miles.
 Unknown means the model lacks a usable path or eligible site. A gap means
 the evaluated links fell below threshold. These are simulated results with
 fictional sites. Never program the practice fixtures for on-air use.
+
+## Validate field observations
+
+In **Coverage**, select **Atlas · Single knife edge** and open **Field
+measurements**. To rehearse without recording a position, choose **Try 6
+samples → Validate** on an empty fictional setup. Expect three calibration
+locations, three matched checks and a proposed −5 dB offset. These are
+generated data. The report never applies an offset to the map.
+
+### Collect a DFW study
+
+1. Under **Add site**, enter a verified local repeater. Check both
+   frequencies, heights, powers, receiver thresholds, antenna systems and
+   environment in Coverage. The notebook uses the bundled DFW grid. It
+   requires a valid Atlas path at least 64 m from the site.
+2. Before sampling, specify error and false-coverage limits, select separate
+   calibration and validation areas, and reserve a second trip. Include both
+   sides of the predicted threshold and record obstructed as well as clear
+   paths. Keep repeats in the same group. Use a consistent receiver and
+   measurement method for each study.
+3. Under **Measure**, enter coordinates and local observation time or
+   select **Use GPS** while stationary. Local sites support one browser
+   position per request. Atlas rejects fixes older than 20 seconds, reported
+   accuracy above 100 m or locations outside the grid. Review the time and
+   accuracy. Optionally enter both coordinates of an independently known
+   point at the same stop. Editing the position or time removes GPS metadata.
+   A browser location can come from sources other than GPS.
+4. Record **Downlink** at the station or **Uplink** from the site's receiver.
+   Use measured dBm. For **Validation**, choose **No dBm reading available**
+   if needed. Log actual two-way attempts separately as worked or failed.
+   Leave untested links unknown. Record a contact once, even when logging
+   both directions. Add the radio, method and conditions before logging.
+5. Choose **Log reading** to add the observation and move the marker. Use
+   **Log** to review entries. Choose **Save backup** or save a project
+   before leaving. Browser positioning is separate from Route GPS. Logging
+   explicitly retains the coordinates, fix time and optional reference.
+   Backups, projects and CSV exports can contain precise positions and notes.
+   Online tiles can disclose the map area. Keep study files private.
+
+### Read the report
+
+**Validate** groups the notebook by site, physical setup and direction.
+Select a group and optionally filter checks by modeled environment.
+The fit uses all calibration locations in that setup, averaging nearby
+repeats and requiring at least three locations. Checks within 100 m of
+any fit reading in that group are excluded. Area filters never refit the
+model. This guard cannot prove independence between trips or setups.
+
+Each eligible reading has equal weight in the report. The calibration
+panel instead averages by location. The matched rows compare raw Atlas,
+Atlas with the proposed offset when available, and NTIA ITM with fixed
+defaults (50% reliability and confidence). All use the recorded hardware
+and environment. ITM paths below 1 km and unavailable results are unknown.
+All-available scores can describe different samples. Use matched scores
+when comparing models. A blank score means no eligible observations.
+
+- Bias is mean observed minus predicted dBm. MAE averages absolute errors
+  and RMSE is the square root of mean squared error. All three use dB.
+- A signal at or above the saved receive threshold counts as covered.
+  **False** counts predicted coverage that failed. **Miss** counts
+  unexpected successes. The separate two-way comparison requires a logged
+  outcome and both predicted link margins at or above zero for a positive
+  prediction. Missing dBm can still support that comparison. These tests
+  cannot establish digital intelligibility or explain a failed contact.
+- GPS error is horizontal distance to the supplied reference. Reported
+  accuracy alone cannot establish actual error. Repeated stops, reference
+  uncertainty and sparse samples limit conclusions.
+
+**Print summary** produces a coordinate-free report containing the site ID.
+**Save report JSON** includes the full selected group, even rows outside
+the environment filter, exclusion labels, original values, setup, ITM
+settings, bundled asset identifiers, warnings, GPS evidence and individual
+predictions. Use the
+notebook backup for restoration. Reports do not establish release readiness.
+The [field protocol](atlas-v1-readiness.md#proposed-dfw-validation-run) still
+requires independent observations, drive timing checks and device trials.
 
 ## Plan an emergency exercise
 
@@ -532,7 +608,7 @@ browser's location settings and choose **Start GPS** again.
 The position can come from a browser location service with limited accuracy.
 This feature is for radio planning. Use a separate navigation system.
 
-Atlas keeps live coordinates in the open tab and does not send fixes to the
+Route keeps live coordinates in the open tab and does not send fixes to the
 server, save a track or include live progress in projects or exports. The
 manual cursor and map controls stay independent. Online tiles still share
 the visible map area with their providers. Browser and OS location providers

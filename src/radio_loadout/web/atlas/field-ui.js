@@ -44,6 +44,7 @@ function fieldNotice(message='',warn=false,undo=null){
  if(message)fieldDialog.scrollTop=0;
 }
 function fieldTab(page){
+ validation.leave();
  notebook.page=page;fieldNotice();
  for(const b of $('fieldNav').children){
   b.setAttribute('aria-pressed',b.dataset.page===page);
@@ -51,9 +52,11 @@ function fieldTab(page){
  }
  fieldDialog.scrollTop=0;
  if(page==='history')renderLog();
+ if(page==='validate')validation.open();
  if(page==='measure'){previewReading();renderAnalysis()}
 }
 function fieldMarker(){
+ validation.clearFix();
  const [a,b]=coords(...rf.rx);
  $('fieldLat').value=a.toFixed(7);$('fieldLon').value=b.toFixed(7);previewReading();
 }
@@ -66,6 +69,7 @@ function fieldHeader(){
  $('fieldBackup').disabled=!notebook.rows.length&&!notebook.local.length;
 }
 function openField(){
+ validation.reset();$('fieldMethod').value='';$('fieldCapture').hidden=!rf.site.local;
  fieldHeader();
  $('fieldDir').value=rf.mode==='up'||(rf.mode==='two'&&rf.p.upAdjust&&!rf.p.downAdjust)?'up':'down';
  $('fieldTime').value=fieldStamp();$('fieldPower').value='';$('fieldNote').value='';
@@ -85,7 +89,7 @@ function previewReading(){
  }catch(e){$('fieldLocation').textContent=e.message}
 }
 function plotField(records,a){
- const rows=records.filter(r=>!a.excluded.has(r));
+ const rows=records.filter(r=>r.measured!==null&&!a.excluded.has(r));
  $('errorPlot').hidden=!rows.length;if(!rows.length)return;
  const scale=Math.max(5,Math.ceil(Math.max(...rows.map(r=>Math.abs(r.residual)))/5)*5);
  const y=v=>59-44*v/scale;
@@ -105,7 +109,7 @@ function renderAnalysis(){
  const count=a.fit?.n||0,active=notebook.enabled.has(key),ready=a.offset!==null;
  $('fitTitle').textContent=(fieldDir()==='up'?'Uplink':'Downlink')+' calibration';
  $('fitCount').textContent=rows.length+' reading'+(rows.length===1?'':'s');
- const all=fieldMetrics(rows.map(r=>r.residual));
+ const all=fieldMetrics(rows.filter(r=>r.measured!==null).map(r=>r.residual));
  $('fieldAll').hidden=!all;
  $('fieldAll').textContent=all?'All raw readings · MAE '+all.mae.toFixed(2)+' · RMSE '+all.rmse.toFixed(2):'';
  $('fitValue').textContent=ready?fieldDb(a.offset,2)+' dB':'—';
@@ -142,11 +146,11 @@ function insertFields(values){
 function saveReading(event){
  event.preventDefault();
  try{
-  const r=fieldRecord({config:fieldSetup(),dir:fieldDir(),lat:$('fieldLat').valueAsNumber,lon:$('fieldLon').valueAsNumber,measured:$('fieldPower').valueAsNumber,time:$('fieldTime').value,role:$('fieldRole').value,note:$('fieldNote').value.trim()},rf.site,rf.dem,rf.cover);
+  const r=fieldRecord({config:fieldSetup(),dir:fieldDir(),lat:$('fieldLat').valueAsNumber,lon:$('fieldLon').valueAsNumber,...validation.evidence(),time:$('fieldTime').value,role:$('fieldRole').value,note:$('fieldNote').value.trim()},rf.site,rf.dem,rf.cover);
   const reset=r.role==='fit'&&notebook.enabled.has(r.key);
-  insertFields([r]);setRX(position(r.lat,r.lon));
+  insertFields([r]);setRX(position(r.lat,r.lon));validation.reset();
   $('fieldPower').value='';$('fieldNote').value='';$('fieldTime').value=fieldStamp();previewReading();
-  fieldNotice('Logged '+r.measured+' dBm · raw error '+fieldDb(r.residual)+' dB.'+(reset?' Calibration changed. Offset switched off.':''));
+  fieldNotice(r.measured===null?'Validation logged without a signal reading.':'Logged '+r.measured+' dBm · raw error '+fieldDb(r.residual)+' dB.'+(reset?' Calibration changed. Offset switched off.':''));
  }catch(e){fieldNotice(e.message,true)}
 }
 function demoReadings(){
@@ -208,15 +212,16 @@ function renderLog(){
   const head=make('div','');head.className='fHead';
   make('strong',(s.local?'Local':'Practice')+' · '+s.callsign+' · '+profileNames[r.config.profile]+' · '+(r.dir==='down'?'↓ Down':'↑ Up'),head);
   make('span',r.time.replace('T',' '),head);
-  make('p','Measured '+r.measured.toFixed(2)+' dBm · Raw '+r.raw.toFixed(2)+' dBm · Error '+fieldDb(r.residual,2)+' dB');
+  make('p',r.measured===null?'Signal unknown · Raw '+r.raw.toFixed(2)+' dBm':'Measured '+r.measured.toFixed(2)+' dBm · Raw '+r.raw.toFixed(2)+' dBm · Error '+fieldDb(r.residual,2)+' dB');
   if(!checks.has(r.key))checks.set(r.key,fieldAnalysis(notebook.rows.filter(q=>q.key===r.key)));
   const a=checks.get(r.key);
   const role=r.role==='fit'?'Calibration':a.excluded.has(r)?'Validation excluded · near calibration':'Validation';
-  make('p',role+' · '+r.lat.toFixed(6)+', '+r.lon.toFixed(6)+' · '+environments[r.area].name+(a.offset===null?'':' · Proposed error '+fieldDb(r.residual-a.offset,2)+' dB'));
+  make('p',role+' · '+r.lat.toFixed(6)+', '+r.lon.toFixed(6)+' · '+environments[r.area].name+(a.offset===null||r.measured===null?'':' · Proposed error '+fieldDb(r.residual-a.offset,2)+' dB'));
+  make('p','Two-way '+r.outcome+(r.gps?' · GPS ±'+r.gps.accuracy.toFixed(1)+' m':' · Manual position')+(r.method?' · '+r.method:''));
   if(r.note)make('p',r.note);
   const actions=make('div','');actions.className='fActions';
   make('button','Open setup',actions).onclick=()=>restoreField(r);
-  make('button',r.role==='fit'?'Use for validation':'Use for calibration',actions).onclick=()=>{
+  if(r.measured!==null)make('button',r.role==='fit'?'Use for validation':'Use for calibration',actions).onclick=()=>{
    r.role=r.role==='fit'?'check':'fit';notebook.enabled.delete(r.key);fieldChanged();fieldNotice('Reading group changed. Any offset for that setup and direction is off.');
   };
   make('button','Delete',actions).onclick=()=>{

@@ -74,6 +74,10 @@ def test_atlas_uses_only_bundled_examples_and_host_profile(tmp_path):
     orbit_scripts = ["satellite.min.js", "orbit.js", "orbit-map.js", "orbit-ui.js", "ui.js"]
     positions = [paths.index("/atlas/files/" + name) for name in orbit_scripts]
     assert positions == sorted(positions)
+    assert "/atlas/files/validation.css" in paths
+    study_scripts = ["field.js", "field-ui.js", "validation.js", "validation-ui.js", "ui.js"]
+    indices = [paths.index("/atlas/files/" + script) for script in study_scripts]
+    assert indices == sorted(indices)
     assert "/atlas/files/emergency.css" in paths
     plan_scripts = ["network-ui.js", "emergency.js", "emergency-ui.js", "ui.js"]
     indices = [paths.index("/atlas/files/" + script) for script in plan_scripts]

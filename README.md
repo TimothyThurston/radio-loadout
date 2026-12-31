@@ -322,6 +322,11 @@ or **Send route to Builder** to preview receive-only additions. Check the skippe
 before confirming in Builder. The included repeaters are fictional. Keep
 practice data off the air. The production server leaves Atlas disabled.
 
+Open **Coverage → Field measurements → Validate** to [compare DFW field observations](docs/atlas.md#validate-field-observations)
+with Atlas and Longley–Rice predictions. Log signal readings, two-way
+outcomes and optional GPS reference checks, then print a summary or save
+a private JSON report.
+
 Open **Network → Emergency plan** to [plan an emergency exercise](docs/atlas.md#plan-an-emergency-exercise).
 Assign net control and field locations, simulate a repeater outage, record
 simplex fallbacks and print the team's assignments. Save the exercise as
