@@ -1,3 +1,5 @@
+// Keep both parts of the label when zoom or collision avoidance hides a badge.
+const pinName=(site,action)=>site.callsign+' '+mhz(site)+' MHz · '+action;
 const view={x:0,y:0,z:1,auto:true};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 const place=(node,x,y)=>{node.style.left=x+'px';node.style.top=y+'px'};
@@ -41,7 +43,7 @@ function paint(){
    const offset=site?(narrow?20:27):17;
    const opts=site?(mode==='both'?['both','call']:[mode]):['zip'];
    for(const style of opts){
-     if(site)badge.innerHTML=style==='both'?'<b>'+site.callsign+'</b>'+mhz(site):style==='call'?site.callsign:mhz(site);
+     if(site)badge.innerHTML=style==='both'?'<b>'+site.callsign+'</b> '+mhz(site):style==='call'?site.callsign:mhz(site);
      else badge.textContent=rf.on?(rf.isZip?'ZIP · '+$('origin').value:profileNames[rf.station]):exploreArea?exploreLabel():$('origin').selectedOptions[0].textContent.split(' · ')[0]+' · '+$('origin').value;
      const bw=site?(site.directory&&site.callsign.length>7?Math.min(190,site.callsign.length*8+14):site.local?(narrow?93:106):narrow?64:78):rf.on?96:142,bh=style==='both'?(narrow?37:44):25;
      const sides=[[offset,-bh/2],[-offset-bw,-bh/2]],vertical=[[-bw/2,-offset-bh],[-bw/2,offset]];

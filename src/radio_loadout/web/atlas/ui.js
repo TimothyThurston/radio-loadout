@@ -1,7 +1,8 @@
 const stars=new Set();
 let band='all',savedOnly=false,selected=null,shown=[];
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-const tiny=s=>s.callsign+' · '+s.mode+(s.dmr?' · TG '+s.dmr.talkgroup:'');
+const siteMode=s=>s.mode+(s.dmr?' · TG '+s.dmr.talkgroup:'');
+const tiny=s=>s.callsign+' · '+siteMode(s);
 const mi=s=>s.mi.toFixed(1)+' mi';
 const media=matchMedia('(max-width:780px)');
 const selectBand=value=>{
@@ -98,7 +99,6 @@ function render(){
    const title=nameOf(s),label=title+', '+s.callsign+', '+mhz(s)+' MHz, '+s.mode+', '+mi(s);
    row.className='row band'+s.band;row.dataset.site=s.id;
    row.innerHTML='<button id="row-'+s.id+'" class="rowMain"><span class="medal">'+icon('mast')+'</span><span><strong></strong><small>'+tiny(s)+'</small></span><span class="freq"><b>'+mhz(s)+'</b><small>'+mi(s)+'</small></span></button><button class="star" id="star-'+s.id+'" aria-pressed="'+saved+'">'+icon('star')+'</button>';
-   row.firstElementChild.setAttribute('aria-label',label);
    row.querySelector('strong').textContent=title;
    row.lastElementChild.setAttribute('aria-label','Save '+title);
    if(s.sharedOutput){
@@ -109,7 +109,7 @@ function render(){
    const pin=document.createElement('button');
    pin.className='pin band'+s.band+(saved?' saved':'');pin.dataset.site=s.id;pin.coords=[s.latitude,s.longitude];
    pin.site=s;pin.innerHTML='<span class="mapFreq"></span>'+icon('mast');
-   pin.setAttribute('aria-label',label);pin.title=label;
+   pin.setAttribute('aria-label',pinName(s,title+' · '+siteMode(s)+' · '+mi(s)));pin.title=label;
    pin.onclick=()=>inspect(s);
    pin.onfocus=()=>{if(pin.matches(':focus-visible'))reveal(s)};
    pins.append(pin);

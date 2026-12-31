@@ -1,0 +1,54 @@
+name: Atlas browser checks
+
+on:
+  push:
+    branches: [main, codex/atl-012-atlas-integration]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  atlas:
+    name: Atlas (${{ matrix.browser }}-${{ matrix.viewport }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        viewport: [desktop, narrow]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install pilot and locked browser dependencies
+        run: |
+          python -m pip install -e ".[dev]"
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run Atlas journeys, accessibility and layout checks
+        run: npm run test:atlas -- --project=${{ matrix.browser }}-${{ matrix.viewport }}
+      - name: Save failed pilot diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: atlas-${{ matrix.browser }}-${{ matrix.viewport }}-results
+          path: |
+            playwright-report/
+            test-results/atlas/
+          retention-days: 7
+          if-no-files-found: ignore

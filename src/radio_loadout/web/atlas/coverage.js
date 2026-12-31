@@ -38,7 +38,8 @@ function fillSettings(){
 }
 function sitePins(){
  const s=rf.site;
- $('pins').innerHTML='<div class="origin" id="dot"><span class="originText"></span></div><button id="txPin" class="pin band'+s.band+'" title="Fit coverage" aria-label="Fit coverage for '+s.callsign+'"><span class="mapFreq"></span>'+icon('mast')+'</button>';
+ $('pins').innerHTML='<div class="origin" id="dot"><span class="originText"></span></div><button id="txPin" class="pin band'+s.band+'" title="Fit coverage"><span class="mapFreq"></span>'+icon('mast')+'</button>';
+ $('txPin').setAttribute('aria-label',pinName(s,'Fit coverage'));
  $('txPin').site=s;$('txPin').onclick=fitRF;
 }
 function startRF(id,xy=null,isZip=true){

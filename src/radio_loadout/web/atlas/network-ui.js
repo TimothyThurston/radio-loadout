@@ -55,8 +55,9 @@ function netPins(){
  netState.list.forEach((site,i)=>{
   const button=document.createElement('button');button.className='pin networkPin';
   button.style.setProperty('--band',netColors[i]);button.site=site;
-  button.title=site.directory?'Discovery settings · '+site.callsign:site.regional?'Edit route sites · '+site.callsign:'Inspect '+site.callsign+' in Coverage';
-  button.setAttribute('aria-label',button.title);
+  const action=site.directory?'Discovery settings':site.regional?'Edit route sites':'Inspect in Coverage';
+  button.title=action+' · '+site.callsign;
+  button.setAttribute('aria-label',pinName(site,action));
   button.innerHTML='<span class="mapFreq"></span>'+icon('mast');
   button.onclick=()=>site.directory?discOpen():site.regional?regionEdit():inspectNetworkSite(site);$('pins').append(button);
  });

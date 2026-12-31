@@ -1,5 +1,8 @@
 #modes,.rfTabs{display:flex;background:#12232c;border:1px solid #32444d;padding:3px;border-radius:10px;gap:3px}
-#modes button,.rfTabs button{flex:1;padding:8px 18px;border-radius:7px;color:#b0c3cb}
+/* Mode names vary in length. Keep equal widths only for the radio tabs. */
+#modes button{flex:1 1 auto}
+.rfTabs button{flex:1}
+#modes button,.rfTabs button{padding:8px 18px;border-radius:7px;color:#b0c3cb}
 #modes button[aria-pressed=true],.rfTabs button[aria-pressed=true]{color:#92f6cf;background:#21473f}
 #modes button:hover,.rfTabs button:hover{color:white}
 #rfPanel{overflow:auto;scrollbar-width:thin;scrollbar-color:#416073 transparent;flex:1;padding:18px 20px 16px}

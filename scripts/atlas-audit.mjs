@@ -1,7 +1,7 @@
 // Optional, read-only diagnostics against a fresh loopback Atlas pilot.
 // Start the server as described in docs/atlas.md. Keep benchmark runs isolated.
 import { chromium } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { auditViews, measureNavigation } from "../tests/e2e/atlas-checks.mjs";
 import { performance } from "node:perf_hooks";
 
 const browser = await chromium.launch({executablePath:process.env.ATLAS_CHROMIUM || undefined});
@@ -53,47 +53,18 @@ async function measure() {
 }
 async function review(width) {
     const page = await open(width);
-    async function scan(view) {
-        const {violations} = await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
-        const overflow = await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+    await auditViews(page, async ({view,overflow,violations})=>{
         console.log(JSON.stringify({width,view,overflow,rules:violations.map(v=>({
             rule:v.id,impact:v.impact,count:v.nodes.length,examples:v.nodes.slice(0,3).map(n=>n.target),
             detail:v.nodes[0].failureSummary
         }))}));
-    }
-    await scan("Route");
-    for (const [view,button,ready] of [
-        ["Explore","explore","#directory:not([hidden])"],["Coverage","coverage","#heat:not([hidden])"],
-        ["Network","netTab","#netStats:not([hidden])"],["Emergency","emOpen","#emDialog[open]"],
-        ["Satellites","satOpen","#satDialog[open]"],["HF","hfOpen","#hfSave:enabled"]
-    ]) {
-        await page.locator("#"+button).click();
-        await page.locator(ready).waitFor({state:"attached"});
-        await scan(view);
-        if (["Emergency","Satellites","HF"].includes(view)) await page.keyboard.press("Escape");
-    }
+    });
     await page.context().close();
 }
 // Page width alone misses labels that paint across adjacent targets.
 async function layout() {
     const page = await open(1440);
-    for (const width of [1440,1201,1024,1011,1010,961,960,800,781,780,768,414,375,360,320]) {
-        await page.setViewportSize({width,height:812});
-        const layout = await page.evaluate(async ()=>{
-            await document.fonts.ready;
-            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-            const labels = [];
-            for (const el of document.querySelectorAll("#modes button")) {
-                const range = document.createRange();
-                range.selectNodeContents(el);
-                const text = range.getBoundingClientRect(), button = el.getBoundingClientRect();
-                const overhang = Math.max(button.left-text.left, text.right-button.right);
-                if(overhang > 1) labels.push({id:el.id, pixels:Math.round(overhang*10)/10});
-            }
-            return {overflow:document.documentElement.scrollWidth-innerWidth, labels};
-        });
-        console.log(JSON.stringify({width,...layout}));
-    }
+    for (const result of await measureNavigation(page)) console.log(JSON.stringify(result));
     await page.context().close();
 }
 

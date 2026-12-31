@@ -133,6 +133,41 @@ to verify fail-closed UI behavior; it asserts that exact expected resource
 failure and no page exceptions, without changing the shared error-checking
 fixture for normal journeys.
 
+## Atlas browser checks
+
+Run the [Atlas pilot](atlas.md#integration-and-verification) separately from
+the production journeys. The [Atlas configuration](../tests/e2e/playwright.atlas.config.mjs)
+starts a loopback development server with a synthetic directory and one worker.
+The normal production configuration keeps Atlas disabled. Run the two suites
+sequentially or choose different ports with `RADIO_LOADOUT_E2E_PORT`.
+
+```sh
+npm run test:atlas -- --project=chromium-desktop --project=chromium-narrow
+npm run test:atlas -- --project=firefox-desktop --project=firefox-narrow
+npm run test:atlas -- --project=webkit-desktop --project=webkit-narrow
+```
+
+The [Atlas workflow](../.github/workflows/atlas.yml) runs on pull requests
+and pushes to main and the Atlas integration branch. Each browser and viewport
+combination gets its own job, with a 30-minute suite limit and a 40-minute
+job budget. New files ending in `.atlas.mjs` join the suite automatically.
+On failure, inspect the matching job's HTML report and `test-results/atlas/`
+artifact, retained for seven days. Keep all test inputs synthetic.
+
+Add `--grep ATL-026` to the commands above to run just the new checks.
+Desktop projects measure the text bounds of the six navigation buttons
+across 15 widths from 320 to 1440 CSS pixels, including both edges of the
+tablet layout. Both projects check route, explore, coverage, network,
+emergency planning, satellites and HF with axe, plus keyboard focus after
+Escape and accessible names after map and radio changes. A finding fails
+the test and attaches the axe details. These scans cover WCAG 2.0 and 2.1
+A and AA rule tags in the sampled states. Retain manual checks with assistive
+technology and physical devices.
+
+The [diagnostic script](../scripts/atlas-audit.mjs) uses the same view and
+layout checks for an already running pilot. See the [audit commands](atlas-v1-readiness.md#repeat-the-checks).
+The diagnostic prints observations. The Playwright assertions enforce them.
+
 ## Diagnostics and CI
 
 The **Browser journeys** GitHub Actions job has a three-entry engine matrix:

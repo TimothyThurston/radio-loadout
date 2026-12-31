@@ -1,4 +1,4 @@
-# Radio Loadout Atlas · ATL-024
+# Radio Loadout Atlas · ATL-026
 
 Atlas runs on its own FastAPI page at `/atlas`. Start from the repository root
 with the [development environment](../README.md) activated. In PowerShell run
@@ -353,7 +353,7 @@ git -C ../ntia-itm checkout --detach 62168e686e8af4a234cf3f8067d80b543a5d52ef
 python scripts/itm/build.py ../ntia-itm --output /tmp/atlas-itm.wasm
 cmp /tmp/atlas-itm.wasm src/radio_loadout/web/atlas/itm.wasm
 node --test tests/js/atlas_itm.test.mjs
-npx playwright test --config tests/e2e/playwright.atlas.config.mjs itm.atlas
+npm run test:atlas -- itm.atlas
 ```
 
 The five [NTIA examples](https://github.com/NTIA/itm/tree/62168e686e8af4a234cf3f8067d80b543a5d52ef)
@@ -787,8 +787,12 @@ reopen Atlas from the intended Builder before retrying.
 
 ## Integration and verification
 
-See the [ATL-025 readiness audit](atlas-v1-readiness.md) for release scope,
-reference comparisons, performance measurements and remaining field checks.
+The [ATL-025 readiness audit](atlas-v1-readiness.md) records the pre-fix
+baseline. ATL-026 lets the six navigation labels size their buttons, keeps
+the callsign and output frequency in the accessible name of every repeater
+pin, and uses the displayed values for repeater rows and station settings.
+The [dedicated browser checks](browser-tests.md#atlas-browser-checks)
+exercise these changes. Field validation and public release remain separate.
 
 The ATL-011 profile, compatibility, input-limit and three document-validator
 files matched the host versions at integration base `6bc1fe3`. The template
@@ -809,7 +813,7 @@ node --test tests/js/*.mjs
 python scripts/smoke_package.py
 npm ci
 npx playwright install chromium firefox webkit
-npx playwright test --config tests/e2e/playwright.atlas.config.mjs
+npm run test:atlas
 npm run test:e2e
 ```
 

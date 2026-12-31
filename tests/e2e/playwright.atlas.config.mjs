@@ -9,11 +9,12 @@ const python = process.env.PLAYWRIGHT_PYTHON || (existsSync(venvPython) ? venvPy
 export default {
     ...config,
     timeout: 120_000,
+    globalTimeout: 30 * 60_000,
     // Keep the raster-heavy pilot runs from competing for browser resources.
     workers: 1,
     use: { ...config.use, actionTimeout: 30_000 },
     testDir: ".",
-    testMatch: ["**/atlas.pilot.mjs", "**/offline.atlas.mjs", "**/tracking.atlas.mjs", "**/switching.atlas.mjs", "**/dmr.atlas.mjs", "**/itm.atlas.mjs", "**/terrain.atlas.mjs", "**/orbit.atlas.mjs", "**/hf.atlas.mjs", "**/emergency.atlas.mjs"],
+    testMatch: ["**/atlas.pilot.mjs", "**/*.atlas.mjs"],
     outputDir: "../../test-results/atlas",
     webServer: {
         ...config.webServer,

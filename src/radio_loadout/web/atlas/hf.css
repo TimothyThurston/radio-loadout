@@ -87,5 +87,5 @@
  .hfArrows{gap:6px;font-size:.75rem}
  .hfArrows button{height:29px;width:29px}
 }
-@media(max-width:480px){#modes button{font-size:.71rem;flex:auto;padding-inline:2px}}
+@media(max-width:480px){#modes button{font-size:.71rem;padding-inline:2px}}
 @media(max-width:355px){#modes button{font-size:.64rem;padding-inline:0}#modes{gap:1px}#hfGrid{gap:1px}.hfMapPanel .hfRow{flex-wrap:wrap}}
