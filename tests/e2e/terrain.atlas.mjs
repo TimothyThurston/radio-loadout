@@ -27,11 +27,22 @@ test("3D coverage inspects the active link and keeps the RF results independent 
         }
         return count;
     });
-    await expect.poll(pixels).toBeGreaterThan(100);
-    const original = await pixels();
+    // The legend updates synchronously. A frame from before the RF grid was
+    // ready can already contain green pixels. Sample after the queued draw.
+    const paintedPixels = async () => {
+        await c.evaluate(() => new Promise(resolve =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        return pixels();
+    };
+    const original = await paintedPixels();
+    expect(original).toBeGreaterThan(100);
     await t("Layer").selectOption("");
     await expect(t("Key")).toContainText("Elevation");
-    await expect.poll(pixels).toBeLessThan(original * 0.8);
+    const elevation = await paintedPixels();
+    expect(elevation).toBeLessThan(original * 0.8);
+    await t("Layer").selectOption("two");
+    await expect(t("Key")).toContainText("Strong two-way");
+    expect(await paintedPixels()).toBeGreaterThan(elevation / 0.8);
     await t("Layer").selectOption("zone");
     await expect(t("Key")).toContainText("60% clear");
     await t("Zone").selectOption("0.6");
