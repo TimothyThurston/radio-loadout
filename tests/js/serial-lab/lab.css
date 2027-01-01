@@ -71,5 +71,5 @@ li:last-child { color: var(--accent-bright); }
     main { padding-top: .5rem; }
     .layout { grid-template-columns: 1fr; gap: .75rem; }
     .radio-panel { padding: 1rem; }
-    #images input { font-size: .875rem; }
+    #images input { font-size: .875rem; padding-inline: 0; }
 }
