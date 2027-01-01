@@ -4,7 +4,10 @@
 
 - [PGM-001 programming safety](docs/programming-safety.md) adds simulator-only
   preflight and rejection tests. PGM-001-R1 rejects a capture superseded during
-  its completion notification. Device programming stays unsupported.
+  its completion notification.
+- [PGM-002](docs/simulated-programming.md) exercises authorized RL-SIM-01
+  writes, independent readback, interrupted writes and verification failures
+  in a local test harness. Physical programming remains unsupported.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.

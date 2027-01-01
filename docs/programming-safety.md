@@ -1,6 +1,11 @@
 # PGM-001 • Programming safety architecture
 
-**P0 · Needs review · development simulator only**
+**P0 · Accepted with R1 · development simulator only**
+
+[Independent acceptance and merge evidence](https://github.com/TimothyThurston/radio-loadout/pull/27)
+covers the preflight milestone. The subsequent [PGM-002 simulator](simulated-programming.md)
+uses separate write consent. The dry-run API remains non-executable.
+
 Implementation owner: programming development. Acceptance owner: independent reviewer.
 Baseline: [main after #25](https://github.com/TimothyThurston/radio-loadout/commit/0e8449fdc188c24cf582af174570f0a03c1d92df)
 with green [CI](https://github.com/TimothyThurston/radio-loadout/actions/runs/52988973276)

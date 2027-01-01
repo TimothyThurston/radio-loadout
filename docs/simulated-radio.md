@@ -5,6 +5,10 @@ handheld with firmware **SIM-1.0**, revision **SIM-A**, and 128 FM/NFM slots.
 Its layout, records and messages were invented for this project. None describe
 a physical device or recommend operating frequencies or settings.
 
+The [PGM-002 programming harness](simulated-programming.md) uses a separate
+development instance of this fixture. The browser walkthrough remains read-only
+apart from the existing fixture reset.
+
 ## Try it locally
 
 Follow the [local serial lab startup instructions](driver-development.md#local-serial-connection-lab)

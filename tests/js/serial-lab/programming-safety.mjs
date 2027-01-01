@@ -1,4 +1,5 @@
-// Test-only preflight. No execute callback, transport, writable buffer or device handle leaves this gate.
+// Test-only review and authorization. Dry runs and simulator transactions
+// have separate intents and consumers. Neither accepts a dispatch callback.
 import { programmingSource } from "./device-image.mjs";
 import { decodeBackup, encodeBackup } from "./device-image-backup.mjs";
 import { sameBytes } from "./configuration-decoder.mjs";
@@ -105,15 +106,22 @@ function retire(workspace, owner) {
 
 /** The supplied backup is an exported v1 Uint8Array, copied before the first await. */
 export async function prepareProgramming(workspace, controller, operation, backup) {
+    if (operation !== "program") {
+        cancelProgramming(workspace);
+        fail("prepare", "unsupported-operation");
+    }
+    return prepare(workspace, controller, backup);
+}
+
+async function prepare(workspace, controller, backup, scope, scenario) {
     cancelProgramming(workspace);
-    if (operation !== "program") fail("prepare", "unsupported-operation");
     const context = programmingSource(workspace, controller);
     if (!context) fail("target", "capture-required");
     checkTarget(context);
     if (!context.current()) fail("prepare", "workspace-busy");
     checkMemory(context);
     const { source, edits, current, identity, registry, driver } = context;
-    const owner = { __proto__: null, current, controller, evidence: { identity, registry, driver, source } };
+    const owner = { __proto__: null, current, controller, scope, evidence: { identity, registry, driver, source } };
     active.set(workspace, owner);
     const check = () => checkOwner(workspace, owner, "prepare");
     try {
@@ -121,8 +129,12 @@ export async function prepareProgramming(workspace, controller, operation, backu
         check();
         const digest = await reproduce(context, check);
         check();
+        // Private copies from the same workspace snapshot that passed typed
+        // replay. Never take candidate bytes from the consumer or prompt.
+        if (scope) owner.images = { original: context.original, candidate: context.working };
         owner.review = Object.freeze({
-            operation, simulationOnly: true, target: source.metadata, revision: source.revision,
+            ...(scope ? { operation: "simulate-write", scenario } : { operation: "program" }),
+            simulationOnly: true, target: source.metadata, revision: source.revision,
             originalDigest: source.originalDigest, workingDigest: digest, candidateDigest: digest,
             changed: source.changed, edits,
         });
@@ -147,7 +159,7 @@ export async function authorizeProgramming(workspace, review, confirm) {
         try {
             answer = await confirm(Object.freeze({
                 review,
-                authorizeProgramming() {
+                [owner.scope ? "authorizeSimulatedWrite" : "authorizeProgramming"]() {
                     if (issued || owner.closed || active.get(workspace) !== owner || !owner.current()) return;
                     issued = true;
                     return decision;
@@ -160,7 +172,7 @@ export async function authorizeProgramming(workspace, review, confirm) {
         }
         checkOwner(workspace, owner, "authorize");
         if (!issued || answer !== decision) fail("authorize", "declined");
-        owner.grant = Symbol("simulation preflight");
+        owner.grant = Symbol(owner.review.operation);
         return owner.grant;
     } catch (error) {
         retire(workspace, owner);
@@ -168,15 +180,40 @@ export async function authorizeProgramming(workspace, review, confirm) {
     }
 }
 
-/** Terminal dry run. Spend the matching grant even if its final checks fail. */
-export function consumeProgramming(workspace, controller, grant) {
+// Spend the matching grant even if its final checks fail.
+function spend(workspace, controller, grant, scope) {
     const owner = active.get(workspace);
     if (!grant || owner?.grant !== grant) fail("consume", "invalid-grant");
     try {
         if (controller !== owner.controller) fail("consume", "target-mismatch");
+        if (scope !== owner.scope) fail("consume", "intent-mismatch");
         checkOwner(workspace, owner, "consume");
-        return Object.freeze({ status: "preflight-only", ...boundary });
+        return owner;
     } finally {
         retire(workspace, owner);
     }
+}
+
+/** Terminal dry run. No image data or executable capability in the receipt. */
+export function consumeProgramming(workspace, controller, grant) {
+    spend(workspace, controller, grant);
+    return Object.freeze({ status: "preflight-only", ...boundary });
+}
+
+/** One private consumer per simulator. No access to simulator memory. */
+export function createSimulationGate(workspace, controller) {
+    const scope = Symbol("RL-SIM-01 transaction");
+    return Object.freeze({
+        async prepare(backup, scenario) {
+            if (typeof scenario !== "string") {
+                cancelProgramming(workspace);
+                fail("prepare", "invalid-scenario");
+            }
+            return prepare(workspace, controller, backup, scope, scenario);
+        },
+        claim(grant) {
+            const { images, review } = spend(workspace, controller, grant, scope);
+            return { ...images, review };
+        },
+    });
 }
