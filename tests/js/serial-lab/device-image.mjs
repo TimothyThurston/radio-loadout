@@ -2,7 +2,7 @@ import { copyBytes, encodeBackup, format, imageMetadata, readBackup, version } f
 import { compareImages } from "./device-image-diff.mjs";
 import { sameBytes, validateImage } from "./configuration-decoder.mjs";
 import { encodingError } from "./configuration-encoder.mjs";
-import { currentSimulationRead } from "./controller.mjs";
+import { currentSimulationRead, isCurrentRead } from "./controller.mjs";
 
 // Only workspaces created here can supply captured, revision-bound evidence.
 const sources = new WeakMap();
@@ -313,13 +313,13 @@ export function createImageWorkspace(registry) {
                 let verified;
                 let declined = false;
                 let decisionFailure;
-                async function prepare(identity, bytes, connected) {
+                async function prepare(identity, bytes, connected, read) {
                     verified = identity;
                     const metadata = captureMetadata(driver, identity, bytes.length);
                     await validateImage(driver, metadata, bytes);
                     if (!owns(owner) || !connected()) return false;
                     const { digest } = await encodeBackup(metadata, bytes);
-                    candidate = { metadata, bytes, digest, source: "capture", driver };
+                    candidate = { metadata, bytes, digest, source: "capture", driver, read };
                     try {
                         declined = !await review(owner, confirm, candidate, connected);
                         return !declined;
@@ -337,14 +337,15 @@ export function createImageWorkspace(registry) {
                 if (!result) throw new Error("Capture interrupted or connection unavailable.");
                 return { verified, candidate };
             }, ({ verified, candidate }) => {
-                // Each driver action publishes a unique identity object. Recheck ownership
-                // after the controller notification, including synchronous disconnect/reset.
+                // A completion observer may have already finished a second read.
+                // Compare the original record, never adopt the latest one.
+                const { read, driver } = candidate;
                 const state = controller.snapshot();
-                if (state.state !== "Open" || state.exchanging || state.verifiedIdentity !== verified) {
+                if (state.state !== "Open" || state.exchanging || state.verifiedIdentity !== verified ||
+                    !isCurrentRead(controller, read) || read.identity !== verified) {
                     throw new Error("Capture retired.");
                 }
-                const read = currentSimulationRead(controller);
-                const capture = read?.identity === verified ? { read, driver: candidate.driver } : null;
+                const capture = read.simulated ? { read, driver } : null;
                 return preserve({ ...candidate, capture });
             });
         },

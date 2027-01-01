@@ -127,8 +127,10 @@ function. It receives a separate byte copy and must return or resolve to
 The [Device Image v1 workspace](device-image-format.md) requires this extension.
 For capture, the optional fourth argument to `execute` supplies an abort
 signal and a preparation callback. The callback receives that read's verified
-identity, private bytes and an ownership check. Ordinary reads retain the
-existing result shape.
+identity, private bytes, an ownership check and the controller's immutable
+read record. Capture must still own that exact record after the completion
+notification, even when an observer reuses the identity object. Ordinary
+reads retain the existing result shape. See [PGM-001](programming-safety.md).
 
 An optional image codec enables [offline configuration decoding](configuration-decoding.md)
 of a preserved original or working copy. The workspace supplies provenance

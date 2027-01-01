@@ -24,6 +24,29 @@ Dependencies are the simulation transport and driver registry, capture and backu
 Rollback removes this scoped change while retaining all five baseline layers and file formats.
 Keep simulated programming, readback, restoration, physical work and PGM-002 outside this change.
 
+## PGM-001-R1 · Capture ownership
+
+The [independent audit of #26](https://github.com/TimothyThurston/radio-loadout/pull/26)
+withheld acceptance at [3b838fb](https://github.com/TimothyThurston/radio-loadout/commit/3b838fbd9db110435005f7b7a1f00d974c66fbb0).
+F1 showed that a second operation could reuse a verified identity in the first
+completion callback. The workspace could then commit the first image against
+the second read. This correction retains the original A1–A7 contract above.
+
+The controller creates one immutable read record before capture preparation.
+The driver forwards that record with the identity and private image bytes.
+After successful preparation, the controller marks the record current before
+notifying observers. At commit, the workspace requires the original record to
+still be current on that controller, alongside the open, idle and identity
+checks. An intervening action retires the record even if cancelled. Only
+simulator records can qualify for preflight. Read records stay in memory.
+
+The F1 regression tests cover synchronous and queued replacement operations,
+a cancelled action, an unbranded test port and reuse after commit. Rejection
+must leave the previous revision, backup and working bytes intact. A fresh
+capture and new edit can start another review. Record the renewed independent
+decision and CI evidence in the corrective pull request before closing PGM-001.
+Rollback of this fix reopens F1 and blocks further programming work.
+
 ## Trust boundaries and lifecycle
 
 1. **Transport.** The byte helpers own connection and read cleanup. The mock picker and

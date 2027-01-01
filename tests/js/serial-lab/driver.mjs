@@ -196,7 +196,8 @@ function defineDriver(definition) {
      * @param {Operation} operation Reserved operations reject before controller access.
      * @param {string} [fault] Local simulation scenario for the requested reply.
      * @param {{signal: AbortSignal, prepare: (identity: Device, bytes: Uint8Array,
-     *   current: () => boolean) => Promise<boolean>}} [capture] Optional verified read preparation.
+     *   current: () => boolean, read: Readonly<{identity: Device, simulated: boolean}>) => Promise<boolean>}}
+     *   [capture] Optional verified read preparation.
      * @returns {Promise<Device|Configuration|Record<string, unknown>|undefined>}
      * Undefined means no result was published. The controller owns I/O diagnostics.
      */
@@ -205,7 +206,8 @@ function defineDriver(definition) {
         if (!handler) throw transportError("unsupported-operation", "Unsupported driver operation.");
         const options = operation === "readConfiguration" && capture ? {
             signal: capture.signal,
-            prepare: ({ identity, value }, current) => capture.prepare(identity, value.bytes.slice(), current),
+            prepare: ({ identity, value }, current, read) =>
+                capture.prepare(identity, value.bytes.slice(), current, read),
         } : undefined;
         return controller.run(operation, async (exchange, current) => {
             const device = await handlers.get("identify")(exchange, fault, operation);
