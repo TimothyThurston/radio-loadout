@@ -3,10 +3,14 @@ import { createSerialReadTransport, pickSerialPort } from "../helpers/mock-web-s
 import { createReadSession } from "../helpers/read-only-transport.mjs";
 import { isSimulatedPort } from "./simulator.mjs";
 
-// A read belongs to one simulator session. Even a cancelled later exchange
-// retires it. A public snapshot or repeated identity cannot recreate it.
+// Track every configuration read for capture ownership. Only a simulator
+// port can supply preflight evidence. Starting another action retires both.
 const reads = new WeakMap();
-export const currentSimulationRead = (controller) => reads.get(controller);
+export const isCurrentRead = (controller, read) => Boolean(read) && reads.get(controller) === read;
+export function currentSimulationRead(controller) {
+    const read = reads.get(controller);
+    return read?.simulated ? read : undefined;
+}
 
 export function capabilities(environment) {
     const secure = environment.isSecureContext === true;
@@ -157,16 +161,22 @@ export function createConnectionController(serial, portOptions, onChange, readOp
         // Logical cancellation must not abandon part of a frame. Let the decoder
         // finish under exclusive ownership. A framing/read failure still closes
         // the session, even if nobody wants the result anymore.
-        let result;
+        let result, identity, read;
         try {
             if (!current()) return retire();
             result = await work(request, current);
             if (!current()) return retire();
+            // Give preparation the originating record before any completion
+            // observer can start a new operation with the same identity.
+            identity = result.identity ?? null;
+            if (operation === "readConfiguration" && identity) {
+                read = Object.freeze({ identity, simulated: isSimulatedPort(port) });
+            }
             // There is no outstanding I/O during local preparation. Cancellation
             // can now release this operation without waiting for a hash or dialog.
             if (prepare) {
                 signal.addEventListener("abort", retire, { once: true });
-                if (!await prepare(result, current)) return retire();
+                if (!await prepare(result, current, read)) return retire();
             }
         } catch (error) {
             if (owner !== active) return;
@@ -178,10 +188,8 @@ export function createConnectionController(serial, portOptions, onChange, readOp
         }
         if (!current()) return retire();
         active = null;
-        verifiedIdentity = result.identity ?? null;
-        if (operation === "readConfiguration" && verifiedIdentity && isSimulatedPort(port)) {
-            reads.set(controller, Object.freeze({ identity: verifiedIdentity }));
-        }
+        verifiedIdentity = identity;
+        if (read) reads.set(controller, read);
         publish({ operation, value: result.value });
         return result.value;
     }

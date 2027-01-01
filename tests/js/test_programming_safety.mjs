@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { createConnectionController } from "./serial-lab/controller.mjs";
+import { createConnectionController, currentSimulationRead } from "./serial-lab/controller.mjs";
 import { createImageWorkspace } from "./serial-lab/device-image.mjs";
 import { encodeBackup } from "./serial-lab/device-image-backup.mjs";
 import { labDriver, labRegistry, createLabRegistry } from "./serial-lab/lab-drivers.mjs";
@@ -24,7 +24,7 @@ async function edit(ws, ...operations) {
     return { draft, token };
 }
 
-async function setup(t, { registry = labRegistry, apply = true, wrap = false } = {}) {
+async function setup(t, { registry = labRegistry, apply = true, wrap = false, onChange } = {}) {
     const device = createVirtualRadio();
     const serial = createSimulator({ createDevice: () => device });
     serial.scenario = "radio";
@@ -39,7 +39,9 @@ async function setup(t, { registry = labRegistry, apply = true, wrap = false } =
         };
         return wrap ? Object.create(port) : port;
     };
-    const controller = createConnectionController(serial, { baudRate: 12345 }, () => {});
+    const controller = createConnectionController(serial, { baudRate: 12345 }, (state, result) => {
+        if (result?.operation === "readConfiguration") onChange?.(controller, state, result);
+    });
     t.after(() => controller.disconnect());
     await controller.select();
     await controller.connect();
@@ -308,4 +310,73 @@ test("A5: cancellation, reentrant edit and disconnect invalidate delayed decisio
         await assert.rejects(pending, failure("authorize", "stale-review"));
     }
     await assert.rejects(prepare(), failure("target", "capture-required"));
+});
+
+// PGM-001-F1: a completion observer can finish another operation before
+// capture commits, even reusing the exact identity and cached reply.
+for (const timing of ["notification", "microtask", "aborted", "unbranded port"]) {
+    test("A2: retire a replacement capture after an intervening operation: " + timing, async (t) => {
+        let armed = false;
+        let first, later;
+        const run = await setup(t, {
+            wrap: timing === "unbranded port",
+            onChange(controller, state, result) {
+                if (!armed) return;
+                armed = false;
+                first = currentSimulationRead(controller);
+                const repeat = () => controller.run("readConfiguration",
+                    () => ({ identity: state.verifiedIdentity, value: result.value }));
+                if (timing === "aborted") {
+                    const abort = new AbortController();
+                    later = controller.run("status", () => abort.abort(), { signal: abort.signal });
+                } else {
+                    later = timing === "microtask" ? Promise.resolve().then(repeat) : repeat();
+                }
+            },
+        });
+        const { ws, controller, backup, traffic, prepare, device } = run;
+        const original = await ws.original();
+        const working = ws.working();
+        const revision = ws.revision;
+        armed = true;
+        await assert.rejects(ws.capture(controller, "rl-sim-01", { confirm }), /Capture retired/);
+        assert.ok(later);
+        await later;
+        if (timing === "notification" || timing === "microtask") {
+            const second = currentSimulationRead(controller);
+            assert.notEqual(first, second);
+            assert.equal(first.identity, second.identity);
+        }
+        assert.equal(ws.pending, null);
+        assert.equal(ws.revision, revision);
+        assert.deepEqual(await ws.original(), original);
+        assert.deepEqual(ws.working(), working);
+        assert.deepEqual(await ws.exportBackup(), backup);
+        assert.deepEqual(device.snapshot(), original.bytes);
+        await assert.rejects(prepare(), failure("target", "capture-required"));
+        assert.deepEqual(traffic, ["identify", "memory", "identify", "memory"]);
+    });
+}
+
+test("A2: a cached read after commit invalidates grants and a fresh capture restores eligibility", async (t) => {
+    let cached;
+    const { ws, controller, grant, consume, prepare, backup, traffic } = await setup(t, {
+        onChange(_, state, result) { cached = { identity: state.verifiedIdentity, value: result.value }; },
+    });
+    const first = currentSimulationRead(controller);
+    const token = await grant();
+    const working = ws.working();
+    await controller.run("readConfiguration", () => cached);
+    assert.notEqual(currentSimulationRead(controller), first);
+    assert.equal(controller.snapshot().verifiedIdentity, first.identity);
+    assert.throws(() => consume(token), failure("consume", "stale-review"));
+    await assert.rejects(prepare(), failure("target", "capture-required"));
+    assert.deepEqual(ws.working(), working);
+    assert.deepEqual(await ws.exportBackup(), backup);
+    assert.equal(await ws.capture(controller, "rl-sim-01", { confirm }), true);
+    const fresh = await ws.exportBackup();
+    await edit(ws, dim);
+    const review = await prepareProgramming(ws, controller, "program", fresh);
+    assert.equal(consume(await authorizeProgramming(ws, review, allow)).status, "preflight-only");
+    assert.deepEqual(traffic, ["identify", "memory", "identify", "memory"]);
 });
