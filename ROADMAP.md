@@ -32,6 +32,10 @@ and [original-image restoration](docs/simulated-restoration.md) exercise
 the complete RL-SIM-01 workflow in a development harness. Physical radio
 qualification and browser programming remain future work.
 
+The [BF-F8HP PRO candidate record](docs/bf-f8hp-pro-target.md) defines
+the first proposed bench scope. [Protocol research](docs/bf-f8hp-pro-provenance.md)
+leaves physical communication on hold pending reviewed evidence.
+
 V1 requires an end-to-end browser programming workflow for at least one exact,
 hardware-verified radio model and firmware combination. On the published
 browser, OS, and cable combination, the user can read the radio, save its
