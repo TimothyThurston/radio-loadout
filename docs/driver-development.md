@@ -103,8 +103,9 @@ versions. No registration grants a physical support level.
 
 - `registry.get(id)` selects a candidate by stable ID. `registry.select(device)`
   matches supplied evidence against manufacturer, model, declared device type
-  and one exact firmware, hardware revision and optional region tuple. An
-  absent region must match an absent region. Neither method opens a connection.
+  and one exact tuple of firmware, hardware revision, optional region and
+  optional variant. An absent region or variant cannot match a declared one.
+  Neither method opens a connection.
   Unknown IDs, unsupported devices or firmware, mismatches and ambiguous matches
   are errors. Registration order never breaks a tie.
 - `driver.verifyCompatibility(device)` checks supplied identity without I/O.
@@ -151,6 +152,13 @@ Once decoding finishes, validation, hashing and [operator review](device-image-f
 use no transport resources. Cancellation can release the controller at
 that point. A late completion cannot publish identity, close the connection
 or release a newer request. Disconnect invalidates live capture approval.
+
+The [device-specific adapter](device-driver-architecture.md) builds a
+separate, test-only catalog for fictional variants. Its read handler accepts
+a third argument, the controller's current-ownership check, and tests it
+before each block. Drivers declaring a variant cannot register an offline
+image codec while device-image v1 lacks that field. Existing RL-SIM-01
+backups and the normal lab registry remain unchanged.
 
 The model driver chooses the protocol decoder. The controller owns concurrency,
 disconnect and retirement, and the transport owns exact reads and deadlines.
