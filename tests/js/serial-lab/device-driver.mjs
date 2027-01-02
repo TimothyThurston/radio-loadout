@@ -4,7 +4,8 @@ import { transportError } from "../helpers/byte-transport.mjs";
 import { createDriverRegistry, driverInterfaceVersion } from "./driver.mjs";
 import { copyBytes } from "./device-image-backup.mjs";
 
-const frameLimit = 4096;
+const tagSize = 16;
+const frameLimit = 4096 - tagSize;
 const regionLimit = 32;
 const identityFields = ["manufacturer", "model", "type", "firmware", "revision", "region", "variant"];
 
@@ -57,6 +58,19 @@ function compileMap(size, regions, overhead) {
     return Object.freeze({ spans: Object.freeze(spans), size: packed });
 }
 
+// A stream may retain bytes from an earlier reply, even across actions.
+// Require this request's tag after the exact payload before invoking a decoder.
+// Only the in-memory label carries the tag to the fixture. No port writes.
+async function requestFrame(exchange, name, length, fault) {
+    const tag = crypto.getRandomValues(new Uint8Array(tagSize));
+    const label = name + ":" + Array.from(tag, b => b.toString(16).padStart(2, "0")).join("");
+    const frame = await exchange(label, (_, read) => read(length + tagSize), fault);
+    if (frame.length !== length + tagSize || !tag.every((b, i) => frame[length + i] === b)) {
+        throw transportError("invalid-reply", "Unmatched simulated device reply.");
+    }
+    return frame.slice(0, length);
+}
+
 function definition(spec) {
     const { id, identity, size, regions, protocol } = fields(spec, ["id", "identity", "size", "regions", "protocol"]);
     const device = identityOf(identity);
@@ -81,7 +95,7 @@ function definition(spec) {
 
     async function block(exchange, span, fault) {
         const { offset, length } = span;
-        const frame = await exchange(`fixture.block.${offset}.${length}`, (_, read) => read(length + overhead), fault);
+        const frame = await requestFrame(exchange, `fixture.block.${offset}.${length}`, length + overhead, fault);
         const response = await interpret(decodeBlock, frame, value => {
             const result = fields(value, ["identity", "offset", "bytes", "valid"]);
             const bytes = copyBytes(result.bytes, length);
@@ -103,7 +117,7 @@ function definition(spec) {
             operations: ["identify", "capabilities", "readConfiguration"],
         },
         async identify(exchange, fault) {
-            const frame = await exchange("fixture.identity", (_, read) => read(identitySize), fault);
+            const frame = await requestFrame(exchange, "fixture.identity", identitySize, fault);
             return interpret(decodeIdentity, frame, value => {
                 const reply = fields(value, ["identity", "valid"]);
                 requireSpec(reply.valid === true);

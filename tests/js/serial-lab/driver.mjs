@@ -221,7 +221,13 @@ function defineDriver(definition) {
             const device = await handlers.get("identify")(exchange, fault, operation);
             if (!current()) return;
             if (!record(device)) throw transportError("malformed", "Invalid identity response.");
+            // A hidden or disappearing identity field must never turn into
+            // apparent absence when copying enumerable reply data for v1.
+            const supplied = Object.getOwnPropertyNames(device);
             const identity = Object.freeze(copyData(device));
+            if (supplied.some(key => !Object.hasOwn(identity, key))) {
+                throw transportError("identity-mismatch", "Incomplete identity snapshot.");
+            }
             verifyCompatibility(identity);
             if (operation === "identify") return { identity, value: identity };
             if (operation === "readConfiguration") {

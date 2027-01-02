@@ -48,8 +48,13 @@ or user-supplied file registers a driver.
 3. **Inspect.** Capabilities describe the approved read plan. Configuration
    inspection requests only complete, declared read spans. The controller
    retains the stream and supplies exact reads under its existing deadline.
-   Local exchange labels identify fictional replies. They are never written
-   to a port. Decoders receive a bounded frame and no session handle.
+   Each local exchange label ends in a colon and 32 lowercase hex digits
+   representing a fresh 16-byte random request tag. The fixture appends those
+   16 bytes to its reply. The adapter checks the tag at the expected length
+   before decoding. A surplus reply from an earlier request cannot stand in
+   for a fresh one. This correlates simulated responses only and provides
+   no device authentication. No label is written to a port. Decoders receive
+   an isolated frame without the tag and no session handle.
 4. **Validate.** Require an explicit true integrity verdict, the full target
    identity, expected offset and exact payload size for every block. The
    decoder owns the fictional integrity algorithm. Its implementation is
@@ -67,7 +72,7 @@ or user-supplied file registers a driver.
 | Catalog | 1–32 local definitions, each with a unique `fixture.` driver ID |
 | Identity | Seven nonblank printable ASCII fields up to 64 characters each. Manufacturer `Radio Loadout Simulation`, model `RL-SIM-` with two digits excluding the existing 01 |
 | Memory policy | A space of 1–65,536 bytes and 1–32 ordered, non-overlapping, positive-length spans. Each carries an offset, length and access value of `read`, `protected` or `unknown`. Require a readable span. Gaps are denied. |
-| Framing | Positive integer identity size and block overhead. Each complete reply is at most 4,096 bytes. These bounds apply to this test contract only. |
+| Framing | Positive integer identity size and block overhead. Each reply is at most 4,080 bytes plus the 16-byte tag (4,096 total). These bounds apply to this test contract only. |
 | Identity decoder | `decodeIdentity(frame)` returns a record containing `identity` and `valid` |
 | Block decoder | `decodeBlock(frame)` returns a record containing `identity`, `offset`, `bytes` and `valid` |
 
@@ -93,7 +98,8 @@ the existing terminal fault in effect. No automatic retry occurs.
 
 The optional variant field extends exact matching in the shared simulation
 registry. Legacy targets still omit it. Device-image v1 cannot record a
-variant. Registration therefore rejects combining a variant target with
+variant. Connected identity snapshots reject any lost own property, including
+a non-enumerable variant. Registration therefore rejects combining a variant target with
 an image extension. A future backup format would need its own reviewed
 identity, completeness, preservation and migration rules.
 

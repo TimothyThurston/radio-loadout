@@ -54,10 +54,14 @@ async function open(t, { definition = spec(), respond = name => reply(name), cle
     let stream;
     const port = Object.assign(new EventTarget(), {
         async open() { this.readable = new ReadableStream({ start(s) { stream = s; } }); },
-        simulate(name) {
+        simulate(label) {
+            const [name, token] = label.split(":");
+            assert.match(token, /^[a-f0-9]{32}$/);
+            const tag = Uint8Array.from(token.match(/../g), pair => parseInt(pair, 16));
             calls.push(name);
-            const frame = respond(name, stream);
-            if (!frame) return;
+            const body = respond(name, stream, tag);
+            if (!body) return;
+            const frame = Uint8Array.from([...body, ...tag]);
             stream.enqueue(frame.slice(0, 1));
             stream.enqueue(frame.slice(1));
         },
@@ -169,13 +173,13 @@ test("C3/C4: reject invalid declarations, unbounded spans and undeclared capabil
         s => { s.identity.manufacturer = "Other"; }, s => { s.identity.model = "RL-SIM-01"; },
         s => { s.identity.variant = ""; }, s => { delete s.identity.region; }, s => { s.id = "real"; },
         s => { s.protocol.write = () => {}; }, s => { s.protocol.decodeBlock = null; },
-        s => { s.protocol.identitySize = 4097; }, s => { s.protocol.overhead = 0; },
+        s => { s.protocol.identitySize = 4081; }, s => { s.protocol.overhead = 0; },
         s => { s.regions = []; }, s => { s.regions = Array(33).fill(s.regions[0]); },
         s => { s.regions.reverse(); }, s => { s.regions[1].offset = 2; }, s => { s.size = 11; },
         s => { s.size = 65537; }, s => { delete s.regions[2]; },
         s => { s.regions.forEach(r => { r.access = "protected"; }); },
         s => { s.regions[3].access = "write"; }, s => { s.regions[1].writable = true; },
-        s => { s.protocol.overhead = 4094; }, s => { s.regions[0].length = 0; },
+        s => { s.protocol.overhead = 4078; }, s => { s.regions[0].length = 0; },
         s => { s.regions[0].offset = -1; }, s => { s.regions[0].offset = 0.5; },
         s => { s.regions[0].length = Number.MAX_SAFE_INTEGER; },
         s => { Object.defineProperty(s.regions[1], "access", { get: () => assert.fail("getter invoked") }); },
@@ -316,3 +320,76 @@ for (const mode of ["cancel", "reconnect"]) {
         assert.equal(controller.snapshot().state, "Open");
     });
 }
+
+for (const mode of ["coalesced", "queued"]) {
+    test("C2/C5: a surplus " + mode + " identity cannot satisfy the next action", async t => {
+        let prior;
+        const { driver, controller, calls, publications } = await open(t, {
+            respond(name, stream, tag) {
+                if (prior) {
+                    assert.notDeepEqual(prior, tag);
+                    return reply(name, 2);
+                }
+                prior = tag;
+                const frame = Uint8Array.from([...reply(name), ...tag]);
+                if (mode === "coalesced") stream.enqueue(Uint8Array.from([...frame, ...frame]));
+                else {
+                    stream.enqueue(frame);
+                    stream.enqueue(frame);
+                }
+            },
+        });
+        assert.deepEqual(await driver.execute(controller, "identify"), red);
+        assert.equal(await driver.execute(controller, "readConfiguration"), undefined);
+        assert.equal(controller.snapshot().operation.code, "invalid-reply");
+        assert.equal(controller.snapshot().state, "Closed");
+        assert.equal(controller.snapshot().verifiedIdentity, null);
+        assert.deepEqual(calls, [identify, identify]);
+        assert.equal(publications.length, 1);
+    });
+}
+
+test("C4/C5: a prior block for the same span cannot satisfy a fresh inspection", async t => {
+    let prior;
+    const { driver, controller, calls, publications } = await open(t, {
+        respond(name, stream, tag) {
+            const body = reply(name);
+            if (name === first) {
+                if (prior) return stream.enqueue(prior);
+                prior = Uint8Array.from([...body, ...tag]);
+            }
+            return body;
+        },
+    });
+    assert.equal((await driver.execute(controller, "readConfiguration")).summary.size, 5);
+    assert.equal(await driver.execute(controller, "readConfiguration"), undefined);
+    assert.equal(controller.snapshot().operation.code, "invalid-reply");
+    assert.deepEqual(calls, [identify, first, last, identify, first]);
+    assert.equal(publications.length, 1);
+});
+
+test("C2: a hidden variant cannot disappear into a legacy image capture", async t => {
+    const { controller, publications } = await open(t);
+    const { manufacturer, model, type, firmware, revision, region } = red;
+    const observed = Object.defineProperty({ ...red }, "variant", { enumerable: false });
+    let reads = 0;
+    const registry = createDriverRegistry();
+    const driver = registry.register({
+        metadata: {
+            id: "fixture.legacy", manufacturer, model, type, targets: [{ firmware, revision, region }],
+            configuration: true, interfaceVersion: 1, classification: "Simulation only", limitations: ["Fixture"],
+            operations: ["identify", "capabilities", "readConfiguration"],
+        },
+        identify() { return observed; }, capabilities() { return {}; },
+        readConfiguration() { reads++; return { bytes: Uint8Array.of(7), summary: { size: 1 } }; },
+        image: { version: 1, validate: () => true },
+    });
+    assert.throws(() => registry.select(observed), { code: "identity-mismatch" });
+    assert.throws(() => driver.verifyCompatibility(observed), { code: "identity-mismatch" });
+    const workspace = createImageWorkspace(registry);
+    await assert.rejects(workspace.capture(controller, driver.metadata.id));
+    assert.equal(controller.snapshot().operation.code, "identity-mismatch");
+    assert.equal(reads, 0);
+    assert.equal(workspace.status, null);
+    assert.deepEqual(publications, []);
+});
