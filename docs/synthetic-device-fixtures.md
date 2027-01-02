@@ -27,3 +27,82 @@ selection, bench authorization and release decisions. First-radio gates stay ope
 
 Rollback removes only this increment and its tests and documentation.
 No release data, backups, device profiles or stored user state change.
+
+## Fixture specification
+
+RL-SIM-03 is an invented test tile. The two variants, Elm and Ash, both
+identify as Radio Loadout Simulation, RL-SIM-03, Test tile, F1, H1, Lab.
+No bytes, offsets, identifiers or algorithms derive from a radio or vendor
+protocol. These tests do not advance the BF-F8HP PRO support level.
+
+Each instance has a private 512-byte space. All offsets below are decimal
+and inclusive. All spans must match exactly, including their lengths.
+
+| Addresses | Elm | Ash |
+| --- | --- | --- |
+| 0–3 | Protected | Protected |
+| 4–11 | Read | Read |
+| 12–255 | Unknown | Unknown |
+| 256–259 | Unmapped | Unmapped |
+| 260–275 | Read | Protected |
+| 276–291 | Protected | Read |
+| 292–503 | Unmapped | Unmapped |
+| 504–511 | Read | Read |
+
+Unreadable bytes contain the marker 254. At each readable address i use
+`(7*i + 13*floor(i/256) + seed) mod 251` with Elm seed 17 or Ash seed 75.
+A successful inspection has exactly 32 bytes packed at indices 0, 8 and 24.
+The marker cannot occur in the readable data. This projection omits all
+other addresses and cannot serve as a backup or programming input.
+
+## Reply layout v1
+
+The [existing request envelope](device-driver-architecture.md) surrounds
+each inner reply with two fresh 16-byte halves of a request tag. Only local
+function labels carry the request. The fixture accepts exactly
+`fixture.identity` or a declared `fixture.block.offset.length` label followed
+by a colon and 64 lowercase hex digits. There is no outbound byte protocol.
+
+| Inner byte index | Meaning |
+| --- | --- |
+| 0–2 | ASCII R3 and version 1 |
+| 3 | ASCII I for identity or B for a block |
+| 4–7 | Firmware 1, revision 1, ASCII L for Lab and ASCII E or A for variant |
+| 8–9 | Big-endian address, zero for identity |
+| 10 | Payload byte count, zero for identity |
+| 11 onward | Exactly that many data bytes, then two check bytes |
+
+Start both accumulators at zero. For each byte before the check bytes add
+it to the first accumulator, then add the new first value to the second.
+Reduce both modulo 256. Append the first and then the second. These detect
+accidental fixture corruption and provide no authentication. The complete
+inner reply is 13–29 bytes. Literal vectors in the tests use independent
+arithmetic, with the second sum weighted from the input length down to 1.
+
+## Reproduce the validation
+
+Run from the repository root with Node 24 and the development dependencies.
+
+```sh
+node --test tests/js/test_synthetic_device.mjs tests/js/test_device_driver.mjs
+python -m pytest tests/test_serial_lab.py
+```
+
+The [peer](../tests/js/serial-lab/rl-sim-03-fixture.mjs) implements its own
+allowlist. The [decoder and catalog](../tests/js/serial-lab/rl-sim-03.mjs)
+check the reply against the variant's declared regions. The adapter also
+checks the block against the current request. The equal-sized first and
+last blocks deliberately permit a test where only the offset is wrong.
+
+The [tests](../tests/js/test_synthetic_device.mjs) compare the peer and
+decoder separately to the same fixed vectors, then use the controller to
+exercise the complete inspection. The test delivery hook can withhold or
+alter a response. It receives a copy of the frame and callbacks bound to
+that connection. On disconnect, delayed callbacks lose access. Cancellation
+drains the pending reply under the existing deadline. A caller must explicitly
+reconnect after a failed inspection. An old response cannot resume it.
+
+These development modules travel with the source tests. The lab does not
+serve them, and RL-SIM-01 remains the only normal lab driver. See the
+[existing browser suite](driver-development.md#local-serial-connection-lab) for
+regression coverage. No results qualify a physical device or vendor protocol.

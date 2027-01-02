@@ -21,7 +21,14 @@ def client(app, host="localhost", peer="127.0.0.1"):
     return TestClient(app, base_url=f"http://{host}", client=(peer, 50000))
 
 
+def assert_fixtures_hidden(http):
+    for name in ("rl-sim-03.mjs", "rl-sim-03-fixture.mjs"):
+        assert http.get(f"{LAB}/lab/{name}").status_code == 404
+        assert http.get(f"/static/{name}").status_code == 404
+
+
 def assert_hidden(http):
+    assert_fixtures_hidden(http)
     assert http.get(f"{LAB}/lab/programming-safety.mjs").status_code == 404
     assert http.get(f"{LAB}/lab/simulated-programming.mjs").status_code == 404
     assert http.get(f"{LAB}/lab/device-driver.mjs").status_code == 404
@@ -89,6 +96,7 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
         assert http.get(f"{LAB}/lab/programming-safety.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/simulated-programming.mjs").status_code == 404
         assert http.get(f"{LAB}/lab/device-driver.mjs").status_code == 404
+        assert_fixtures_hidden(http)
         assert http.get(f"{LAB}/lab/lab.html").status_code == 404
         assert http.get("/static/serial-lab/lab.mjs").status_code == 404
         assert http.get("/openapi.json").json() == create_app().openapi()
