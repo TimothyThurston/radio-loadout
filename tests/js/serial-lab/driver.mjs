@@ -8,7 +8,7 @@ const operations = [...implemented, "decodeConfiguration", "encodeConfiguration"
     "program", "verifyReadback", "recover", "liveControl"];
 
 /**
- * @typedef {{firmware: string, revision: string, region?: string}} Target
+ * @typedef {{firmware: string, revision: string, region?: string, variant?: string}} Target
  * @typedef {Target & {manufacturer: string, model: string, type?: string}} Device
  * @typedef {"identify"|"capabilities"|"readConfiguration"|"status"|"decodeConfiguration"|
  * "encodeConfiguration"|"program"|"verifyReadback"|"recover"|"liveControl"} Operation
@@ -32,7 +32,7 @@ const operations = [...implemented, "decodeConfiguration", "encodeConfiguration"
  * @property {DriverMetadata} metadata
  * @property {(exchange: Exchange, fault: string|undefined, requested: Operation) => Promise<Device>} identify
  * @property {(exchange: Exchange, fault?: string) => Promise<Record<string, unknown>>} capabilities
- * @property {(exchange: Exchange, fault?: string) => Promise<Configuration>} [readConfiguration]
+ * @property {(exchange: Exchange, fault: string|undefined, current: () => boolean) => Promise<Configuration>} [readConfiguration]
  * @property {{version: number, validate: (bytes: Uint8Array, target: Device) => boolean|Promise<boolean>,
  *   decode?: import("./configuration-decoder.mjs").Codec,
  *   encoding?: import("./configuration-encoder.mjs").Encoding}} [image]
@@ -72,10 +72,13 @@ function copyMetadata(source) {
         typeof configuration === "boolean" && Array.isArray(targets));
     const exact = [...targets].map((target) => {
         requireDefinition(record(target) &&
-            Object.keys(target).every((key) => ["firmware", "revision", "region"].includes(key)));
+            Object.keys(target).every((key) => ["firmware", "revision", "region", "variant"].includes(key)));
         const { firmware, revision, region } = target;
         requireDefinition(text(firmware) && text(revision) && (region === undefined || text(region)));
-        return Object.freeze({ firmware, revision, region });
+        if (!Object.hasOwn(target, "variant")) return Object.freeze({ firmware, revision, region });
+        const variant = target.variant;
+        requireDefinition(text(variant));
+        return Object.freeze({ firmware, revision, region, variant });
     });
     requireDefinition(exact.length);
     return Object.freeze({ id, interfaceVersion, manufacturer, model, type, classification, configuration,
@@ -85,7 +88,9 @@ function copyMetadata(source) {
 // Every candidate and target tuple must see the same supplied evidence.
 function evidence(device) {
     const { manufacturer, model, type, firmware, revision, region } = device ?? {};
-    return { manufacturer, model, type, firmware, revision, region };
+    const fields = { manufacturer, model, type, firmware, revision, region };
+    if (device && Object.hasOwn(device, "variant")) fields.variant = device.variant;
+    return fields;
 }
 
 // The same comparison serves registry selection and the mandatory connected-device check.
@@ -94,7 +99,8 @@ function mismatch(metadata, device) {
         (metadata.type !== undefined && device.type !== metadata.type)) return "identity-mismatch";
     const firmware = metadata.targets.filter((target) => target.firmware === device.firmware);
     if (!firmware.length) return "unsupported-firmware";
-    if (!firmware.some((target) => target.revision === device.revision && target.region === device.region)) {
+    if (!firmware.some((target) => target.revision === device.revision && target.region === device.region &&
+        Object.hasOwn(target, "variant") === Object.hasOwn(device, "variant") && target.variant === device.variant)) {
         return "identity-mismatch";
     }
     return null;
@@ -153,6 +159,8 @@ function defineDriver(definition) {
     const format = definition.image;
     let image;
     if (format !== undefined) {
+        // Backup v1 has no variant field. Never erase a required part of identity.
+        requireDefinition(metadata.targets.every(target => !Object.hasOwn(target, "variant")));
         requireDefinition(record(format) && supported.includes("readConfiguration") &&
             Object.keys(format).every((key) => ["version", "validate", "decode", "encoding"].includes(key)));
         const hasDecoder = Object.hasOwn(format, "decode");
@@ -216,10 +224,12 @@ function defineDriver(definition) {
             const identity = Object.freeze(copyData(device));
             verifyCompatibility(identity);
             if (operation === "identify") return { identity, value: identity };
-            const value = await handler(exchange, fault);
             if (operation === "readConfiguration") {
-                return { identity, value: configurationSnapshot(value) };
+                const response = await handler(exchange, fault, current);
+                if (!current()) return;
+                return { identity, value: configurationSnapshot(response) };
             }
+            const value = await handler(exchange, fault);
             if (!record(value)) throw transportError("malformed", "Invalid driver response.");
             return { identity, value: copyData(value) };
         }, options);

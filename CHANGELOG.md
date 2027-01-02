@@ -11,6 +11,9 @@
 - [PGM-003](docs/simulated-restoration.md) adds a separately approved
   reversal of a verified simulated write. It checks the original backup and
   verifies every restored byte. An uncertain outcome ends the session.
+- [PGM-004-C](docs/device-driver-architecture.md) adds variant matching and a
+  test-only adapter for inspecting explicitly readable regions on fictional
+  devices. Partial results cannot become device-image backups.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.
