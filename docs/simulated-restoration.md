@@ -31,7 +31,8 @@ retaining PGM-002, its stop rules and the v1 backup format.
 Use Node 24 in a source checkout. Run the following example with
 `node --input-type=module` on standard input. It uses scripted approvals
 inside the development [harness](../tests/js/serial-lab/simulated-programming.mjs).
-There is no programming control in the web app.
+For an interactive exercise, use the separate [development simulator](programming-workflow.md).
+Production and the read-only serial lab have no programming controls.
 
 ```js
 import assert from "node:assert/strict";

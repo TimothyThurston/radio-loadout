@@ -163,7 +163,9 @@ npm run test:serial -- --project=webkit-desktop --project=webkit-narrow
 The [serial workflow](../.github/workflows/serial-lab.yml) installs one
 engine per job. The [lab configuration](../tests/e2e/playwright.serial.config.mjs)
 enables the [simulated lab](driver-development.md#local-serial-connection-lab)
-only for its development server. Run suites sequentially or assign them
+and the separate [programming simulator](programming-workflow.md) only for
+its development server. PGM-005-A adds seven journeys per layout for a
+total of 90 tests per engine and 270 across the matrix. Run suites sequentially or assign them
 different loopback ports with `RADIO_LOADOUT_E2E_PORT`. The default
 `npm run test:e2e` and the Atlas jobs remain separate.
 

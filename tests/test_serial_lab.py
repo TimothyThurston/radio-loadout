@@ -103,3 +103,66 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
         builder = http.get("/builder").text
         assert LAB not in builder
         assert "repeater-pilot" not in builder
+
+
+PROGRAMMER = "/dev/programming"
+PRIVATE = ("programming.css", "programming.mjs", "programming-safety.mjs", "simulated-programming.mjs")
+
+
+def assert_programmer_hidden(http):
+    assert http.get(PROGRAMMER).status_code == 404
+    for name in (*PRIVATE, "lab-drivers.mjs"):
+        assert http.get(f"{PROGRAMMER}/lab/{name}").status_code == 404
+    assert PROGRAMMER not in http.get("/builder").text
+    assert PROGRAMMER not in http.get("/openapi.json").text
+
+
+@pytest.mark.parametrize("value", [None, "0", "true"])
+def test_programming_requires_separate_opt_in(monkeypatch, value):
+    monkeypatch.setenv("RADIO_LOADOUT_SERIAL_LAB", "1")
+    if value is None:
+        monkeypatch.delenv("RADIO_LOADOUT_PROGRAMMING_SIM", raising=False)
+    else:
+        monkeypatch.setenv("RADIO_LOADOUT_PROGRAMMING_SIM", value)
+    with client(create_development_app()) as http:
+        assert http.get(LAB).status_code == 200
+        assert_programmer_hidden(http)
+
+
+@pytest.mark.parametrize(("host", "peer"), [
+    ("localhost", "192.0.2.8"), ("stage.example.invalid", "127.0.0.1"),
+])
+def test_programmer_requires_local_host_and_peer(monkeypatch, host, peer):
+    monkeypatch.setenv("RADIO_LOADOUT_PROGRAMMING_SIM", "1")
+    with client(create_development_app(), host, peer) as http:
+        assert_programmer_hidden(http)
+
+
+def test_programmer_unavailable_in_normal_and_production_apps(monkeypatch):
+    monkeypatch.setenv("RADIO_LOADOUT_PROGRAMMING_SIM", "1")
+    monkeypatch.setenv("RADIO_LOADOUT_ALLOWED_HOSTS", "stage.example.invalid")
+    for app in (create_app(), production_app()):
+        for host in ("localhost", "stage.example.invalid"):
+            with client(app, host) as http:
+                assert_programmer_hidden(http)
+
+
+@pytest.mark.parametrize("lab", ["0", "1"])
+def test_programmer_asset_isolation(monkeypatch, lab):
+    monkeypatch.setenv("RADIO_LOADOUT_SERIAL_LAB", lab)
+    monkeypatch.setenv("RADIO_LOADOUT_PROGRAMMING_SIM", "1")
+    with client(create_development_app()) as http:
+        assert http.get(LAB).status_code == (200 if lab == "1" else 404)
+        for path in [PROGRAMMER, *(f"{PROGRAMMER}/lab/{name}" for name in PRIVATE)]:
+            response = http.get(path)
+            assert response.status_code == 200
+            assert response.headers["permissions-policy"] == "serial=()"
+            assert "connect-src 'none'" in response.headers["content-security-policy"]
+            assert response.headers["cache-control"] == "no-store"
+        for name in PRIVATE:
+            assert http.get(f"/static/{name}").status_code == 404
+            assert http.get(f"{LAB}/lab/{name}").status_code == 404
+        for name in ("lab.mjs", "device-driver.mjs", "rl-sim-03-fixture.mjs", "programming.html"):
+            assert http.get(f"{PROGRAMMER}/lab/{name}").status_code == 404
+        assert http.get("/openapi.json").json() == create_app().openapi()
+        assert PROGRAMMER not in http.get("/builder").text

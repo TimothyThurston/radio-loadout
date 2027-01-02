@@ -20,6 +20,9 @@
 - [PGM-004-E](docs/bench-qualification.md) adds a development-only offline
   checklist and redacted reports for comparing two private session records
   and backup evidence. Physical radio access stays on hold.
+- [PGM-005-A](docs/programming-workflow.md) adds an opt-in local workflow for
+  verifying a backup, editing, programming and restoring a simulated RL-SIM-01.
+  Physical programming remains unavailable.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.
