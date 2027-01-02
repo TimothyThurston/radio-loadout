@@ -1,5 +1,6 @@
 // Test-only review and authorization. Dry runs and simulator transactions
 // have separate intents and consumers. Neither accepts a dispatch callback.
+import { currentSimulationRead } from "./controller.mjs";
 import { programmingSource } from "./device-image.mjs";
 import { decodeBackup, encodeBackup } from "./device-image-backup.mjs";
 import { sameBytes } from "./configuration-decoder.mjs";
@@ -113,9 +114,9 @@ export async function prepareProgramming(workspace, controller, operation, backu
     return prepare(workspace, controller, backup);
 }
 
-async function prepare(workspace, controller, backup, scope, scenario) {
+async function prepare(workspace, controller, backup, scope, scenario, reversal) {
     cancelProgramming(workspace);
-    const context = programmingSource(workspace, controller);
+    const context = reversal ?? programmingSource(workspace, controller);
     if (!context) fail("target", "capture-required");
     checkTarget(context);
     if (!context.current()) fail("prepare", "workspace-busy");
@@ -131,6 +132,16 @@ async function prepare(workspace, controller, backup, scope, scenario) {
         check();
         // Private copies from the same workspace snapshot that passed typed
         // replay. Never take candidate bytes from the consumer or prompt.
+        if (reversal) {
+            if (digest !== reversal.verifiedDigest) fail("memory", "candidate-mismatch");
+            owner.images = { original: context.working, candidate: context.original };
+            owner.review = Object.freeze({
+                operation: "simulate-restore", scenario, simulationOnly: true,
+                target: source.metadata, revision: source.revision, currentDigest: digest,
+                candidateDigest: source.originalDigest, changed: source.changed, reverting: edits,
+            });
+            return owner.review;
+        }
         if (scope) owner.images = { original: context.original, candidate: context.working };
         owner.review = Object.freeze({
             ...(scope ? { operation: "simulate-write", scenario } : { operation: "program" }),
@@ -150,6 +161,8 @@ export async function authorizeProgramming(workspace, review, confirm) {
     const owner = active.get(workspace);
     if (!review || review !== owner?.review || owner.claimed) fail("authorize", "invalid-review");
     owner.claimed = true;
+    const method = review.operation === "simulate-restore" ? "authorizeSimulatedRestore"
+        : owner.scope ? "authorizeSimulatedWrite" : "authorizeProgramming";
     const decision = Symbol("programming decision");
     let issued = false;
     try {
@@ -159,7 +172,7 @@ export async function authorizeProgramming(workspace, review, confirm) {
         try {
             answer = await confirm(Object.freeze({
                 review,
-                [owner.scope ? "authorizeSimulatedWrite" : "authorizeProgramming"]() {
+                [method]() {
                     if (issued || owner.closed || active.get(workspace) !== owner || !owner.current()) return;
                     issued = true;
                     return decision;
@@ -203,6 +216,8 @@ export function consumeProgramming(workspace, controller, grant) {
 /** One private consumer per simulator. No access to simulator memory. */
 export function createSimulationGate(workspace, controller) {
     const scope = Symbol("RL-SIM-01 transaction");
+    const restoreScope = Symbol("RL-SIM-01 restoration");
+    let verified = null;
     return Object.freeze({
         async prepare(backup, scenario) {
             if (typeof scenario !== "string") {
@@ -212,7 +227,42 @@ export function createSimulationGate(workspace, controller) {
             return prepare(workspace, controller, backup, scope, scenario);
         },
         claim(grant) {
-            const { images, review } = spend(workspace, controller, grant, scope);
+            const { images, review, evidence } = spend(workspace, controller, grant, scope);
+            const capture = currentSimulationRead(controller);
+            // The harness retains the original only after its runner has
+            // compared the complete decoded readback. Never expose this hook
+            // or the gate through the session API.
+            let available = true;
+            function retainVerifiedWrite(read) {
+                if (!available) fail("verify", "readback-retired");
+                available = false;
+                if (!read || read === capture || currentSimulationRead(controller) !== read ||
+                    workspace.encodingSource !== evidence.source) fail("verify", "readback-required");
+                const context = {
+                    ...evidence, identity: read.identity, original: images.original, working: images.candidate,
+                    edits: review.edits, verifiedDigest: review.candidateDigest,
+                    current: () => verified === context && currentSimulationRead(controller) === read &&
+                        workspace.encodingSource === evidence.source && !workspace.pending && !workspace.candidate,
+                };
+                checkTarget(context);
+                verified = context;
+            }
+            return { ...images, review, retainVerifiedWrite };
+        },
+        forgetWrite() { verified = null; },
+        async prepareRestore(backup, scenario) {
+            if (typeof scenario !== "string") {
+                cancelProgramming(workspace);
+                fail("prepare", "invalid-scenario");
+            }
+            if (!verified || !verified.current()) {
+                cancelProgramming(workspace);
+                fail("prepare", "verified-write-required");
+            }
+            return prepare(workspace, controller, backup, restoreScope, scenario, verified);
+        },
+        claimRestore(grant) {
+            const { images, review } = spend(workspace, controller, grant, restoreScope);
             return { ...images, review };
         },
     });

@@ -105,5 +105,6 @@ Every unverified outcome after a write attempt is **uncertain**, including
 cancellation during readback. The session closes and cannot reconnect, write,
 retry or restore. Preserve the receipt, snapshots and separately exported original
 for inspection. Opening a new fixture creates a different device and supplies
-no recovery evidence. A future restoration milestone must require a separate
-decision and independent verification. This exercise makes no hardware claim.
+no recovery evidence. [PGM-003 restoration](simulated-restoration.md) requires
+a verified write in the same session, separate consent and a fresh readback.
+It cannot reopen an uncertain session. This exercise makes no hardware claim.
