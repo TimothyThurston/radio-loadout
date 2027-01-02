@@ -4,7 +4,7 @@ import { transportError } from "../helpers/byte-transport.mjs";
 import { createDriverRegistry, driverInterfaceVersion } from "./driver.mjs";
 import { copyBytes } from "./device-image-backup.mjs";
 
-const tagSize = 16;
+const tagSize = 32;
 const frameLimit = 4096 - tagSize;
 const regionLimit = 32;
 const identityFields = ["manufacturer", "model", "type", "firmware", "revision", "region", "variant"];
@@ -59,16 +59,18 @@ function compileMap(size, regions, overhead) {
 }
 
 // A stream may retain bytes from an earlier reply, even across actions.
-// Require this request's tag after the exact payload before invoking a decoder.
+// Check both ends so stale bytes cannot complete the next truncated payload.
 // Only the in-memory label carries the tag to the fixture. No port writes.
 async function requestFrame(exchange, name, length, fault) {
     const tag = crypto.getRandomValues(new Uint8Array(tagSize));
     const label = name + ":" + Array.from(tag, b => b.toString(16).padStart(2, "0")).join("");
     const frame = await exchange(label, (_, read) => read(length + tagSize), fault);
-    if (frame.length !== length + tagSize || !tag.every((b, i) => frame[length + i] === b)) {
+    const start = tagSize / 2;
+    if (frame.length !== length + tagSize ||
+        !tag.every((b, i) => frame[i < start ? i : length + i] === b)) {
         throw transportError("invalid-reply", "Unmatched simulated device reply.");
     }
-    return frame.slice(0, length);
+    return frame.slice(start, start + length);
 }
 
 function definition(spec) {

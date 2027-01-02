@@ -48,6 +48,10 @@ function reply(name, tag = 1) {
     return Uint8Array.from([...frame, frame.reduce((a, b) => a ^ b, 0)]);
 }
 
+function envelope(body, tag) {
+    return Uint8Array.from([...tag.slice(0, 16), ...body, ...tag.slice(16)]);
+}
+
 async function open(t, { definition = spec(), respond = name => reply(name), cleanup, clock } = {}) {
     const calls = [];
     const publications = [];
@@ -56,12 +60,12 @@ async function open(t, { definition = spec(), respond = name => reply(name), cle
         async open() { this.readable = new ReadableStream({ start(s) { stream = s; } }); },
         simulate(label) {
             const [name, token] = label.split(":");
-            assert.match(token, /^[a-f0-9]{32}$/);
+            assert.match(token, /^[a-f0-9]{64}$/);
             const tag = Uint8Array.from(token.match(/../g), pair => parseInt(pair, 16));
             calls.push(name);
             const body = respond(name, stream, tag);
             if (!body) return;
-            const frame = Uint8Array.from([...body, ...tag]);
+            const frame = envelope(body, tag);
             stream.enqueue(frame.slice(0, 1));
             stream.enqueue(frame.slice(1));
         },
@@ -173,13 +177,13 @@ test("C3/C4: reject invalid declarations, unbounded spans and undeclared capabil
         s => { s.identity.manufacturer = "Other"; }, s => { s.identity.model = "RL-SIM-01"; },
         s => { s.identity.variant = ""; }, s => { delete s.identity.region; }, s => { s.id = "real"; },
         s => { s.protocol.write = () => {}; }, s => { s.protocol.decodeBlock = null; },
-        s => { s.protocol.identitySize = 4081; }, s => { s.protocol.overhead = 0; },
+        s => { s.protocol.identitySize = 4065; }, s => { s.protocol.overhead = 0; },
         s => { s.regions = []; }, s => { s.regions = Array(33).fill(s.regions[0]); },
         s => { s.regions.reverse(); }, s => { s.regions[1].offset = 2; }, s => { s.size = 11; },
         s => { s.size = 65537; }, s => { delete s.regions[2]; },
         s => { s.regions.forEach(r => { r.access = "protected"; }); },
         s => { s.regions[3].access = "write"; }, s => { s.regions[1].writable = true; },
-        s => { s.protocol.overhead = 4078; }, s => { s.regions[0].length = 0; },
+        s => { s.protocol.overhead = 4062; }, s => { s.regions[0].length = 0; },
         s => { s.regions[0].offset = -1; }, s => { s.regions[0].offset = 0.5; },
         s => { s.regions[0].length = Number.MAX_SAFE_INTEGER; },
         s => { Object.defineProperty(s.regions[1], "access", { get: () => assert.fail("getter invoked") }); },
@@ -331,7 +335,7 @@ for (const mode of ["coalesced", "queued"]) {
                     return reply(name, 2);
                 }
                 prior = tag;
-                const frame = Uint8Array.from([...reply(name), ...tag]);
+                const frame = envelope(reply(name), tag);
                 if (mode === "coalesced") stream.enqueue(Uint8Array.from([...frame, ...frame]));
                 else {
                     stream.enqueue(frame);
@@ -356,7 +360,7 @@ test("C4/C5: a prior block for the same span cannot satisfy a fresh inspection",
             const body = reply(name);
             if (name === first) {
                 if (prior) return stream.enqueue(prior);
-                prior = Uint8Array.from([...body, ...tag]);
+                prior = envelope(body, tag);
             }
             return body;
         },
@@ -392,4 +396,28 @@ test("C2: a hidden variant cannot disappear into a legacy image capture", async 
     assert.equal(reads, 0);
     assert.equal(workspace.status, null);
     assert.deepEqual(publications, []);
+});
+
+test("C2/C5: surplus bytes cannot complete a truncated identity with a fresh trailer", async t => {
+    let initial = true;
+    const { driver, controller, calls, publications } = await open(t, {
+        respond(name, stream, tag) {
+            const frame = envelope(reply(name), tag);
+            if (initial) {
+                initial = false;
+                stream.enqueue(Uint8Array.from([...frame, 1]));
+            } else {
+                // Drop the leading tag and first byte. The saved 1 plus 42
+                // would look valid to a decoder checking only the trailer.
+                stream.enqueue(frame.slice(17));
+                stream.close();
+            }
+        },
+    });
+    assert.deepEqual(await driver.execute(controller, "identify"), red);
+    assert.equal(await driver.execute(controller, "capabilities"), undefined);
+    assert.equal(controller.snapshot().operation.code, "disconnected");
+    assert.equal(controller.snapshot().verifiedIdentity, null);
+    assert.deepEqual(calls, [identify, identify]);
+    assert.equal(publications.length, 1);
 });

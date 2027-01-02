@@ -48,10 +48,10 @@ or user-supplied file registers a driver.
 3. **Inspect.** Capabilities describe the approved read plan. Configuration
    inspection requests only complete, declared read spans. The controller
    retains the stream and supplies exact reads under its existing deadline.
-   Each local exchange label ends in a colon and 32 lowercase hex digits
-   representing a fresh 16-byte random request tag. The fixture appends those
-   16 bytes to its reply. The adapter checks the tag at the expected length
-   before decoding. A surplus reply from an earlier request cannot stand in
+   Each local exchange label ends in a colon and 64 lowercase hex digits
+   representing a fresh 32-byte random request tag. The fixture puts the first
+   16 bytes before the reply and the remaining 16 after it. The adapter checks
+   both boundaries at the expected length before decoding. A surplus reply from an earlier request cannot stand in
    for a fresh one. This correlates simulated responses only and provides
    no device authentication. No label is written to a port. Decoders receive
    an isolated frame without the tag and no session handle.
@@ -72,7 +72,7 @@ or user-supplied file registers a driver.
 | Catalog | 1–32 local definitions, each with a unique `fixture.` driver ID |
 | Identity | Seven nonblank printable ASCII fields up to 64 characters each. Manufacturer `Radio Loadout Simulation`, model `RL-SIM-` with two digits excluding the existing 01 |
 | Memory policy | A space of 1–65,536 bytes and 1–32 ordered, non-overlapping, positive-length spans. Each carries an offset, length and access value of `read`, `protected` or `unknown`. Require a readable span. Gaps are denied. |
-| Framing | Positive integer identity size and block overhead. Each reply is at most 4,080 bytes plus the 16-byte tag (4,096 total). These bounds apply to this test contract only. |
+| Framing | Positive integer identity size and block overhead. Each reply is at most 4,064 bytes plus the 32-byte tag (4,096 total). These bounds apply to this test contract only. |
 | Identity decoder | `decodeIdentity(frame)` returns a record containing `identity` and `valid` |
 | Block decoder | `decodeBlock(frame)` returns a record containing `identity`, `offset`, `bytes` and `valid` |
 
