@@ -1,4 +1,4 @@
-// PGM-002 and PGM-003. This module is deliberately outside the lab HTTP allowlist.
+// PGM-002 and PGM-003. This module is deliberately outside the read-only serial lab allowlist.
 // There is no injected target, transport, write callback or caller-supplied image.
 import { sameBytes } from "./configuration-decoder.mjs";
 import { createConnectionController, currentSimulationRead } from "./controller.mjs";

@@ -189,6 +189,7 @@ def audit_distributions(wheel: Path, sdist: Path, root: Path = ROOT) -> dict:
                          "CHANGELOG.md", "SUPPORT.md", "SECURITY.md",
                          "scripts/certifi-source-manifest.json",
                          "scripts/itm/bridge.cpp", "scripts/itm/freestanding.hpp",
+                         "tests/js/serial-lab/programming.html", "tests/js/serial-lab/programming.css",
                          "tests/js/serial-lab/lab.html", "tests/js/serial-lab/lab.css"}
     gpx_fixtures = {
         "tests/e2e/fixtures/fictional-dfw-east.gpx",

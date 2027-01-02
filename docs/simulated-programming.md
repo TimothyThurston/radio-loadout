@@ -27,9 +27,10 @@ of scope. Passing a simulated transaction does not establish radio compatibility
 ## Running the transaction
 
 Use Node 24 from a source checkout. The [harness](../tests/js/serial-lab/simulated-programming.mjs)
-is available to local code and tests only. The ordinary browser lab cannot
-load this module. Its driver still rejects connected programming, readback
-and recovery operations. No physical transport or device can be supplied.
+is also used by the separately enabled [programming simulator](programming-workflow.md).
+It remains outside the ordinary serial lab allowlist. The normal driver still
+rejects connected programming, readback and recovery operations. No physical
+transport or device can be supplied.
 
 Run `node --test tests/js/test_simulated_programming.mjs tests/js/test_programming_safety.mjs`
 for the automated matrix. For a single successful exercise, run

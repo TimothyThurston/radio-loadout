@@ -39,3 +39,60 @@ Scope is one synthetic RL-SIM-01 session. Physical qualification remains pending
 
 Rollback by disabling the opt-in and restarting the development server. There
 is no persistent state migration. Software acceptance cannot qualify hardware.
+
+## Try the simulator
+
+Use a development source checkout with the project installed in editable mode
+(`python -m pip install -e ".[dev]"`). In PowerShell run
+
+```powershell
+$env:RADIO_LOADOUT_PROGRAMMING_SIM = "1"
+python -m uvicorn radio_loadout.web.app:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+In a POSIX shell prefix the same Python command with
+`RADIO_LOADOUT_PROGRAMMING_SIM=1`. Open
+[the programmer](http://127.0.0.1:8000/dev/programming) in a modern browser
+on this computer. Keep the server on loopback. The normal application, installed
+wheel and read-only [serial lab](driver-development.md#local-serial-connection-lab)
+do not provide this page. The two development flags are independent.
+
+1. **Connect simulator** opens a fresh, in-memory virtual handheld.
+   **Read radio** captures its original 3,328-byte configuration.
+2. **Download backup** saves a local `.rlimage` file including metadata. Select
+   that file under **Reopen saved backup**. The page checks its size and every
+   byte, including capture metadata. This checks a readable copy at that moment.
+   Retaining the file is up to you. Only use synthetic files.
+3. Change **Squelch** from 3 to 7 or edit a channel. The guided editor supports
+   all six global settings and the names, FM/NFM modes and scan flags of slots
+   0, 4 and 127. Other fields stay fixed. **Review edits** shows decoded
+   differences. Go back to revise them or **Apply to working copy** to lock in
+   this draft. To discard an applied draft, disconnect and start over.
+4. Select the programming scenario and review the target, changes and image
+   fingerprints. Check the acknowledgment and authorize a simulated write.
+   **Cancel** retires the review. A successful receipt requires an independent
+   read matching all 3,328 bytes, including protected areas and check bytes.
+5. After verified programming, review the reversed changes, acknowledge and
+   authorize restoration separately. The verified file is the only restore
+   source. Check the new readback receipt. Disconnect or reload to clear the
+   session. Downloaded files remain on disk.
+
+### Fault exercises
+
+Normal and fragmented reads should verify. Interrupting before the first write
+reports no mutation. An interruption during writing, lost acknowledgment or
+valid but different readback leaves the outcome uncertain. The page ends the
+session in either failure case. Record the phase, result and byte counts before
+leaving. The unchanged backup remains downloadable. **New session** creates
+a fresh start and cannot recover a previous device. The same rules apply to
+restoration. No device permission, radio or cable is required.
+
+### Verification
+
+Run `python -m pytest -q tests/test_serial_lab.py`, `npm run test:js` and
+[the serial browser suite](browser-tests.md#serial-lab-browser-checks).
+The guided journeys use local downloads, compare backup bytes, exercise
+cancellation, failure and keyboard controls, and check for unexpected requests
+and native device access. Browser emulation cannot establish compatibility
+with a real phone or radio. The packaging smoke check requires the development
+assets in the source distribution and checks the wheel independently.

@@ -9,6 +9,7 @@ recursive-include scripts *.py *.mjs
 include scripts/itm/bridge.cpp scripts/itm/freestanding.hpp
 include scripts/certifi-source-manifest.json
 recursive-include tests *.py *.mjs *.csv *.json *.md .gitattributes
+include tests/js/serial-lab/programming.html tests/js/serial-lab/programming.css
 include tests/js/serial-lab/lab.html tests/js/serial-lab/lab.css
 include tests/e2e/fixtures/fictional-dfw-east.gpx
 include tests/e2e/fixtures/fictional-dfw-segments.gpx

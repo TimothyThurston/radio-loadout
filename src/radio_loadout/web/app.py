@@ -716,24 +716,28 @@ def create_app(
     return application
 
 
-def _register_serial_lab(application: FastAPI) -> None:
+def _register_serial_lab(application: FastAPI, *, programming: bool = False) -> None:
     # Only a source checkout has the lab. Never mount the fixture or helper directories.
     source = WEB_DIRECTORY.parents[1]
     if source.name != "src":
         return
     javascript = source.parent / "tests" / "js"
     lab = javascript / "serial-lab"
+    root = "/dev/programming" if programming else "/dev/serial"
+    shared = (
+        "controller.mjs", "simulator.mjs", "virtual-radio.mjs", "radio-link.mjs",
+        "driver.mjs", "lab-drivers.mjs", "device-image.mjs", "device-image-backup.mjs",
+        "device-image-diff.mjs", "configuration-decoder.mjs", "rl-sim-01-decoder.mjs",
+        "configuration-encoder.mjs", "rl-sim-01-encoder.mjs",
+    )
+    if programming:
+        page = ("programming.css", "programming.mjs", "programming-safety.mjs", "simulated-programming.mjs")
+    else:
+        page = ("lab.css", "lab.mjs", "image-panel.mjs", "configuration-panel.mjs", "encoding-panel.mjs")
     assets = {
-        "/dev/serial": lab / "lab.html",
-        "/dev/serial/lab/lab.css": lab / "lab.css",
-        **{f"/dev/serial/lab/{name}": lab / name
-           for name in ("lab.mjs", "controller.mjs", "simulator.mjs",
-                        "virtual-radio.mjs", "radio-link.mjs", "driver.mjs", "lab-drivers.mjs",
-                        "device-image.mjs", "device-image-backup.mjs", "device-image-diff.mjs",
-                        "image-panel.mjs", "configuration-decoder.mjs", "rl-sim-01-decoder.mjs",
-                        "configuration-panel.mjs", "configuration-encoder.mjs", "rl-sim-01-encoder.mjs",
-                        "encoding-panel.mjs")},
-        **{f"/dev/serial/helpers/{name}": javascript / "helpers" / name
+        root: lab / ("programming.html" if programming else "lab.html"),
+        **{f"{root}/lab/{name}": lab / name for name in shared + page},
+        **{f"{root}/helpers/{name}": javascript / "helpers" / name
            for name in ("byte-transport.mjs", "mock-web-serial.mjs", "read-only-transport.mjs")},
     }
     if not all(path.is_file() for path in assets.values()):
@@ -777,6 +781,8 @@ def create_development_app() -> FastAPI:
     )
     if os.environ.get("RADIO_LOADOUT_SERIAL_LAB") == "1":
         _register_serial_lab(application)
+    if os.environ.get("RADIO_LOADOUT_PROGRAMMING_SIM") == "1":
+        _register_serial_lab(application, programming=True)
     return application
 
 
