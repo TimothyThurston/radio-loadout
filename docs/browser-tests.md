@@ -133,6 +133,45 @@ to verify fail-closed UI behavior; it asserts that exact expected resource
 failure and no page exceptions, without changing the shared error-checking
 fixture for normal journeys.
 
+## Serial lab browser checks
+
+Acceptance criteria for the development-only serial lab in CI, under
+Master Project Development Plan Revision 4.0, January QA work.
+
+- Run the existing serial lab suite on pull requests and pushes to main.
+  Each of Chromium, Firefox and WebKit must cover desktop and narrow
+  layouts exactly once, with no retries. At introduction this is 38 cases
+  per layout, 76 per engine and 228 executions of the existing scenarios.
+- Use an isolated loopback development server, synthetic fixtures and the
+  simulated port. Keep Atlas and repeater discovery disabled. No private
+  bench records, browser permission requests or physical devices are involved.
+- Report failures per engine without cancelling the other engines. Limit
+  diagnostic artifacts to synthetic test output, retained for seven days.
+- Verify the serial jobs, production CI and Atlas checks on the same commit.
+  A passing matrix is evidence for simulated browser behavior only.
+
+After [installing the browser dependencies](#install-and-run), use
+`npm run test:serial` for all six projects or reproduce a single job with
+one of these commands.
+
+```sh
+npm run test:serial -- --project=chromium-desktop --project=chromium-narrow
+npm run test:serial -- --project=firefox-desktop --project=firefox-narrow
+npm run test:serial -- --project=webkit-desktop --project=webkit-narrow
+```
+
+The [serial workflow](../.github/workflows/serial-lab.yml) installs one
+engine per job. The [lab configuration](../tests/e2e/playwright.serial.config.mjs)
+enables the [simulated lab](driver-development.md#local-serial-connection-lab)
+only for its development server. Run suites sequentially or assign them
+different loopback ports with `RADIO_LOADOUT_E2E_PORT`. The default
+`npm run test:e2e` and the Atlas jobs remain separate.
+
+On failure, download `serial-lab-<engine>-results` from the matching job.
+The workflow collects only `playwright-report/serial-lab/` and
+`test-results/serial-lab/` when available. Inspect the HTML report first,
+then the failing test's trace or screenshot. Never supply real radio data.
+
 ## Atlas browser checks
 
 Run the [Atlas pilot](atlas.md#integration-and-verification) separately from

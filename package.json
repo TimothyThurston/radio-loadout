@@ -6,6 +6,7 @@
     "test:js": "node --test tests/js/*.mjs",
     "check:syntax": "node scripts/check-js-syntax.mjs",
     "test:e2e": "playwright test",
+    "test:serial": "playwright test --config tests/e2e/playwright.serial.config.mjs",
     "test:atlas": "playwright test --config tests/e2e/playwright.atlas.config.mjs",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report"

@@ -87,8 +87,8 @@ clears the previous selection. Disconnect before changing a connected scenario.
 | Virtual radio · RL-SIM-01 | Connect, then follow the [simulated radio walkthrough](simulated-radio.md) to identify the fictional target, read its configuration summary and test recovery. |
 
 After the [browser test setup](browser-tests.md#install-and-run), run
-`npx playwright test --config tests/e2e/playwright.serial.config.mjs` for the
-three-engine desktop and narrow suite. Injected interfaces verify simulated
+`npm run test:serial` for the [three-engine desktop and narrow suite](browser-tests.md#serial-lab-browser-checks).
+Injected interfaces verify simulated
 behavior only. Native permission handling, physical disconnect timing, cable
 behavior and compatibility with an identified radio still require separate
 review and [bench evidence](#automated-and-bench-evidence).
