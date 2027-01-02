@@ -63,11 +63,12 @@ do not provide this page. The two development flags are independent.
    that file under **Reopen saved backup**. The page checks its size and every
    byte, including capture metadata. This checks a readable copy at that moment.
    Retaining the file is up to you. Only use synthetic files.
-3. Change **Squelch** from 3 to 7 or edit a channel. The guided editor supports
-   all six global settings and the names, FM/NFM modes and scan flags of slots
-   0, 4 and 127. Other fields stay fixed. **Review edits** shows decoded
-   differences. Go back to revise them or **Apply to working copy** to lock in
-   this draft. To discard an applied draft, disconnect and start over.
+3. Change **Squelch** from 3 to 7 or edit a channel. The
+   [channel editor](channel-editor.md) supports all 128 memory slots, independent
+   RX and TX settings, channel management, bulk edits and six global settings.
+   **Review edits** shows decoded differences. Go back to revise them or
+   **Apply to working copy** to lock in this draft. To discard an applied
+   draft, disconnect and start over.
 4. Select the programming scenario and review the target, changes and image
    fingerprints. Check the acknowledgment and authorize a simulated write.
    **Cancel** retires the review. A successful receipt requires an independent

@@ -731,7 +731,10 @@ def _register_serial_lab(application: FastAPI, *, programming: bool = False) -> 
         "configuration-encoder.mjs", "rl-sim-01-encoder.mjs",
     )
     if programming:
-        page = ("programming.css", "programming.mjs", "programming-safety.mjs", "simulated-programming.mjs")
+        page = (
+            "programming.css", "programming.mjs", "channel-draft.mjs", "channel-editor.mjs",
+            "programming-safety.mjs", "simulated-programming.mjs",
+        )
     else:
         page = ("lab.css", "lab.mjs", "image-panel.mjs", "configuration-panel.mjs", "encoding-panel.mjs")
     assets = {
