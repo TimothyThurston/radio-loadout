@@ -87,6 +87,10 @@ Source keys refer to the [source register](bf-f8hp-pro-provenance.md#source-regi
 
 ## What would qualify a read-only claim
 
+The [offline bench toolkit](bench-qualification.md) provides a private
+record template, rehearsal and comparison report. Hardware decisions
+remain with the owner and reviewers.
+
 The project owner must first approve an exact setup and test scope. A driver
 reviewer must resolve the [operation evidence](bf-f8hp-pro-provenance.md#operation-decisions)
 for identification, read and exit. Only a later bench review can establish
