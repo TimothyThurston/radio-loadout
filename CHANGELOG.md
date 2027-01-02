@@ -17,6 +17,9 @@
 - [PGM-004-D](docs/synthetic-device-fixtures.md) tests the read-only adapter
   against two fictional RL-SIM-03 variants, fixed reply vectors and simulated
   failures. The fixtures stay outside the web lab and production package.
+- [PGM-004-E](docs/bench-qualification.md) adds a development-only offline
+  checklist and redacted reports for comparing two private session records
+  and backup evidence. Physical radio access stays on hold.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.
