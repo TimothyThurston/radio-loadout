@@ -50,6 +50,10 @@ ID: `baofeng-bf-f8hp-pro-v053-us`. Firmware scope: manufacturer's manual print
 V3.1 (V53 Firmware), US documentation. The user's actual firmware and hardware
 revision are unknown; do not upgrade firmware or claim support to match this ID.
 
+The [PGM-004-A candidate record](bf-f8hp-pro-target.md) separates earlier
+setup reports, hardware and firmware variants, and the evidence still needed
+for native identification. This profile remains unchanged.
+
 | Reviewed item | Pilot behavior |
 | --- | --- |
 | Memory total | Blocks above 1,000; records 10 zones / 100 per zone, but assigns no zones or free slots |

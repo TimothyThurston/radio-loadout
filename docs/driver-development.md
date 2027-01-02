@@ -6,6 +6,10 @@ The first release target follows the [standalone analog V1 checklist](release-ch
 BF-F8HP PRO V0.53 remains **Documented**, with hardware verification pending.
 [Current profile evidence](radio-profiles.md#bf-f8hp-pro-v053-pilot-revision-1)
 
+For the provisional BF-F8HP PRO, see the [target requirements](bf-f8hp-pro-target.md)
+and [operation-by-operation evidence](bf-f8hp-pro-provenance.md#operation-decisions).
+No model-specific requests are approved.
+
 ## Proposed architecture
 
 | Layer | Responsibility |
