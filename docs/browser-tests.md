@@ -150,6 +150,28 @@ Master Project Development Plan Revision 4.0, January QA work.
 - Verify the serial jobs, production CI and Atlas checks on the same commit.
   A passing matrix is evidence for simulated browser behavior only.
 
+After [installing the browser dependencies](#install-and-run), use
+`npm run test:serial` for all six projects or reproduce a single job with
+one of these commands.
+
+```sh
+npm run test:serial -- --project=chromium-desktop --project=chromium-narrow
+npm run test:serial -- --project=firefox-desktop --project=firefox-narrow
+npm run test:serial -- --project=webkit-desktop --project=webkit-narrow
+```
+
+The [serial workflow](../.github/workflows/serial-lab.yml) installs one
+engine per job. The [lab configuration](../tests/e2e/playwright.serial.config.mjs)
+enables the [simulated lab](driver-development.md#local-serial-connection-lab)
+only for its development server. Run suites sequentially or assign them
+different loopback ports with `RADIO_LOADOUT_E2E_PORT`. The default
+`npm run test:e2e` and the Atlas jobs remain separate.
+
+On failure, download `serial-lab-<engine>-results` from the matching job.
+The workflow collects only `playwright-report/serial-lab/` and
+`test-results/serial-lab/` when available. Inspect the HTML report first,
+then the failing test's trace or screenshot. Never supply real radio data.
+
 ## Atlas browser checks
 
 Run the [Atlas pilot](atlas.md#integration-and-verification) separately from

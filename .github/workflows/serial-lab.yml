@@ -1,0 +1,56 @@
+name: Serial lab browser checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serial-lab:
+    name: Serial lab (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install project and locked browser dependencies
+        run: |
+          python -m pip install -e ".[dev]"
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Run simulated serial lab journeys at both widths
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/serial-lab
+        run: npm run test:serial -- --project=${{ matrix.browser }}-desktop --project=${{ matrix.browser }}-narrow
+      - name: Save failed serial lab diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: serial-lab-${{ matrix.browser }}-results
+          path: |
+            playwright-report/serial-lab/
+            test-results/serial-lab/
+          retention-days: 7
+          if-no-files-found: ignore
