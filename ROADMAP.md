@@ -28,8 +28,9 @@ tracks the evidence required to make those goals release claims.
 
 [Programming safety preflight](docs/programming-safety.md) passed independent
 review. [Simulated programming and readback](docs/simulated-programming.md)
-exercise the RL-SIM-01 fixture in a development harness. Restoration and
-hardware qualification remain separate milestones.
+and [original-image restoration](docs/simulated-restoration.md) exercise
+the complete RL-SIM-01 workflow in a development harness. Physical radio
+qualification and browser programming remain future work.
 
 V1 requires an end-to-end browser programming workflow for at least one exact,
 hardware-verified radio model and firmware combination. On the published

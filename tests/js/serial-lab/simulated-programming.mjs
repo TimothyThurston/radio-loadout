@@ -1,4 +1,4 @@
-// PGM-002. This module is deliberately outside the lab HTTP allowlist.
+// PGM-002 and PGM-003. This module is deliberately outside the lab HTTP allowlist.
 // There is no injected target, transport, write callback or caller-supplied image.
 import { sameBytes } from "./configuration-decoder.mjs";
 import { createConnectionController, currentSimulationRead } from "./controller.mjs";
@@ -82,6 +82,7 @@ export async function openProgrammingSimulation() {
     let busy = false;
     let closed = false;
     let last = null;
+    let lastWrite = null;
 
     function ready() {
         if (busy) reject("busy");
@@ -90,24 +91,28 @@ export async function openProgrammingSimulation() {
 
     async function disconnect() {
         closed = true;
+        gate.forgetWrite();
         cancelProgramming(workspace);
         await controller.disconnect();
     }
 
-    async function execute(grant) {
+    async function transact(grant, restoring) {
         ready();
         // No await or caller callback between the final ownership check,
         // the live baseline comparison and the end of the write.
-        const { original, candidate, review } = gate.claim(grant);
+        const transaction = restoring ? gate.claimRestore(grant) : gate.claim(grant);
+        const { original, candidate, review } = transaction;
         const { scenario } = review;
         const progress = { attempted: 0, acknowledged: 0, compared: 0 };
-        let phase = "write";
+        let phase = restoring ? "restore" : "write";
         function record(status, code) {
             last = Object.freeze({
+                ...(restoring ? { operation: review.operation, currentDigest: review.currentDigest } : {}),
                 status, phase, code, simulationOnly: true, verified: status === "verified",
                 revision: review.revision, candidateDigest: review.candidateDigest,
                 planned: review.changed, ...progress, automaticRetry: false, automaticRecovery: false,
             });
+            if (!restoring) lastWrite = last;
             return last;
         }
         async function stop(code) {
@@ -118,8 +123,12 @@ export async function openProgrammingSimulation() {
 
         busy = true;
         try {
-            if (!target.matches(original)) return record("unchanged", "baseline-mismatch");
+            if (!target.matches(original)) {
+                gate.forgetWrite();
+                return record("unchanged", "baseline-mismatch");
+            }
             if (scenario === "before-write") return record("unchanged", "interrupted");
+            gate.forgetWrite();
             const error = target.write(candidate, scenario, progress);
             if (error) return await stop(error);
 
@@ -148,6 +157,7 @@ export async function openProgrammingSimulation() {
             }
             progress.compared = candidate.length;
             if (different) return await stop("byte-mismatch");
+            if (!restoring) transaction.retainVerifiedWrite(read);
             return record("verified", "match");
         } catch {
             return await stop("transaction-failed");
@@ -156,33 +166,49 @@ export async function openProgrammingSimulation() {
         }
     }
 
+    // Retire eligibility at the start of an attempted revision change.
+    // A declined capture or an abandoned draft must not revive old consent.
+    function beginMutation() {
+        ready();
+        gate.forgetWrite();
+    }
+
+    function checkScenario(scenario) {
+        ready();
+        if (!scenarios.has(scenario)) {
+            cancelProgramming(workspace);
+            reject("invalid-scenario");
+        }
+    }
+
     return Object.freeze({
         async capture(confirm) {
-            ready();
+            beginMutation();
             return workspace.capture(controller, labDriver.metadata.id, { confirm });
         },
         async prepareEncoding(changes) {
-            ready();
+            beginMutation();
             return workspace.prepareEncoding(workspace.encodingSource, changes);
         },
         async applyEncoding(draft, confirm) {
-            ready();
+            beginMutation();
             return workspace.applyEncoding(draft, { confirm });
         },
-        discardEncoding() { ready(); workspace.discardEncoding(); },
+        discardEncoding() { beginMutation(); workspace.discardEncoding(); },
         async review(backup, scenario = "normal") {
-            ready();
-            if (!scenarios.has(scenario)) {
-                cancelProgramming(workspace);
-                reject("invalid-scenario");
-            }
+            checkScenario(scenario);
             return gate.prepare(backup, scenario);
+        },
+        async reviewRestore(backup, scenario = "normal") {
+            checkScenario(scenario);
+            return gate.prepareRestore(backup, scenario);
         },
         async authorize(review, confirm) {
             ready();
             return authorizeProgramming(workspace, review, confirm);
         },
-        execute,
+        execute: (grant) => transact(grant, false),
+        restore: (grant) => transact(grant, true),
         async cancel() {
             if (busy) return disconnect();
             cancelProgramming(workspace);
@@ -191,6 +217,6 @@ export async function openProgrammingSimulation() {
         original: workspace.original,
         working: workspace.working,
         exportBackup: workspace.exportBackup,
-        inspect: () => ({ ...target.inspect(), busy, closed, last, revision: workspace.revision }),
+        inspect: () => ({ ...target.inspect(), busy, closed, last, lastWrite, revision: workspace.revision }),
     });
 }

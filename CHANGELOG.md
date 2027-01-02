@@ -8,6 +8,9 @@
 - [PGM-002](docs/simulated-programming.md) exercises authorized RL-SIM-01
   writes, independent readback, interrupted writes and verification failures
   in a local test harness. Physical programming remains unsupported.
+- [PGM-003](docs/simulated-restoration.md) adds a separately approved
+  reversal of a verified simulated write. It checks the original backup and
+  verifies every restored byte. An uncertain outcome ends the session.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.
