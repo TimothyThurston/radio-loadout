@@ -186,7 +186,7 @@ function choice(parent, label, options, current, describe = format) {
 
 function edit(values, draftChannels = channels(decoded.memories)) {
     screen(4, "Edit the configuration", "Backup verified. Changes stay in this draft until you review and apply them.");
-    mountChannels(content, draftChannels);
+    mountChannels(content, draftChannels, () => { error.textContent = ""; });
     add(content, "h3", "Radio settings");
     const settings = add(content, "div");
     settings.className = "fields";
@@ -196,6 +196,7 @@ function edit(values, draftChannels = channels(decoded.memories)) {
     pending.className = "notice";
     pending.setAttribute("role", "status");
     function settingsChanged() {
+        error.textContent = "";
         const count = decoded.settings.filter((setting, i) => fields[i]() !== setting.value).length;
         pending.textContent = count + (count === 1 ? " setting changed" : " settings changed") + " since capture.";
     }

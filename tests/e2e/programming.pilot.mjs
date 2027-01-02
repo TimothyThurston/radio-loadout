@@ -97,6 +97,7 @@ test("keyboard approval, offline diff, verified programming and separate reversa
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText("ASCII");
     await field(page, "Channel name").fill("<TEST>");
     await click(page, "Save to draft");
+    await expect(page.locator("#error")).toBeEmpty();
     await click(page, "Edit slot 4");
     await field(page, "Mode").selectOption("FM");
     await click(page, "Save to draft");
@@ -263,7 +264,10 @@ test("create a split channel and verify tones, exact Hz and power through restor
 
 test("search, page, copy, move, clear and undo without losing settings", async ({ page }) => {
     await reopen(page, await capture(page));
+    await click(page, "Review edits");
+    await expect(page.locator("#error")).toContainText("Change at least one");
     await page.getByLabel("Brightness").selectOption("4");
+    await expect(page.locator("#error")).toBeEmpty();
     const filter = page.getByRole("combobox", { name: "Show", exact: true });
     await filter.selectOption("All slots");
     await expect(page.getByText("1–8 of 128")).toBeVisible();

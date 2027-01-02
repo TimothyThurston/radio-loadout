@@ -149,7 +149,7 @@ function manage(panel, draft, index, save) {
     };
 }
 
-export function mountChannels(parent, draft) {
+export function mountChannels(parent, draft, onChange) {
     const selected = new Set();
     let page = 0;
     const size = 8;
@@ -192,6 +192,7 @@ export function mountChannels(parent, draft) {
     }
 
     function refresh(message) {
+        onChange();
         const previous = document.activeElement?.getAttribute("aria-label");
         selected.clear();
         render(message);
