@@ -1,3 +1,5 @@
+import { channels, channelDifferences } from "./channel-draft.mjs";
+import { mountChannels } from "./channel-editor.mjs";
 import { sameBytes } from "./configuration-decoder.mjs";
 import { labDriver } from "./lab-drivers.mjs";
 import { openProgrammingSimulation } from "./simulated-programming.mjs";
@@ -35,7 +37,7 @@ function bind(el, event, action) {
         if (!el.isConnected || retired || busy) return;
         busy = true;
         error.textContent = "";
-        const controls = document.querySelectorAll("button, input, select");
+        const controls = document.querySelectorAll("button:enabled, input:enabled, select:enabled");
         controls.forEach(control => { control.disabled = true; });
         try {
             await action();
@@ -182,50 +184,28 @@ function choice(parent, label, options, current, describe = format) {
     return () => options[select.selectedIndex];
 }
 
-function edit(values) {
-    screen(4, "Edit the configuration", "Backup verified. Edit the six radio settings or change a populated slot. Frequencies stay fixed.");
+function edit(values, draftChannels = channels(decoded.memories)) {
+    screen(4, "Edit the configuration", "Backup verified. Changes stay in this draft until you review and apply them.");
+    mountChannels(content, draftChannels);
+    add(content, "h3", "Radio settings");
     const settings = add(content, "div");
     settings.className = "fields";
     const fields = values.settings.map(setting => choice(settings, setting.label, setting.supported,
         setting.value, value => format(value, setting.unit)));
-    add(content, "h3", "Channel memories");
-    add(content, "small", "Use 1–8 printable ASCII characters per name, without leading or trailing spaces.");
-    const slots = values.memories.filter(memory => !memory.empty).map(memory => {
-        const row = add(content, "div");
-        row.className = "memory";
-        const slot = "Slot " + memory.index;
-        const name = add(add(row, "label", slot + " name"), "input");
-        name.addEventListener("input", () => {
-            name.removeAttribute("aria-invalid");
-            name.removeAttribute("aria-describedby");
-        });
-        name.value = memory.channel.name;
-        const mode = choice(row, "Mode", ["FM", "NFM"], memory.channel.mode);
-        const scan = choice(row, "Scan", [true, false], memory.scanIncluded);
-        const selects = row.querySelectorAll("select");
-        selects[0].setAttribute("aria-label", slot + " mode");
-        selects[1].setAttribute("aria-label", slot + " scan");
-        return { index: memory.index, name, mode, scan };
-    });
+    const pending = add(content, "p");
+    pending.className = "notice";
+    pending.setAttribute("role", "status");
+    function settingsChanged() {
+        const count = decoded.settings.filter((setting, i) => fields[i]() !== setting.value).length;
+        pending.textContent = count + (count === 1 ? " setting changed" : " settings changed") + " since capture.";
+    }
+    settings.onchange = settingsChanged;
+    settingsChanged();
     button("Review edits", async () => {
-        const operations = [];
+        const operations = draftChannels.operations();
         decoded.settings.forEach(({ id, value }, i) => {
             if (fields[i]() !== value) operations.push({ op: "setting", id, value: fields[i]() });
         });
-        for (const { index, name, mode, scan } of slots) {
-            if (!/^[ -~]{1,8}$/.test(name.value) || name.value !== name.value.trim()) {
-                error.textContent = "Check the name in slot " + index + ". Use 1–8 printable ASCII characters without outer spaces.";
-                name.setAttribute("aria-invalid", "true");
-                name.setAttribute("aria-describedby", "error");
-                return;
-            }
-            const prior = decoded.memories[index];
-            const fields = {};
-            if (name.value !== prior.channel.name) fields.name = name.value;
-            if (mode() !== prior.channel.mode) fields.mode = mode();
-            if (scan() !== prior.scanIncluded) fields.scanIncluded = scan();
-            if (Object.keys(fields).length) operations.push({ op: "update", index, fields });
-        }
         if (!operations.length) {
             error.textContent = "Change at least one value before review.";
             return;
@@ -240,7 +220,7 @@ function edit(values) {
         });
         button("Back to editing", () => {
             lab.discardEncoding();
-            edit(draft.decoded);
+            edit(draft.decoded, draftChannels);
         });
     });
 }
@@ -259,14 +239,7 @@ function differences(before, after) {
     }
     before.settings.forEach(({ label, value, unit }, i) =>
         difference(label, value, after.settings[i].value, unit));
-    for (const prev of before.memories) {
-        if (prev.empty) continue;
-        const next = after.memories[prev.index];
-        const slot = "Slot " + prev.index;
-        difference(slot + " name", prev.channel.name, next.channel.name);
-        difference(slot + " mode", prev.channel.mode, next.channel.mode);
-        difference(slot + " scan", prev.scanIncluded, next.scanIncluded);
-    }
+    channelDifferences(before, after, difference);
 }
 
 function receiptRows(result) {

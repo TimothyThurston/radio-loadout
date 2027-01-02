@@ -23,6 +23,9 @@
 - [PGM-005-A](docs/programming-workflow.md) adds an opt-in local workflow for
   verifying a backup, editing, programming and restoring a simulated RL-SIM-01.
   Physical programming remains unavailable.
+- [PGM-005-B](docs/channel-editor.md) expands the simulated programmer to
+  all 128 slots with RX and TX frequencies, tones, power, channel management,
+  multi-channel edits and undo before application.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.

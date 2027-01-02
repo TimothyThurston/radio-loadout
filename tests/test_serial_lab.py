@@ -106,7 +106,10 @@ def test_local_lab_serves_only_reviewed_files_and_leaves_builder_independent(mon
 
 
 PROGRAMMER = "/dev/programming"
-PRIVATE = ("programming.css", "programming.mjs", "programming-safety.mjs", "simulated-programming.mjs")
+PRIVATE = (
+    "programming.css", "programming.mjs", "channel-editor.mjs", "channel-draft.mjs",
+    "programming-safety.mjs", "simulated-programming.mjs",
+)
 
 
 def assert_programmer_hidden(http):
