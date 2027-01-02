@@ -14,6 +14,9 @@
 - [PGM-004-C](docs/device-driver-architecture.md) adds variant matching and a
   test-only adapter for inspecting explicitly readable regions on fictional
   devices. Partial results cannot become device-image backups.
+- [PGM-004-D](docs/synthetic-device-fixtures.md) tests the read-only adapter
+  against two fictional RL-SIM-03 variants, fixed reply vectors and simulated
+  failures. The fixtures stay outside the web lab and production package.
 - The browser Builder supports analog channel planning, local draft saving,
   CHIRP Generic CSV import, review and export, and portable JSON backups.
   Full-loadout JSON also preserves the selected profile and settings plan.
