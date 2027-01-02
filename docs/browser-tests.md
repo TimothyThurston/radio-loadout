@@ -133,6 +133,23 @@ to verify fail-closed UI behavior; it asserts that exact expected resource
 failure and no page exceptions, without changing the shared error-checking
 fixture for normal journeys.
 
+## Serial lab browser checks
+
+Acceptance criteria for the development-only serial lab in CI, under
+Master Project Development Plan Revision 4.0, January QA work.
+
+- Run the existing serial lab suite on pull requests and pushes to main.
+  Each of Chromium, Firefox and WebKit must cover desktop and narrow
+  layouts exactly once, with no retries. At introduction this is 38 cases
+  per layout, 76 per engine and 228 executions of the existing scenarios.
+- Use an isolated loopback development server, synthetic fixtures and the
+  simulated port. Keep Atlas and repeater discovery disabled. No private
+  bench records, browser permission requests or physical devices are involved.
+- Report failures per engine without cancelling the other engines. Limit
+  diagnostic artifacts to synthetic test output, retained for seven days.
+- Verify the serial jobs, production CI and Atlas checks on the same commit.
+  A passing matrix is evidence for simulated browser behavior only.
+
 ## Atlas browser checks
 
 Run the [Atlas pilot](atlas.md#integration-and-verification) separately from
